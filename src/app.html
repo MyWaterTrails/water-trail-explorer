@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Trail Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, calm, trustworthy; a field tool a paddler checks at the put-in.
+   IDEA: a harbor chart in your pocket: water first, buoy-like pins, labels in italic chart style.
+   PICTURE: the full-bleed NYC harbor map drawn from shoreline data; the map is the app.
+   COLOUR and TYPE: chart water blue, warm land, launch blue circle, landing yellow diamond; Atkinson Hyperlegible + Barlow Semi Condensed.
+   LAYOUT: top search and filters, map or list in the middle, bottom tab bar; details in a bottom sheet (side panel on wide screens). */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1a21);--bg2:light-dark(#f2f6f7,#11252e);--ink:light-dark(#0d2430,#e6f0f2);--mute:light-dark(#4a616b,#9fb6bf);
+--line:light-dark(#d6e1e4,#22404b);--water:light-dark(#cde6ee,#0e2c3a);--land:light-dark(#f6f1e6,#1d2e33);--main:light-dark(#e6ddcb,#16252a);
+--shore:light-dark(#9fbfca,#2f5361);--wink:light-dark(#3f7d93,#6fa9bd);--launch:light-dark(#1258b8,#5aa2ff);--landing:#f4bd12;--ring:light-dark(#ffffff,#0b1a21);
+--warn:light-dark(#a54a00,#ffb277);--ok:light-dark(#1d6b3c,#7fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Barlow Semi Condensed",system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
+a{color:var(--launch)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--launch);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+.top{background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px;z-index:6}
+.hbar{display:flex;align-items:center;gap:8px}.hbar>svg{flex:none}.hbar .search{flex:1}
+.fbtn{flex:none;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;cursor:pointer}
+.badge{background:var(--launch);color:#fff;border-radius:999px;min-width:22px;height:22px;font-size:13px;display:grid;place-items:center;padding:0 6px}
+.badge[hidden]{display:none}
+.active{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:none}.active[hidden]{display:none}
+.active button{flex:none;min-height:36px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);padding:0 12px;font-size:14px;cursor:pointer}
+.active button.lnk{background:none;color:var(--launch);text-decoration:underline}
+@media(max-width:400px){.fbtn span:not(.badge){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:20}.scrim[hidden],.fsheet[hidden]{display:none}
+.fsheet{position:fixed;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 18px 0;z-index:21;animation:up .22s ease-out}
+@media(min-width:700px){.fsheet{left:calc(50% - 260px);width:520px;bottom:auto;top:10vh;border-radius:18px}}
+.fh{display:flex;justify-content:space-between;align-items:center}.fh h2{font-size:26px}
+.fsheet h3{font-size:17px;margin:18px 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.fa{display:flex;gap:10px;position:sticky;bottom:0;background:var(--bg);padding:16px 0 calc(16px + env(safe-area-inset-bottom));margin-top:12px;border-top:1px solid var(--line)}.fa .pri{flex:1;justify-content:center}
+.skip{position:absolute;left:8px;top:8px;z-index:10;translate:0 -200%}.skip:focus{translate:none}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.brand svg{flex:none}.brand h1{font-size:22px}.brand p{margin:0 0 0 auto;font-size:13px;color:var(--mute);text-align:right}
+.search{position:relative}.search svg{position:absolute;left:12px;top:12px;color:var(--mute)}
+.search input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:0 12px 0 40px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips select{flex:none;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:14px;max-width:220px}
+.sep{flex:none;width:1px;background:var(--line);margin:6px 2px}
+.mk{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--launch);box-shadow:0 0 0 2px var(--ring)}
+.mk.landing{width:10px;height:10px;border-radius:2px;background:var(--landing);transform:rotate(45deg);box-shadow:0 0 0 1.5px #3b2f00}
+main{position:relative;overflow:hidden;grid-row:2}.tabs{grid-row:3}.top[hidden]{display:none}
+[tabindex="-1"]:focus{outline:none}
+.view{position:absolute;inset:0;overflow:auto}.view[hidden]{display:none}
+#map{position:absolute;inset:0;touch-action:none;background:var(--water);cursor:grab;overflow:hidden}
+#map:active{cursor:grabbing}
+#land{position:absolute;inset:0;width:100%;height:100%}
+.w{fill:var(--water)}.mn{fill:var(--main)}.bo{fill:var(--land);stroke:var(--shore);stroke-width:1;vector-effect:non-scaling-stroke}
+#labels,#pins,#clus{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;translate:-50% -50%}
+.wl{font-style:italic;font-size:13px;color:var(--wink);letter-spacing:.03em}
+.bl{font:700 15px "Barlow Semi Condensed",sans-serif;color:var(--mute);opacity:.85}
+.minor{display:none}#map[data-z="2"] .minor,#map[data-z="3"] .minor{display:block}
+.pin{pointer-events:auto;position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer}
+.pin i{display:block;width:16px;height:16px;border-radius:50%;background:var(--launch);box-shadow:0 0 0 2.5px var(--ring),0 1px 5px rgba(0,0,0,.35);transition:scale .15s}
+.pin.landing i{width:11px;height:11px;border-radius:2px;background:var(--landing);rotate:45deg;box-shadow:0 0 0 2px #3b2f00,0 1px 5px rgba(0,0,0,.3)}
+.pin:hover i,.pin[aria-current=true] i{scale:1.45}
+.pin[aria-current=true]{z-index:2}.pin[aria-current=true]::after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid var(--ink)}
+.pin span{display:none;position:absolute;left:36px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:1px 6px;border-radius:6px;white-space:nowrap}
+#map[data-z="3"] .pin:not(.nolab) span{display:block}
+.pin[hidden],.pin.clu{display:none}
+.clu-b{pointer-events:auto;position:absolute;left:0;top:0;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;font:700 15px "Atkinson Hyperlegible",sans-serif;color:#fff;background:radial-gradient(circle,#0d2430 0 57%,transparent 58%),conic-gradient(var(--launch) 0 var(--p),var(--landing) var(--p) 100%);box-shadow:0 0 0 2.5px var(--ring),0 2px 8px rgba(0,0,0,.35);transition:scale .15s}
+.clu-b:hover{scale:1.1}
+.mkc{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:700;color:#fff;font-style:normal;background:radial-gradient(circle,#0d2430 0 55%,transparent 56%),conic-gradient(var(--launch) 0 60%,var(--landing) 60% 100%)}
+.ctrl{position:absolute;right:12px;bottom:14px;display:grid;gap:8px;z-index:3}
+.ctrl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.12);display:grid;place-items:center;cursor:pointer;font-size:22px;line-height:1}
+.legend{position:absolute;left:12px;bottom:14px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;display:grid;gap:4px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.legend span{display:flex;align-items:center;gap:8px}
+.empty{position:absolute;left:50%;top:40%;translate:-50% -50%;background:var(--bg);border-radius:14px;padding:16px 18px;text-align:center;z-index:3;box-shadow:0 4px 20px rgba(0,0,0,.18);width:min(320px,86%)}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:var(--h,55%);display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.22);z-index:5;animation:up .22s ease-out;transition:height .26s cubic-bezier(.2,.8,.2,1)}
+.sheet[hidden]{display:none}.sheet.drag{transition:none}
+.grab{flex:none;display:flex;justify-content:center;padding:4px 0 0;touch-action:none;cursor:grab}
+.handle{width:72px;height:26px;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:8px}
+.handle::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--mute);opacity:.5}
+.sb{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 18px 28px}
+#shtop{touch-action:none}.sheet[data-snap=full] #shtop{touch-action:auto}
+.facts{display:flex;gap:6px;overflow-x:auto;list-style:none;margin:12px -18px 0;padding:0 18px 2px;scrollbar-width:none}.facts::-webkit-scrollbar{display:none}
+.facts li{flex:none;display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:999px;padding:6px 12px 6px 9px;font-size:14px;font-weight:700}
+.facts svg{width:18px;height:18px;flex:none}.facts .c{color:var(--warn)}
+@keyframes up{from{translate:0 40px;opacity:.4}}
+@media(prefers-reduced-motion:reduce){.sheet,.fsheet{animation:none;transition:none}.pin i{transition:none}}
+@media(min-width:900px){.sheet{left:16px;top:16px;bottom:16px;right:auto;width:400px;height:auto;border-radius:18px}.grab{display:none}.sb{padding-top:14px}.legend{left:auto;right:70px}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kb{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--mute)}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg2);font-size:22px;cursor:pointer}
+.sheet h2{font-size:28px;margin:4px 0 4px}
+.meta{margin:0;color:var(--mute);font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--launch);border-color:var(--launch);color:#fff}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sheet h3,.list h3{font-size:18px;margin:20px 0 8px}
+.desc{margin:0;font-size:17px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.tags li{background:var(--bg2);border-radius:8px;padding:4px 10px;font-size:14px}
+.notes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.notes li{display:flex;gap:10px;align-items:center;font-size:15px}
+.notes svg{flex:none;width:22px;height:22px}
+.k-tide{color:var(--launch)}.k-warn{color:var(--warn)}.k-ok{color:var(--ok)}.k-info{color:var(--mute)}
+.callout{margin:16px 0 0;border-radius:12px;padding:12px 14px;background:var(--bg2);font-size:15px;border-left:4px solid var(--launch)}
+.callout.y{border-left-color:var(--landing)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:0}dt{color:var(--mute)}dd{margin:0}
+.near{list-style:none;margin:0;padding:0}
+.near a,.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);padding:4px 2px}
+.near small,.row small{display:block;color:var(--mute);font-size:13px}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;text-align:right}
+.src{font-size:13px;color:var(--mute);margin-top:18px}
+.list{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+.list h2{font-size:30px;margin-bottom:6px}
+.list h3{display:flex;align-items:baseline;gap:6px;position:sticky;top:0;background:var(--bg);padding:10px 0 6px;margin:12px 0 0;z-index:1}
+.list h3 span{font:inherit;font-weight:600;color:var(--mute)}
+.lead{font-size:17px;margin:0 0 8px}
+.doc{max-width:720px;margin:0 auto;padding:20px 20px 48px}
+.doc h2{font-size:30px;margin:0 0 10px}.doc .lead{margin:0}
+.blk{margin-top:28px}.blk h3{font-size:21px;margin:0 0 12px}.blk p{margin:0;font-size:16px}
+.blk h4{font:700 18px "Barlow Semi Condensed",sans-serif;margin:24px 0 12px}
+.card{background:var(--bg2);border-radius:16px;padding:20px}
+.key,.counts{list-style:none;margin:0;padding:0;display:grid}
+.key{gap:14px}.key li,.counts li{display:grid;grid-template-columns:2.6em minmax(0,1fr);column-gap:12px;align-items:start}
+.key .ic{display:grid;place-items:center;height:24px;color:var(--ink)}
+.counts{gap:10px}.counts .n{font:700 18px/1.2 "Atkinson Hyperlegible",sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.counts .nm{font-size:15px;line-height:1.3}.counts .bt{display:block;height:6px;border-radius:3px;background:var(--launch);margin-top:5px;opacity:.85}
+.ph{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:10px -18px 0;padding:0 18px;scroll-padding:0 18px}.ph::-webkit-scrollbar{display:none}
+.ph figure{flex:0 0 88%;margin:0;scroll-snap-align:start;border-radius:14px;overflow:hidden;position:relative;aspect-ratio:16/10;background:var(--bg2)}
+.ph figure:only-child{flex-basis:100%}
+.ph svg{display:block;width:100%;height:100%}
+.ph figcaption{position:absolute;left:8px;bottom:8px;background:rgba(6,20,26,.62);color:#fff;font-size:13px;padding:2px 8px;border-radius:6px}
+.ph .none{display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:16px;border:1px dashed var(--line)}
+.phbar{display:flex;align-items:center;gap:8px;margin-top:8px}.phbar span{margin-right:auto;font-size:13px;color:var(--mute)}
+.phbar button{width:44px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px}
+.th{width:56px;height:42px;border-radius:8px;overflow:hidden;position:relative;background:var(--bg2)}.th svg{display:block;width:100%;height:100%}
+.th .mk{position:absolute;right:3px;bottom:3px}
+.row{grid-template-columns:56px minmax(0,1fr) auto}
+.lbtn{position:absolute;right:12px;top:12px;z-index:3;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px 0 10px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+#pois{position:absolute;inset:0;pointer-events:none}
+.poi{pointer-events:auto;position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+.poi i,.sw{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--c);box-shadow:0 0 0 2px var(--ring),0 1px 4px rgba(0,0,0,.35);transition:scale .15s}
+.poi svg,.sw svg{width:16px;height:16px}
+.poi:hover i,.poi[aria-current=true] i{scale:1.3}.poi[aria-current=true] i{box-shadow:0 0 0 2px var(--ring),0 0 0 5px var(--ink)}
+.zone{fill:#b3121f;fill-opacity:.16;stroke:#b3121f;stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+#map.nosites #pins,#map.nosites #clus{display:none}
+#map[data-z="1"] .poi i{width:11px;height:11px;border-radius:3px;box-shadow:0 0 0 1.5px var(--ring)}#map[data-z="1"] .poi svg{display:none}
+.sw.site{background:none;box-shadow:none}.sw.site .mk{width:16px;height:16px}
+.lg h3{font-size:15px;color:var(--mute);margin:18px 0 2px}
+.lrow{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) 52px;gap:12px;align-items:center;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;min-height:60px}
+.lrow b{font-size:16px}.lrow small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.lrow .sw{width:28px;height:28px;box-shadow:none}
+.tg{width:52px;height:32px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+.tg::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:translate .15s}
+.lrow[aria-checked=true] .tg{background:var(--launch)}.lrow[aria-checked=true] .tg::after{translate:20px 0}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;font-size:13px;color:var(--mute);text-decoration:none}
+.tabs a[aria-current=page]{color:var(--launch);font-weight:700}
+.tabs svg{width:24px;height:24px}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top" id="top">
+  <h1 class="sr">Water Trail Explorer</h1>
+  <div class="hbar">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1258b8"/><path d="M5 20c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5 3 2.5 6 2.5M5 26c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5 3 2.5 6 2.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M9 15 25 7" stroke="#f4bd12" stroke-width="3" stroke-linecap="round"/></svg>
+    <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <label class="sr" for="q">Search sites, waterways or boroughs</label>
+      <input id="q" type="search" placeholder="Search 83 paddling sites" autocomplete="off"></div>
+    <button class="fbtn" id="fbtn" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.5" stroke="currentColor" stroke-width="2.2" fill="none"/><circle cx="10" cy="17" r="2.5" stroke="currentColor" stroke-width="2.2" fill="none"/></svg><span>Filters</span><span class="badge" id="fcount" hidden></span></button>
+  </div>
+  <div class="active" id="active" hidden></div>
+  <p class="sr" id="count" aria-live="polite"></p>
+</header>
+<main>
+  <section class="view" id="v-explore" aria-label="Map">
+    <a class="skip btn" href="#sites">Skip map, go to site list</a>
+    <div id="map" tabindex="0" role="application" aria-label="Harbor map. Arrow keys pan, plus and minus zoom. Press Tab to reach the sites, then arrow keys to move between them." data-z="1">
+      <svg id="land" aria-hidden="true"><g id="world"></g></svg>
+      <div id="labels" aria-hidden="true"></div>
+      <div id="pois"></div><div id="pins" role="group" aria-label="Sites on map"></div><div id="clus"></div>
+    </div>
+    <button class="lbtn" id="lbtn" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".6"/></svg>Layers<span class="badge" id="lcount"></span></button>
+    <div class="ctrl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zfit" aria-label="Show whole harbor"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button></div>
+    <div class="empty" id="empty" hidden><p style="margin:0 0 10px">No sites match these filters.</p><button class="btn pri" data-clear>Clear filters</button></div>
+    <aside class="sheet" id="sheet" hidden aria-labelledby="sh-t"></aside>
+  </section>
+  <section class="view" id="v-sites" hidden><div class="list" id="sites"></div></section>
+  <section class="view" id="v-saved" hidden><div class="list" id="saved"></div></section>
+  <section class="view" id="v-safety" hidden><div class="doc">
+    <h2>Know before you go</h2>
+    <p class="lead">New York Harbor is a demanding place for human-powered boats: strong tides and currents, fast commercial traffic and plenty of other hazards. If you are new to harbor paddling, go with experienced partners or train with a community boathouse or a professional guide.</p>
+    <section class="blk card" aria-labelledby="h-map">
+      <h3 id="h-map">Reading the map</h3>
+      <ul class="key">
+        <li><span class="ic"><i class="mk"></i></span><span><b>Launch site.</b> A recognized Water Trail launch where you can get on and off the water from the street.</span></li>
+        <li><span class="ic"><i class="mk landing"></i></span><span><b>Landing.</b> A rest stop or emergency haul-out. Not officially part of the Water Trail, and access to or from the street is generally not permitted.</span></li>
+        <li><span class="ic"><i class="mkc">3</i></span><span><b>Group.</b> Several sites close together. Tap to zoom in.</span></li>
+        <li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".6"/></svg></span><span><b>Layers.</b> Hazards, boat traffic, security zones and more. Turn them on with the Layers button on the map.</span></li>
+      </ul>
+      <h4>Sites by waterway</h4>
+      <ul class="counts" id="bars"></ul>
+    </section>
+    <section class="blk" aria-labelledby="h-permit"><h3 id="h-permit">Permits</h3>
+      <p>Launching at Water Trail sites in NYC parks requires a NYC Parks permit (listed at $15 on the 2023 map). Sites run by other agencies and clubs set their own rules, so check with the site manager before you paddle. <a href="https://www.nycgovparks.org/facilities/kayak/rules" target="_blank" rel="noopener">NYC Parks kayak rules</a></p></section>
+    <section class="blk" aria-labelledby="h-tide"><h3 id="h-tide">Plan around the tide</h3>
+      <p>Many sites change character with the tide. Some turn to mudflat at low water, others disappear at high water. Each site's "Things to know" flags what the map notes say. Check predicted tides and currents before you go: <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA Tides and Currents</a></p></section>
+    <section class="blk" aria-labelledby="h-data"><h3 id="h-data">About this data</h3>
+      <p>All 83 sites come from the 2023 NYC Water Trail map (a Google Earth KML). Access types and "Things to know" are generated from each site's description and may miss details. Map layers come from the New York Harbor Kayakers Guide 2026, with approximate positions. Distances are straight lines over the water, not paddling routes. Photos are illustrated placeholders until the map's original photos are available. This is an unofficial prototype, not a NYC Parks product.</p></section>
+  </div></section>
+</main>
+<nav class="tabs" aria-label="Main">
+  <a href="#explore" data-tab="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z M9 4v13.5M15 6.5V20" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linejoin="round"/></svg>Explore</a>
+  <a href="#sites" data-tab="sites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/></svg>Sites</a>
+  <a href="#saved" data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.2-6 4.2z" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linejoin="round"/></svg>Saved</a>
+  <a href="#safety" data-tab="safety"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9" fill="none"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.9" fill="none"/><path d="m6 6 3.5 3.5M18 6l-3.5 3.5M6 18l3.5-3.5M18 18l-3.5-3.5" stroke="currentColor" stroke-width="1.9"/></svg>Safety</a>
+</nav>
+<div class="scrim" id="scrim" hidden></div>
+<div class="fsheet" id="lsheet" role="dialog" aria-modal="true" aria-labelledby="lt" hidden>
+  <div class="fh"><h2 id="lt">Map layers</h2><button class="x" id="lclose" aria-label="Close layers">&times;</button></div>
+  <div id="lgroups"></div>
+  <p class="src">Layers other than Water Trail sites come from the New York Harbor Kayakers Guide 2026. Their map positions are approximate.</p>
+  <div class="fa"><button class="btn" id="lreset">Reset</button><button class="btn pri" id="ldone">Done</button></div>
+</div>
+<div class="fsheet" id="fsheet" role="dialog" aria-modal="true" aria-labelledby="ft" hidden>
+  <div class="fh"><h2 id="ft">Filters</h2><button class="x" id="fclose" aria-label="Close filters">&times;</button></div>
+  <h3>Site type</h3>
+  <div class="opts" role="group" aria-label="Site type">
+    <button class="chip" data-kind="all" aria-pressed="true">All sites</button>
+    <button class="chip" data-kind="launch" aria-pressed="false"><i class="mk"></i>Launches</button>
+    <button class="chip" data-kind="landing" aria-pressed="false"><i class="mk landing"></i>Landings</button>
+  </div>
+  <h3>Getting on the water</h3>
+  <div class="opts" role="group" aria-label="Access type">
+    <button class="chip" data-acc="Beach" aria-pressed="false">Beach</button>
+    <button class="chip" data-acc="Ramp" aria-pressed="false">Ramp</button>
+    <button class="chip" data-acc="Dock" aria-pressed="false">Dock</button>
+    <button class="chip" data-acc="Steps" aria-pressed="false">Steps</button>
+  </div>
+  <h3>Waterway</h3>
+  <div class="opts" role="group" aria-label="Waterway" id="wwopts"></div>
+  <div class="fa"><button class="btn" data-clear>Clear all</button><button class="btn pri" id="fapply">Show 83 sites</button></div>
+</div>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const DATA=JSON.parse(document.getElementById('data').textContent);
+const L=DATA.land,S=DATA.sites,byId=Object.fromEntries(S.map(s=>[s.id,s]));
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem('wte-saved')||'[]'))}catch(e){}
+const persist=()=>{try{localStorage.setItem('wte-saved',JSON.stringify([...saved]))}catch(e){}};
+const F={q:'',kind:'all',acc:new Set(),ww:''};
+const hay=s=>(s.name+' '+s.waterway+' '+s.borough+' '+s.desc+' '+(s.mgr||'')+' '+s.access.join(' ')).toLowerCase();
+S.forEach(s=>s.h=hay(s));
+const match=s=>(F.kind==='all'||s.kind===F.kind)&&(!F.acc.size||s.access.some(a=>F.acc.has(a)))&&(!F.ww||s.waterway===F.ww)&&(!F.q||F.q.split(/\s+/).every(w=>s.h.includes(w)));
+const WW=[...new Set(S.map(s=>s.waterway))].sort();
+$('#wwopts').innerHTML=`<button class="chip" data-ww="" aria-pressed="true">All waterways</button>`+WW.map(w=>`<button class="chip" data-ww="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('');
+const kindName=k=>k==='launch'?'Launch site':'Landing';
+const nm=(a,b)=>{const R=3440.07,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const ICON={tide:'<path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+warn:'<path d="M12 3 22 20H2z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+info:'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ok:'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="m8 12.5 2.8 2.8L16.5 9" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>'};
+
+
+/* placeholder art: stands in for the map's real photos until they are available */
+const rng=seed=>{let h=1779033703;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
+const SKY=[['#9fd0ea','#e8f4f8'],['#f6c89b','#fbe9d6'],['#7fb4d9','#dbeef7'],['#c5b8e0','#f3e6ea'],['#8ec3d6','#f5efe0']];
+let artN=0;
+function art(s,i){
+  const r=rng(s.id+':'+i),id='a'+(artN++),[t,b]=SKY[Math.floor(r()*SKY.length)],hz=110+r()*30,city=['Manhattan','Brooklyn','Queens'].includes(s.borough)&&r()>.25;
+  let o=`<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f9fb8"/><stop offset="1" stop-color="#2f6f88"/></linearGradient></defs><rect width="400" height="250" fill="url(#${id})"/>`;
+  if(r()>.5)o+=`<circle cx="${60+r()*280}" cy="${30+r()*40}" r="${12+r()*10}" fill="#fff6d8" opacity=".9"/>`;
+  if(city){let x=-10;while(x<410){const w=12+r()*26,h=15+r()*(r()>.85?80:40);o+=`<rect x="${x.toFixed(0)}" y="${(hz-h).toFixed(0)}" width="${w.toFixed(0)}" height="${(h+2).toFixed(0)}" fill="#7d8ea0" opacity="${(.55+r()*.3).toFixed(2)}"/>`;x+=w+r()*3}}
+  else{for(let k=0;k<9;k++)o+=`<ellipse cx="${(k*50+r()*30).toFixed(0)}" cy="${hz.toFixed(0)}" rx="${(30+r()*25).toFixed(0)}" ry="${(10+r()*14).toFixed(0)}" fill="#6f8f6a" opacity=".8"/>`}
+  o+=`<rect y="${hz.toFixed(0)}" width="400" height="${(250-hz).toFixed(0)}" fill="url(#${id}w)"/>`;
+  for(let k=0;k<6;k++){const y=hz+12+k*18+r()*6;o+=`<path d="M${(r()*200).toFixed(0)} ${y.toFixed(0)}q12 -4 24 0t24 0" stroke="#d7edf3" stroke-width="1.6" fill="none" opacity=".55"/>`}
+  if(r()>.45){const kx=120+r()*170,ky=hz+30+r()*40,c=['#e4572e','#f4bd12','#2a9d8f','#f2f2f2'][Math.floor(r()*4)];o+=`<path d="M${kx-34} ${ky}q34 9 68 0q-34 5 -68 0z" fill="${c}"/><circle cx="${kx}" cy="${ky-7}" r="4" fill="#253" /><path d="M${kx-20} ${ky-14}L${kx+22} ${ky+2}" stroke="#333" stroke-width="2"/>`}
+  const a=s.access[i%s.access.length];
+  if(a==='Beach')o+=`<path d="M-10 250L-10 ${170+r()*30}Q${120+r()*80} ${200+r()*20} 410 ${225+r()*20}L410 250z" fill="#e9d8b0"/><path d="M-10 250L-10 ${205+r()*15}Q150 230 410 245L410 250z" fill="#d9c293"/>`;
+  else if(a==='Dock')o+=`<path d="M-10 196L250 188L270 206L-10 222z" fill="#8a6f55"/><path d="M-10 222L270 206L270 212L-10 230z" fill="#5c4a3a"/>`+[30,90,150,210,255].map(x=>`<rect x="${x}" y="${209-x*.07}" width="6" height="40" fill="#4a3b2e"/>`).join('');
+  else if(a==='Ramp')o+=`<path d="M-10 175L180 200L240 250L-10 250z" fill="#b8b5ad"/><path d="M-10 175L180 200L184 206L-10 182z" fill="#9a968d"/>`;
+  else if(a==='Steps')o+=[0,1,2,3,4].map(k=>`<rect x="-10" y="${172+k*16}" width="${230-k*30}" height="16" fill="${k%2?'#a9a59b':'#bdb9b0'}"/>`).join('');
+  else o+=[0,1,2,3,4,5].map(k=>`<ellipse cx="${(k*55+r()*30).toFixed(0)}" cy="${(235+r()*10).toFixed(0)}" rx="${(26+r()*16).toFixed(0)}" ry="${(14+r()*8).toFixed(0)}" fill="${k%2?'#6d6a63':'#85817a'}"/>`).join('');
+  return o+'</svg>';
+}
+const gallery=s=>s.photos?`<div class="ph" id="ph" tabindex="0" aria-label="Photos of ${esc(s.name)}">${Array.from({length:s.photos},(_,i)=>`<figure>${art(s,i)}<figcaption>Placeholder ${i+1} of ${s.photos}</figcaption></figure>`).join('')}</div>${s.photos>1?`<div class="phbar"><span id="phn">1 of ${s.photos}</span><button id="php" aria-label="Previous photo">&#8249;</button><button id="phx" aria-label="Next photo">&#8250;</button></div>`:''}`:`<div class="ph"><figure class="none">No photos for this site in the 2023 map yet</figure></div>`;
+function wireGallery(){
+  const ph=$('#ph');if(!ph)return;const f=[...ph.children],n=$('#phn');
+  const cur=()=>Math.round(ph.scrollLeft/(f[0].offsetWidth+10));
+  const go=d=>f[Math.max(0,Math.min(f.length-1,cur()+d))].scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest',inline:'start'});
+  ph.addEventListener('scroll',()=>{if(n)n.textContent=`${cur()+1} of ${f.length}`},{passive:true});
+  ph.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(1);e.preventDefault()}if(e.key==='ArrowLeft'){go(-1);e.preventDefault()}});
+  if($('#php')){$('#php').onclick=()=>go(-1);$('#phx').onclick=()=>go(1)}
+}
+const thumbs={};const thumb=s=>thumbs[s.id]||(thumbs[s.id]=art(s,0));
+
+/* layers: points of interest from the New York Harbor Kayakers Guide 2026 (copy-left).
+   Locations are placed from the guide's descriptions and are approximate. */
+const G={
+home:'<path d="M4 11 12 4l8 7v9H4z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 20v-5h4v5" stroke="#fff" stroke-width="2.2" fill="none"/>',
+ferry:'<path d="M3 15h18l-2.5 4.5h-13z" fill="#fff"/><path d="M7 15V10h10v5M10 10V7h4v3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linejoin="round"/>',
+tour:'<path d="M3 16h18l-2.5 4h-13z" fill="#fff"/><path d="M12 15V4l6 3.5-6 3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linejoin="round"/>',
+ship:'<path d="M2 14h20l-3 6H5z" fill="#fff"/><path d="M5 14V9h14v5M8 9V6h3v3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linejoin="round"/>',
+air:'<path d="M21 13v-2l-8-4.5V3.5a1.5 1.5 0 0 0-3 0v3L3 11v2l7-2v4.5L8 17v2l3.5-1 3.5 1v-2l-2-1.5V11z" fill="#fff"/>',
+fish:'<path d="M15 3v9a5 5 0 0 1-10 0v-1" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="m5 11 3 2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="15" cy="3" r="1.6" fill="#fff"/>',
+pile:'<path d="M6 5v15M10 8v12M14 5v15M18 8v12M3 14h18" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>',
+bridge:'<path d="M2 9h20M4 9v10M20 9v10M4 19a8 8 0 0 1 16 0" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/>',
+eddy:'<path d="M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/>',
+choke:'<path d="M3 5c6 2 6 5 9 5s3-3 9-5M3 19c6-2 6-5 9-5s3 3 9 5" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/><path d="M8 12h8" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>',
+wave:'<path d="M2 15c3 0 3-6 6-6s3 6 6 6 3-6 6-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M4 19h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+shield:'<path d="M12 3 4 6v6c0 4.5 3.4 7.6 8 9 4.6-1.4 8-4.5 8-9V6z" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 8v5M12 16v.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+rain:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#fff"/>'
+};
+const GUIDE='New York Harbor Kayakers Guide 2026';
+const LAYERS=[
+{id:'sites',group:'Paddling',name:'Water Trail sites',color:'#1258b8',glyph:null,on:true,desc:'Launches and landings from the 2023 NYC Water Trail map'},
+{id:'boat',group:'Paddling',name:'Boathouses and programs',color:'#0f7f74',glyph:'home',on:false,desc:'Community boathouses, clubs and free kayaking programs',items:[
+ ['Downtown Boathouse',40.7216,-74.0135,'Pier 26, Lower Manhattan','Free kayaking program'],
+ ['Village Community Boathouse',40.7281,-74.0139,'Pier 40, Hudson River','Community rowing'],
+ ['Manhattan Community Boathouse',40.7716,-73.9962,'Pier 96, Midtown Manhattan','Free kayaking program; New York Outrigger also paddles here'],
+ ['Manhattan Kayak Company',40.7646,-74.0021,'Pier 84, Hudson River','Guided tours and instruction'],
+ ['Inwood Canoe Club',40.8701,-73.9318,'Inwood, northern Manhattan','Paddling club'],
+ ['Harlem River Community Rowing',40.8566,-73.9216,'Peter Jay Sharp Boathouse, Harlem River','Community rowing'],
+ ['Columbia University Rowing',40.8744,-73.9178,'West 218th Street, Harlem River','University rowing'],
+ ['Brooklyn Bridge Park Boathouse',40.6968,-73.9989,'Brooklyn Bridge Park','Free kayaking program'],
+ ['Red Hook Boaters',40.6788,-74.0181,'Valentino Park, Red Hook','Free kayaking program'],
+ ['Gowanus Dredgers Canoe Club',40.6745,-74.0002,'Gowanus Canal, Brooklyn','Free kayaking program'],
+ ['North Brooklyn Boat Club',40.7388,-73.9529,'Newtown Creek, Greenpoint','Community boathouse'],
+ ['Long Island City Community Boathouse',40.7697,-73.9358,'Halletts Cove, Astoria','Free kayaking program'],
+ ['HarborLAB',40.7441,-73.9599,'Long Island City','Public paddling programs'],
+ ['Rocking the Boat',40.8178,-73.8776,'Hunts Point, Bronx River','Youth boatbuilding and rowing'],
+ ['Bronx River Alliance',40.8322,-73.8828,'Starlight Park, Bronx River','Bronx River paddling'],
+ ['Sebago Canoe Club',40.6262,-73.9046,'Paerdegat Basin, Jamaica Bay','Paddling club'],
+ ['Kayak Staten Island',40.5027,-74.2546,'Conference House Park, Staten Island','Free kayaking program'],
+ ['Hoboken Cove Community Boathouse',40.7531,-74.0237,'Maxwell House Cove, North Hoboken','Free kayaking program; Ke Aloha Outrigger also paddles here'],
+ ['Touring Kayak Club',40.8475,-73.7868,'City Island, Bronx','Paddling club']]},
+{id:'ferry',group:'Boat traffic',name:'Ferry terminals',color:'#2f4b7c',glyph:'ferry',on:true,desc:'Frequent arrivals and departures, and large wakes',note:'There are more than 2,000 wake-producing boat trips on the harbor every business day, most of them ferries. Older mono-hull ferries make the largest wakes, especially when speeding up.',items:[
+ ['West 39th Street Ferry Terminal',40.7606,-74.0036,'Hudson River, Midtown','Arrivals and departures per hour: weekday 8am 34, noon 18, 5pm 36; weekend noon 18'],
+ ['World Financial Center Ferry Terminal',40.7134,-74.0188,'Battery Park City, Hudson River','Arrivals and departures per hour: weekday 8am 38, noon 20, 5pm 38; weekend noon 8'],
+ ['Wall Street Ferry Terminal',40.7031,-74.0079,'Pier 11, East River','Arrivals and departures per hour: weekday 8am 36, noon 10, 5pm 42; weekend noon 2'],
+ ['Whitehall Terminal',40.7009,-74.0129,'Staten Island Ferry, Lower Manhattan','Arrivals and departures per hour: weekday 8am 8, noon 4, 5pm 8; weekend noon 4'],
+ ['Hoboken Terminal',40.7354,-74.0281,'Hoboken, Hudson River','Busy commuter ferry terminal']]},
+{id:'tour',group:'Boat traffic',name:'Tour and party boats',color:'#6a4c93',glyph:'tour',on:false,desc:'Tourist and party boat terminals',items:[
+ ['Pier 82',40.7624,-74.0012,'West 42nd Street, Hudson River',''],['Chelsea Piers',40.7478,-74.0096,'Pier 64 area, Hudson River',''],
+ ['Pier 40',40.7292,-74.0124,'Houston Street, Hudson River',''],['World Trade Center',40.7148,-74.0172,'North Cove, Hudson River',''],
+ ['Battery Park',40.7038,-74.0168,'Lower Manhattan',''],['Weehawken',40.7769,-74.0158,'New Jersey, Hudson River',''],
+ ['North Hoboken',40.7525,-74.0236,'New Jersey, Hudson River',''],['Morris Canal Basin',40.7107,-74.0378,'Jersey City',''],
+ ['South Street Seaport',40.7062,-74.0026,'East River',''],['East 23rd Street',40.7362,-73.9746,'East River',''],
+ ['Ellis Island',40.6989,-74.0392,'Upper Bay','Inside the security zone'],['Liberty Island',40.6895,-74.0452,'Upper Bay','Inside the security zone']]},
+{id:'ship',group:'Boat traffic',name:'Cruise ship terminals',color:'#2b2d42',glyph:'ship',on:false,desc:'Large ships that cannot easily stop, slow or turn',note:'Large vessels cannot easily stop, slow down or turn. Cruise ships have bow thrusters as powerful as the main propellers on many smaller ships. Keep well away.',items:[
+ ['Manhattan Cruise Terminal',40.7675,-73.9982,'Overseas Terminal, Midtown Hudson River','Large cruise ships almost always depart between 3:30pm and 4:30pm on weekends'],
+ ['Brooklyn Cruise Terminal',40.6829,-74.0128,'Red Hook, Brooklyn','The Queen Mary 2 must leave precisely at high tide to have deep water in Buttermilk Channel']]},
+{id:'air',group:'Boat traffic',name:'Seaplanes and helicopters',color:'#5c677d',glyph:'air',on:false,desc:'Seaplane runway and heliport on the water',items:[
+ ['East River Seaplane Base',40.7392,-73.9722,'East 23rd Street, East River','Seaplane anchorage and runway on the river'],
+ ['West Side Heliport',40.7494,-74.0083,'West 28th Street area, Hudson River','Helicopter terminal']]},
+{id:'zone',group:'Rules and restrictions',name:'Security zones',color:'#b3121f',glyph:'shield',on:true,desc:'Areas paddlers must not enter',note:'All waters within 25 yards of a dock or pier where a barge, ferry or other commercial vessel is operating are also a security zone. Extra zones, up to full closure of the East River, apply during special events.',items:[
+ ['Liberty Island security zone',40.6892,-74.0447,'Upper Bay','All waters within 150 yards of Liberty Island are a security zone. Do not enter.',{r:310}],
+ ['Ellis Island security zone',40.6993,-74.0398,'Upper Bay','All waters within 150 yards of Ellis Island are a security zone. Do not enter.',{r:330}],
+ ['Ellis Island Bridge',40.6991,-74.0362,'Between Ellis Island and Liberty State Park','Human-powered boats of 25 feet or less may pass under on weekends and federal holidays, Memorial Day weekend to October 1, from one hour after sunrise to one hour before sunset. Call US Park Police at 212-363-3260 or VHF channel 13 first, use the marked route and do not stop.']]},
+{id:'eddy',group:'Hazards',name:'Eddies and standing waves',color:'#c2333f',glyph:'eddy',on:true,desc:'Swirling water whose strength depends on the tide',items:[
+ ['Hog Back eddy',40.7797,-73.9338,'Hell Gate, south of Randalls Island','Eddy during the northbound tide'],
+ ['Gracie Mansion eddy',40.7762,-73.9409,'East River at Carl Schurz Park','Hell Gate area eddy; location and strength depend on the tide'],
+ ['Roosevelt Island north tip eddy',40.7722,-73.9398,'East River','Hell Gate area eddy; location and strength depend on the tide'],
+ ['The Spider',40.7005,-74.0185,'Off the Battery','A swirl where the Hudson and East River flows meet, within 1.5 to 2 hours before and after the current changes'],
+ ['Standing wave',40.7572,-73.9588,'59th Street Bridge, west channel','Forms at certain times of the tide. To avoid it, take the channel on the east side of Roosevelt Island',{g:'wave'}]]},
+{id:'choke',group:'Hazards',name:'Tide choke points',color:'#c2333f',glyph:'choke',on:true,desc:'Places you can only pass with the tide',items:[
+ ['Southern tip of Manhattan',40.6998,-74.0155,'The Battery','Can only be passed on the tide'],
+ ['Hell Gate',40.7787,-73.9327,'East River','Can only be passed on the tide; most of the East River is also tide-dependent'],
+ ['East River',40.7238,-73.9680,'Midtown to the Battery','Most of the East River can only be passed on the tide']]},
+{id:'bridge',group:'Hazards',name:'Low bridges',color:'#c25b12',glyph:'bridge',on:false,desc:'Bridges you may not fit under at high tide',items:[
+ ['Spuyten Duyvil rail bridge',40.8779,-73.9258,'Harlem River at the Hudson','Too low at high tide for kayakers. Swings open for boats except when a train is passing; about 30 trains a day in summer, schedule not posted'],
+ ['Carroll Street Bridge',40.6786,-73.9886,'Gowanus Canal','Low bridge']]},
+{id:'pile',group:'Hazards',name:'Pile fields',color:'#c25b12',glyph:'pile',on:false,desc:'Old piles that can tip or trap a kayak',note:'Sharp shellfish, underwater hazards, and a strainer on an outgoing tide. Look for current running through the piles and keep well away from the upstream side.',items:[
+ ['Pile field, 110th Street',40.7928,-73.9345,'East Harlem shore','Pile field; keep well away from the upstream side'],
+ ['Pile field, Hoboken south end',40.7337,-74.0268,'Hoboken, Hudson River','Pile field; keep well away from the upstream side']]},
+{id:'fish',group:'Hazards',name:'Fishing piers',color:'#c25b12',glyph:'fish',on:false,desc:'Keep more than 100 feet away; lines are hard to see',items:[
+ ['Harlem Piers',40.8176,-73.9618,'West 125th Street, Hudson River',''],['Pier I, Riverside Park',40.7803,-73.9908,'West 70th Street, Hudson River',''],
+ ['Pier 40, south side',40.7283,-74.0123,'Houston Street, Hudson River',''],['Pier A, Hoboken',40.7366,-74.0268,'Near Hoboken train station',''],
+ ['Castle Point',40.7446,-74.0244,'Hoboken, Hudson River',''],['East 18th Street',40.7318,-73.9738,'FDR Drive, East River',''],
+ ['East 107th Street',40.7893,-73.9378,'FDR Drive, East River',''],['Valentino Pier',40.6785,-74.0186,'Red Hook, Buttermilk Channel','']]},
+{id:'rain',group:'Water quality',name:'Rain advisory areas',color:'#7a5c12',glyph:'rain',on:false,desc:'Where sewer overflows follow small amounts of rain',note:'After heavy rain, combined sewers can overflow untreated wastewater into the harbor. These waterbodies get advisories after the rainfall shown.',items:[
+ ['Newtown Creek',40.7370,-73.9400,'Brooklyn and Queens','Advisory after 0.10 in of rain in 12 hours, 0.20 in 24 hours, 0.80 in 36 hours, 1.30 in 48 hours'],
+ ['Paerdegat Basin',40.6255,-73.9030,'Jamaica Bay, Brooklyn','Advisory after 0.10 in in 12 hours, 0.15 in 24 hours, 0.25 in 36 hours, 0.75 in 48 hours'],
+ ['Bergen Basin',40.6555,-73.8270,'Jamaica Bay, Queens','Advisory after 0.10 in in 12 hours, 0.25 in 24 hours, 2.50 in 36 hours'],
+ ['Thurston Basin',40.6545,-73.7710,'Jamaica Bay, Queens','Advisory after 0.10 in in 12 hours, 0.30 in 24 hours, 1.00 in 36 hours'],
+ ['Gowanus Canal',40.6765,-73.9905,'Brooklyn','Advisory after 0.15 in in 12 hours, 0.40 in 24 hours, 0.45 in 36 hours, 0.60 in 48 hours'],
+ ['Westchester Creek',40.8180,-73.8430,'Bronx','Advisory after 0.25 in in 12 hours, 0.60 in 24 hours'],
+ ['Flushing Creek',40.7590,-73.8370,'Queens','Advisory after 0.40 in in 12 hours, 1.00 in 24 hours, 1.25 in 36 hours, 1.50 in 48 hours'],
+ ['Bronx River',40.8250,-73.8775,'Bronx','Advisory after 0.60 in of rain in 12 hours'],
+ ['Hutchinson River',40.8620,-73.8160,'Bronx','Advisory after 0.70 in of rain in 12 hours'],
+ ['Fresh Creek',40.6440,-73.8795,'Jamaica Bay, Brooklyn','Advisory after 0.75 in in 12 hours, 1.25 in 24 hours, 2.50 in 36 hours'],
+ ['Flushing Bay',40.7660,-73.8560,'Queens','Advisory after 0.80 in in 12 hours, 1.30 in 24 hours'],
+ ['Sheepshead Bay',40.5850,-73.9440,'Brooklyn','Advisory after 1.00 in of rain in 12 hours'],
+ ['Head of Bay',40.6380,-73.7600,'Jamaica Bay, Queens','Advisory after 1.00 in in 12 hours, 1.40 in 24 hours, 2.50 in 36 hours'],
+ ['Spring Creek',40.6555,-73.8620,'Jamaica Bay','Advisory after 1.40 in in 12 hours, 2.50 in 24 hours'],
+ ['Shellbank Basin',40.6640,-73.8445,'Jamaica Bay, Queens','Advisory after 1.40 in in 12 hours, 2.50 in 24 hours'],
+ ['North Jamaica Bay',40.6320,-73.8400,'Jamaica Bay','Advisory after 2.00 in in 12 hours, 2.50 in 24 hours'],
+ ['Mill Basin',40.6105,-73.9075,'Brooklyn','Advisory after 2.50 in of rain in 12 hours']]}
+];
+const RESTROOMS=new Set(['dyckman-street-beach','gansevoort-peninsula','pier-26-kayak-dock','halletts-cove-beach','dumbo-cove-main-street-beach','pier-101']);
+
+let LS={},poiEls=[];
+/* map */
+const mapEl=$('#map'),world=$('#world');
+world.innerHTML=`<rect class="w" x="-6000" y="-6000" width="${L.w+12000}" height="${L.h+12000}"/><path class="mn" d="${L.main}"/>`+L.boro.map(b=>`<path class="bo" d="${b.d}"/>`).join('');
+const minor=new Set(['Flushing Bay','Kill Van Kull','Harlem River','Arthur Kill','Raritan Bay']);
+$('#labels').innerHTML=L.water.map(w=>`<span class="lb wl${minor.has(w.n)?' minor':''}" data-x="${w.x}" data-y="${w.y}">${esc(w.n)}</span>`).join('')+L.boro.map(b=>`<span class="lb bl" data-x="${b.x}" data-y="${b.y}">${esc(b.n)}</span>`).join('');
+const labels=$$('#labels .lb').map(el=>({el,x:+el.dataset.x,y:+el.dataset.y}));
+$('#pins').innerHTML=S.map(s=>`<button class="pin ${s.kind}" data-id="${s.id}" aria-label="${esc(s.name)}, ${kindName(s.kind)}, ${esc(s.waterway)}"><i></i><span aria-hidden="true">${esc(s.name)}</span></button>`).join('');
+const pins=$$('.pin').map(el=>({el,s:byId[el.dataset.id]}));
+let V={x:0,y:0,k:1},fitK=1,sel=null;
+let rovEl=null,rovDirty=true;
+const navEls=()=>[...(LS.sites!==false?pins.filter(p=>!p.el.hidden&&!p.c).map(p=>p.el).concat(clusters.map(c=>c.el)):[]),...poiEls.map(o=>o.el)];
+function fixRov(){const items=navEls();if(!items.includes(rovEl)){const r=box(),cx=r.width/2,cy=r.height/2;rovEl=items.sort((a,b)=>Math.hypot(a._x-cx,a._y-cy)-Math.hypot(b._x-cx,b._y-cy))[0]||null}
+  for(const p of pins)p.el.tabIndex=p.el===rovEl?0:-1;for(const c of clusters)c.el.tabIndex=c.el===rovEl?0:-1;for(const o of poiEls)o.el.tabIndex=o.el===rovEl?0:-1;rovDirty=false}
+const clusEl=$('#clus');let clusters=[],ckey='',fver=0;
+function updateClusters(){
+  const key=Math.round(Math.log(V.k)*10)+'|'+fver+'|'+sel;
+  if(key===ckey)return;ckey=key;
+  const R=46/V.k,vis=pins.filter(p=>!p.el.hidden);
+  pins.forEach(p=>p.c=null);clusters=[];
+  if(V.k<fitK*6){
+    const order=[...vis].sort((a,b)=>a.s.y-b.s.y);
+    for(const p of order){
+      if(p.c||p.s.id===sel)continue;
+      const m=order.filter(q=>!q.c&&q.s.id!==sel&&Math.hypot(q.s.x-p.s.x,q.s.y-p.s.y)<R);
+      if(m.length<2)continue;
+      const c={m,x:m.reduce((a,q)=>a+q.s.x,0)/m.length,y:m.reduce((a,q)=>a+q.s.y,0)/m.length};
+      m.forEach(q=>q.c=c);clusters.push(c);
+    }
+  }
+  for(let again=true;again;){again=false;
+    for(let i=0;i<clusters.length&&!again;i++)for(let j=i+1;j<clusters.length;j++){const a=clusters[i],b=clusters[j];
+      if(Math.hypot(a.x-b.x,a.y-b.y)<R){const m=a.m.concat(b.m);a.m=m;a.x=m.reduce((t,q)=>t+q.s.x,0)/m.length;a.y=m.reduce((t,q)=>t+q.s.y,0)/m.length;m.forEach(q=>q.c=a);clusters.splice(j,1);again=true;break}}}
+  pins.forEach(p=>p.el.classList.toggle('clu',!!p.c));
+  clusEl.innerHTML=clusters.map((c,i)=>{const n=c.m.length,l=c.m.filter(q=>q.s.kind==='launch').length,z=Math.round(36+Math.min(n,20)*.8);
+    return `<button class="clu-b" data-i="${i}" style="--p:${(l/n*100).toFixed(1)}%;width:${z}px;height:${z}px;margin:${-z/2}px 0 0 ${-z/2}px" aria-label="Group of ${n} sites: ${l} launch${l===1?'':'es'}, ${n-l} landing${n-l===1?'':'s'}. Zoom in">${n}</button>`}).join('');
+  clusters.forEach((c,i)=>{c.el=clusEl.children[i];c.el.tabIndex=-1});
+  rovDirty=true;
+}
+function apply(){
+  updateClusters();
+  world.setAttribute('transform',`translate(${V.x} ${V.y}) scale(${V.k})`);
+  for(const p of pins){p.el._x=V.x+p.s.x*V.k;p.el._y=V.y+p.s.y*V.k;p.el.style.transform=`translate(${p.el._x}px,${p.el._y}px)`}
+  for(const c of clusters){c.el._x=V.x+c.x*V.k;c.el._y=V.y+c.y*V.k;c.el.style.transform=`translate(${c.el._x}px,${c.el._y}px)`}
+  for(const o of poiEls){o.el._x=V.x+o.p.x*V.k;o.el._y=V.y+o.p.y*V.k;o.el.style.transform=`translate(${o.el._x}px,${o.el._y}px)`}
+  for(const l of labels)l.el.style.transform=`translate(${V.x+l.x*V.k}px,${V.y+l.y*V.k}px)`;
+  if(rovDirty&&document.activeElement?.closest?.('.pin,.clu-b')==null)fixRov();
+  const r=V.k/fitK;mapEl.dataset.z=r>6?'3':r>1.8?'2':'1';
+  if(r>6){const placed=pins.filter(p=>!p.el.hidden&&!p.c).map(p=>({x:V.x+p.s.x*V.k-11,y:V.y+p.s.y*V.k-11,w:22,h:22,id:p.s.id}));for(const p of [...pins].sort((a,b)=>(b.el.getAttribute('aria-current')==='true')-(a.el.getAttribute('aria-current')==='true'))){
+    if(p.el.hidden||p.c){continue}const x=V.x+p.s.x*V.k+14,y=V.y+p.s.y*V.k-10,w=p.s.name.length*7.4+14,h=22;
+    const hit=placed.some(q=>q.id!==p.s.id&&x<q.x+q.w&&q.x<x+w&&y<q.y+q.h&&q.y<y+h);p.el.classList.toggle('nolab',hit);if(!hit)placed.push({x,y,w,h})}}
+}
+const box=()=>mapEl.getBoundingClientRect();
+function fit(){const r=box();if(!r.width)return;fitK=Math.min(r.width/L.w,r.height/L.h)*.98;V={k:fitK,x:(r.width-L.w*fitK)/2,y:(r.height-L.h*fitK)/2};apply()}
+function zoomAt(f,cx,cy){const k=Math.max(fitK*.8,Math.min(fitK*18,V.k*f)),q=k/V.k;V.x=cx-(cx-V.x)*q;V.y=cy-(cy-V.y)*q;V.k=k;apply()}
+function flyTo(wx,wy,k1,tx,ty){
+  const k0=V.k,c0={x:(tx-V.x)/k0,y:(ty-V.y)/k0},t0=performance.now(),dur=reduce?0:480;
+  const step=now=>{const t=dur?Math.min(1,(now-t0)/dur):1,e=t<.5?2*t*t:1-(-2*t+2)**2/2;
+    const k=k0*Math.pow(k1/k0,e),cx=c0.x+(wx-c0.x)*e,cy=c0.y+(wy-c0.y)*e;V={k,x:tx-cx*k,y:ty-cy*k};apply();if(t<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+const ptrs=new Map();
+mapEl.addEventListener('pointerdown',e=>{if(e.target.closest('.pin,.clu-b,.poi,.lbtn'))return;mapEl.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+mapEl.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+  if(ptrs.size===1){V.x+=e.clientX-p.x;V.y+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;apply();return}
+  const [a,b]=[...ptrs.values()],d0=Math.hypot(a.x-b.x,a.y-b.y),mx0=(a.x+b.x)/2,my0=(a.y+b.y)/2;
+  p.x=e.clientX;p.y=e.clientY;const d1=Math.hypot(a.x-b.x,a.y-b.y),mx1=(a.x+b.x)/2,my1=(a.y+b.y)/2,r=box();
+  V.x+=mx1-mx0;V.y+=my1-my0;zoomAt(d0?d1/d0:1,mx1-r.left,my1-r.top)});
+const up=e=>ptrs.delete(e.pointerId);
+mapEl.addEventListener('pointerup',up);mapEl.addEventListener('pointercancel',up);
+mapEl.addEventListener('wheel',e=>{e.preventDefault();const r=box();zoomAt(Math.exp(-e.deltaY*.0018),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+mapEl.addEventListener('keydown',e=>{
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],a=e.target.closest&&e.target.closest('.pin,.clu-b');
+  if(dir&&a){e.preventDefault();let best=null,bc=1e9;for(const el of navEls()){if(el===a)continue;const dx=el._x-a._x,dy=el._y-a._y,al=dx*dir[0]+dy*dir[1];if(al<=0)continue;const c=al+2*Math.abs(dx*dir[1]-dy*dir[0]);if(c<bc){bc=c;best=el}}
+    if(best){const r=box();let px=0,py=0;if(best._x<50)px=r.width/2-best._x;else if(best._x>r.width-50)px=r.width/2-best._x;if(best._y<50)py=r.height/2-best._y;else if(best._y>r.height-50)py=r.height/2-best._y;if(px||py){V.x+=px;V.y+=py;apply()}
+      rovEl=best;fixRov();best.focus({preventScroll:true})}return}
+  if(e.target!==mapEl)return;const r=box(),m={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];
+  if(m){V.x+=m[0];V.y+=m[1];apply();e.preventDefault()}else if(e.key==='+'||e.key==='=')zoomAt(1.5,r.width/2,r.height/2);else if(e.key==='-')zoomAt(1/1.5,r.width/2,r.height/2)});
+$('#zin').onclick=()=>{const r=box();zoomAt(1.6,r.width/2,r.height/2)};
+$('#zout').onclick=()=>{const r=box();zoomAt(1/1.6,r.width/2,r.height/2)};
+$('#zfit').onclick=fit;
+clusEl.addEventListener('click',e=>{const b=e.target.closest('.clu-b');if(!b)return;const c=clusters[+b.dataset.i];if(!c)return;
+  const xs=c.m.map(q=>q.s.x),ys=c.m.map(q=>q.s.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),r=box();
+  const k1=Math.min(fitK*18,V.k*3,Math.max(V.k*1.8,Math.min((r.width-120)/((x1-x0)||1),(r.height-160)/((y1-y0)||1))));
+  flyTo((x0+x1)/2,(y0+y1)/2,k1,r.width/2,r.height/2);if(e.detail===0)setTimeout(()=>{rovEl=null;fixRov();rovEl&&rovEl.focus({preventScroll:true})},reduce?30:560)});
+let retId=null;
+$('#pins').addEventListener('click',e=>{const b=e.target.closest('.pin');if(b){retId=b.dataset.id;rovEl=b;location.hash='site-'+b.dataset.id}});
+
+/* filters */
+function refresh(){
+  const vis=S.filter(match);
+  for(const p of pins)p.el.hidden=!vis.includes(p.s);
+  fver++;if(fitK!==1)apply();
+  $('#count').textContent=vis.length===S.length?`${S.length} sites`:`${vis.length} of ${S.length} sites`;
+  $('#empty').hidden=vis.length>0;
+  $('#fapply').textContent=vis.length?`Show ${vis.length} site${vis.length===1?'':'s'}`:'No matching sites';fixRov();
+  renderSites(vis);
+}
+$('#q').addEventListener('input',e=>{F.q=e.target.value.trim().toLowerCase();refresh()});
+$$('[data-kind]').forEach(b=>b.onclick=()=>{F.kind=b.dataset.kind;syncF();refresh()});
+$$('[data-acc]').forEach(b=>b.onclick=()=>{const a=b.dataset.acc;F.acc.has(a)?F.acc.delete(a):F.acc.add(a);syncF();refresh()});
+function syncF(){
+  $$('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.kind===F.kind));
+  $$('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',F.acc.has(x.dataset.acc)));
+  $$('[data-ww]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.ww===F.ww));
+  const act=[];if(F.kind!=='all')act.push(['kind',F.kind==='launch'?'Launches':'Landings']);F.acc.forEach(a=>act.push(['acc:'+a,a]));if(F.ww)act.push(['ww',F.ww]);
+  $('#fcount').hidden=!act.length;$('#fcount').textContent=act.length;
+  $('#active').hidden=!act.length;
+  $('#active').innerHTML=act.map(([k,t])=>`<button data-rm="${esc(k)}" aria-label="Remove filter: ${esc(t)}">${esc(t)} &times;</button>`).join('')+(act.length>1?`<button class="lnk" data-clear>Clear all</button>`:'');
+}
+$('#active').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const k=b.dataset.rm;
+  if(k==='kind')F.kind='all';else if(k==='ww')F.ww='';else F.acc.delete(k.slice(4));syncF();refresh();$('#fbtn').focus()});
+const fs=$('#fsheet'),scrim=$('#scrim');
+function openF(){fs.hidden=scrim.hidden=false;$('#fbtn').setAttribute('aria-expanded','true');fs.querySelector('.chip[aria-pressed=true]').focus()}
+function closeF(){if(fs.hidden)return;fs.hidden=scrim.hidden=true;$('#fbtn').setAttribute('aria-expanded','false');$('#fbtn').focus()}
+$('#fbtn').onclick=openF;$('#fclose').onclick=closeF;$('#fapply').onclick=closeF;scrim.onclick=closeF;
+fs.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeF()}
+  if(e.key==='Tab'){const f=[...fs.querySelectorAll('button')],a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}});
+$$('[data-ww]').forEach(b=>b.onclick=()=>{F.ww=b.dataset.ww;syncF();refresh()});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-clear]'))return;F.q='';F.kind='all';F.acc.clear();F.ww='';$('#q').value='';syncF();refresh()});
+
+/* layers runtime */
+const KP=2000/0.46,CP=0.7578,proj=(lat,lon)=>[(lon+74.28)*KP*CP,(40.93-lat)*KP];
+const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const POIS=[],poiById={};
+for(const L of LAYERS)for(const it of (L.items||[])){const [name,lat,lon,where,info,opt]=it,[x,y]=proj(lat,lon),p={id:L.id+'-'+slug(name),L,name,lat,lon,where,info,opt:opt||{},x,y};POIS.push(p);poiById[p.id]=p}
+const defaults=()=>Object.fromEntries(LAYERS.map(l=>[l.id,l.on]));
+LS=defaults();try{Object.assign(LS,JSON.parse(localStorage.getItem('wte-layers')||'{}'))}catch(e){}
+world.insertAdjacentHTML('beforeend','<g id="zones">'+POIS.filter(p=>p.opt.r).map(p=>`<circle class="zone" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.opt.r/(111320/KP)).toFixed(1)}"/>`).join('')+'</g>');
+const glyphOf=p=>G[p.opt.g||p.L.glyph];
+function renderLayers(){
+  const on=POIS.filter(p=>LS[p.L.id]);
+  $('#pois').innerHTML=on.map(p=>`<button class="poi" data-poi="${p.id}" tabindex="-1" style="--c:${p.L.color}" aria-label="${esc(p.name)}, ${esc(p.L.name)}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${glyphOf(p)}</svg></i></button>`).join('');
+  poiEls=[...$$('#pois .poi')].map(el=>({el,p:poiById[el.dataset.poi]}));
+  $('#zones').style.display=LS.zone?'':'none';
+  mapEl.classList.toggle('nosites',!LS.sites);
+  const n=LAYERS.filter(l=>LS[l.id]).length;$('#lcount').textContent=n;
+  $('#lgroups').innerHTML=[...new Set(LAYERS.map(l=>l.group))].map(g=>`<div class="lg"><h3>${esc(g)}</h3>${LAYERS.filter(l=>l.group===g).map(l=>{const c=l.items?l.items.length:S.length;
+    return `<button class="lrow" role="switch" aria-checked="${!!LS[l.id]}" data-layer="${l.id}"><span class="sw${l.glyph?'':' site'}" style="--c:${l.color}">${l.glyph?`<svg viewBox="0 0 24 24" aria-hidden="true">${G[l.glyph]}</svg>`:'<i class="mk"></i>'}</span><span><b>${esc(l.name)}</b> <small>${c} · ${esc(l.desc)}</small></span><span class="tg" aria-hidden="true"></span></button>`}).join('')}</div>`).join('');
+  try{localStorage.setItem('wte-layers',JSON.stringify(LS))}catch(e){}
+  rovDirty=true;apply();
+  if(sel&&sel.startsWith('poi:')){const o=poiEls.find(o=>'poi:'+o.p.id===sel);if(o)o.el.setAttribute('aria-current','true')}
+}
+$('#lgroups').addEventListener('click',e=>{const b=e.target.closest('[data-layer]');if(!b)return;const id=b.dataset.layer;LS[id]=!LS[id];renderLayers();$(`[data-layer="${id}"]`).focus()});
+const ls=$('#lsheet');
+function openL(){ls.hidden=scrim.hidden=false;$('#lbtn').setAttribute('aria-expanded','true');ls.querySelector('.lrow').focus()}
+function closeL(){if(ls.hidden)return;ls.hidden=scrim.hidden=true;$('#lbtn').setAttribute('aria-expanded','false');$('#lbtn').focus()}
+$('#lbtn').onclick=openL;$('#lclose').onclick=closeL;$('#ldone').onclick=closeL;$('#lreset').onclick=()=>{LS=defaults();renderLayers()};
+scrim.addEventListener('click',closeL);
+ls.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeL()}
+  if(e.key==='Tab'){const f=[...ls.querySelectorAll('button')],a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}});
+let retPoi=null;
+$('#pois').addEventListener('click',e=>{const b=e.target.closest('.poi');if(b){retPoi=b.dataset.poi;rovEl=b;location.hash='poi-'+b.dataset.poi}});
+/* lists */
+const row=s=>`<a class="row" href="#site-${s.id}"><span class="th">${thumb(s)}<i class="mk ${s.kind}"></i></span><span>${esc(s.name)}<small>${kindName(s.kind)} · ${esc(s.borough)} · ${esc(s.access.join(', '))}</small></span><span class="num">${saved.has(s.id)?'Saved':''}</span></a>`;
+function renderSites(vis){
+  const g=WW.map(w=>[w,vis.filter(s=>s.waterway===w).sort((a,b)=>a.name.localeCompare(b.name))]).filter(x=>x[1].length);
+  $('#sites').innerHTML=`<h2>All sites</h2><p class="lead">${vis.length} sites grouped by waterway, filtered by your search above. Thumbnails are placeholders.</p>`+
+    (g.length?g.map(([w,l])=>`<h3>${esc(w)} <span>(${l.length})</span></h3>`+l.map(row).join('')).join(''):`<p>No sites match. <button class="btn" data-clear>Clear filters</button></p>`);
+}
+function renderSaved(){
+  const l=S.filter(s=>saved.has(s.id));
+  $('#saved').innerHTML=`<h2>Saved</h2>`+(l.length?`<p class="lead">${l.length} saved on this device.</p>`+l.map(row).join(''):`<p class="lead">Nothing saved yet. Open any site and tap Save to keep it here for your next trip. Saved sites stay on this device.</p><a class="btn pri" href="#explore">Explore the map</a>`);
+}
+const cnt=WW.map(w=>[w,S.filter(s=>s.waterway===w).length]).sort((a,b)=>b[1]-a[1]),mx=cnt[0][1];
+$('#bars').innerHTML=cnt.map(([w,n])=>`<li><span class="n">${n}</span><span class="nm">${esc(w)}<span class="bt" style="width:${(n/mx*100).toFixed(1)}%" aria-hidden="true"></span></span></li>`).join('');
+
+/* detail sheet */
+const sheet=$('#sheet'),FI={"acc": "<path d=\"M12 3v11m0 0-4-4m4 4 4-4M3 19c2 0 2-1.5 4.5-1.5S10 19 12 19s2-1.5 4.5-1.5S19 19 21 19\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tide": "<path d=\"M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>", "permit": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"/><path d=\"M8 8h8M8 12h8M8 16h5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "street": "<path d=\"M7 21 10 3M17 21 14 3M12 6v2M12 11v2M12 16v2\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "park": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"/><path d=\"M10 17V7h3a3 3 0 0 1 0 6h-3\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"};
+function factsOf(s){const has=t=>s.notes.some(n=>n.t===t),tide=s.notes.filter(n=>n.k==='tide').map(n=>n.t),noSt=has('No street access')||s.kind==='landing',f=[];
+  f.push(['acc',s.access.join(' · ')]);
+  f.push(['tide',tide[0]||'No tide limits noted',tide.length?'c':'']);
+  f.push(['permit',s.kind==='landing'?'Rest stop only':s.nycParks?'NYC Parks permit':'Ask site manager',s.kind==='landing'?'c':'']);
+  f.push(['street',noSt?'No street access':'Street access',noSt?'c':'']);
+  if(has('Parking nearby'))f.push(['park','Parking']);
+  if(RESTROOMS.has(s.id))f.push(['wc','Restrooms nearby']);
+  return f}
+FI.wc='<path d="M7 4v16M17 4v16M7 12h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+FI.pin='<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="9.5" r="2.5" stroke="currentColor" stroke-width="2" fill="none"/>';
+const SHOWN=new Set(['No street access','Parking nearby']);
+const exp=$('#v-explore');let snap='half',supClick=false;
+const visH=n=>{const H=exp.clientHeight,t=$('#shtop');return n==='full'?H-8:n==='half'?Math.round(H*.56):Math.min(Math.round(H*.5),Math.max(150,(t?t.offsetHeight:120)+40))};
+function setSnap(n){snap=n;sheet.dataset.snap=n;if(innerWidth>=900){sheet.style.removeProperty('--h')}else sheet.style.setProperty('--h',visH(n)+'px');
+  const h=$('#hdl');if(h){h.setAttribute('aria-expanded',n==='full');h.setAttribute('aria-label',n==='full'?'Show less of the details':'Show all details')}}
+let dg=null;
+sheet.addEventListener('pointerdown',e=>{if(innerWidth>=900||sheet.hidden)return;if(!e.target.closest('.grab,#shtop')||e.target.closest('button:not(.handle),a'))return;if(snap==='full'&&e.target.closest('#shtop')&&$('#sb').scrollTop>0)return;
+  dg={y:e.clientY,h:sheet.offsetHeight,t:performance.now(),moved:false,id:e.pointerId}});
+addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;const d=dg.y-e.clientY;if(!dg.moved&&Math.abs(d)<6)return;
+  if(!dg.moved){dg.moved=true;sheet.classList.add('drag')}
+  sheet.style.setProperty('--h',Math.max(90,Math.min(exp.clientHeight-8,dg.h+d))+'px')});
+const endDrag=e=>{if(!dg)return;const g=dg;dg=null;if(!g.moved)return;sheet.classList.remove('drag');supClick=true;setTimeout(()=>supClick=false,60);
+  const h=sheet.offsetHeight,v=(g.y-e.clientY)/Math.max(1,performance.now()-g.t);
+  if(h<visH('peek')-40&&v<=0){location.hash='explore';return}
+  const tgt=h+v*220;setSnap(['peek','half','full'].sort((a,b)=>Math.abs(visH(a)-tgt)-Math.abs(visH(b)-tgt))[0])};
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+addEventListener('resize',()=>{if(!sheet.hidden)setSnap(snap)});
+function openSite(id){
+  const s=byId[id];if(!s){location.hash='explore';return}
+  const fresh=sel!==id;sel=id;
+  pins.forEach(p=>p.el.setAttribute('aria-current',p.s.id===id));
+  const near=S.filter(o=>o.id!==id).map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,4);
+  const coord=`${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`;
+  const more=s.notes.filter(n=>n.k!=='tide'&&!SHOWN.has(n.t));
+  sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
+  <div id="shtop"><div class="sh-head"><span class="kb"><i class="mk ${s.kind}"></i>${kindName(s.kind)}</span><button class="x" id="close" aria-label="Close details">&times;</button></div>
+  <h2 id="sh-t" tabindex="-1">${esc(s.name)}</h2><p class="meta">${esc(s.waterway)} · ${esc(s.borough)}</p>
+  <ul class="facts" aria-label="Quick facts">${factsOf(s).map(([k,t,c])=>`<li class="${c||''}"><svg viewBox="0 0 24 24" aria-hidden="true">${FI[k]}</svg>${esc(t)}</li>`).join('')}</ul></div>
+  <div class="acts"><button class="btn" id="sv" aria-pressed="${saved.has(id)}">${saved.has(id)?'Saved':'Save'}</button>
+  <a class="btn pri" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Directions</a>
+  <button class="btn" id="cp">Copy coordinates</button></div>
+  ${gallery(s)}
+  <p class="desc" style="margin-top:16px">${esc(s.desc)}</p>
+  ${more.length?`<h3>Things to know</h3><ul class="notes">${more.map(n=>`<li class="k-${n.k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n.k]}</svg><span style="color:var(--ink)">${esc(n.t)}</span></li>`).join('')}</ul>`:''}
+  ${s.kind==='landing'?`<p class="callout y">Rest stop or emergency haul-out only. Not part of the official Water Trail; access to or from the street is generally not permitted.</p>`:''}
+  ${s.nycParks?`<p class="callout">NYC Parks site: a NYC Parks kayak permit is required to launch here. <a href="https://www.nycgovparks.org/facilities/kayak/rules" target="_blank" rel="noopener">Permit rules</a></p>`:''}
+  ${s.owner||s.mgr?`<h3>Who runs it</h3><dl>${s.owner?`<dt>Landowner</dt><dd>${esc(s.owner)}</dd>`:''}${s.mgr&&s.mgr!==s.owner?`<dt>Site manager</dt><dd>${esc(s.mgr)}</dd>`:''}</dl>`:''}
+  <h3>Nearby <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
+  <p class="src">${coord}. From the 2023 NYC Water Trail map. Distances are straight lines, not routes. Conditions change; confirm with the site manager before you paddle.</p></div>`;
+  sheet.hidden=false;wireGallery();if(fresh)setSnap('half');else setSnap(snap);
+  $('#hdl').onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':'full')};
+  $('#close').onclick=()=>{location.hash='explore'};
+  $('#sv').onclick=e=>{saved.has(id)?saved.delete(id):saved.add(id);persist();e.currentTarget.setAttribute('aria-pressed',saved.has(id));e.currentTarget.textContent=saved.has(id)?'Saved':'Save';refresh()};
+  $('#cp').onclick=e=>{const b=e.currentTarget;navigator.clipboard.writeText(coord).then(()=>b.textContent='Copied').catch(()=>b.textContent=coord)};
+  if(fresh){
+    const r=box(),wide=innerWidth>=900,tx=wide?(416+(r.width-416)/2):r.width/2,ty=wide?r.height/2:Math.max(70,(r.height-visH('half'))/2);
+    flyTo(s.x,s.y,Math.max(V.k,fitK*4.5),tx,ty);
+    $('#sh-t').focus({preventScroll:true});
+  }
+}
+function openPoi(id){
+  const p=poiById[id];if(!p){location.hash='explore';return}
+  if(!LS[p.L.id]){LS[p.L.id]=true;renderLayers()}
+  const fresh=sel!=='poi:'+id;sel='poi:'+id;
+  pins.forEach(q=>q.el.setAttribute('aria-current','false'));poiEls.forEach(o=>o.el.setAttribute('aria-current',o.p.id===id));
+  const near=S.map(o=>[o,nm(p,o)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+  sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
+  <div id="shtop"><div class="sh-head"><span class="kb"><span class="sw" style="--c:${p.L.color};width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${glyphOf(p)}</svg></span>${esc(p.L.name)}</span><button class="x" id="close" aria-label="Close details">&times;</button></div>
+  <h2 id="sh-t" tabindex="-1">${esc(p.name)}</h2><p class="meta">${esc(p.where)}</p>
+  <ul class="facts" aria-label="Quick facts"><li class="c"><svg viewBox="0 0 24 24" aria-hidden="true">${FI.pin}</svg>Location approximate</li><li><svg viewBox="0 0 24 24" aria-hidden="true">${FI.permit}</svg>Kayakers Guide 2026</li></ul></div>
+  ${p.info?`<p class="desc" style="margin-top:16px">${esc(p.info)}</p>`:''}
+  ${p.L.note?`<p class="callout ${p.L.group==='Hazards'||p.L.id==='zone'?'y':''}">${esc(p.L.note)}</p>`:''}
+  <h3>Nearest Water Trail sites <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
+  <p class="src">From the ${GUIDE} (copy-left). The guide is a work in progress and not for navigation. Map position placed from the guide's description and approximate.</p></div>`;
+  sheet.hidden=false;if(fresh)setSnap('peek');else setSnap(snap);
+  $('#hdl').onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':'full')};
+  $('#close').onclick=()=>{location.hash='explore'};
+  if(fresh){const r=box(),wide=innerWidth>=900,tx=wide?(416+(r.width-416)/2):r.width/2,ty=wide?r.height/2:Math.max(70,(r.height-visH('peek'))/2);
+    flyTo(p.x,p.y,Math.max(V.k,fitK*4),tx,ty);$('#sh-t').focus({preventScroll:true})}
+}
+function closeSheet(){poiEls.forEach(o=>o.el.setAttribute('aria-current','false'));const was=!sheet.hidden;sheet.hidden=true;sel=null;pins.forEach(p=>p.el.setAttribute('aria-current','false'));apply();
+  if(was&&retPoi){const o=poiEls.find(o=>o.p.id===retPoi);retPoi=null;if(o){rovEl=o.el;fixRov();o.el.focus({preventScroll:true});retId=null;return}}
+  if(was&&retId){const p=pins.find(p=>p.s.id===retId);if(p&&!p.el.hidden&&!p.c){rovEl=p.el;fixRov();p.el.focus({preventScroll:true})}else mapEl.focus({preventScroll:true})}retId=null}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fs.hidden&&ls.hidden&&!sheet.hidden)location.hash='explore'});
+
+/* routing */
+function route(){
+  const h=location.hash.slice(1)||'explore',site=h.startsWith('site-')?h.slice(5):null,poi=h.startsWith('poi-')?h.slice(4):null,tab=site||poi?'explore':(['explore','sites','saved','safety'].includes(h)?h:'explore');
+  for(const t of ['explore','sites','saved','safety'])$('#v-'+t).hidden=t!==tab;
+  $$('.tabs a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('#top').hidden=!(tab==='explore'||tab==='sites');
+  if(tab==='saved')renderSaved();
+  if(tab==='explore'){if(!V.k||V.k===1)fit();site?openSite(site):poi?openPoi(poi):closeSheet()}
+}
+addEventListener('hashchange',route);
+new ResizeObserver(()=>{if(!$('#v-explore').hidden&&V.k===1)fit()}).observe(mapEl);
+let lastW=0;new ResizeObserver(en=>{const w=en[0].contentRect.width;if(lastW&&Math.abs(w-lastW)>80&&!$('#v-explore').hidden)fit();lastW=w}).observe(document.body);
+syncF();renderLayers();refresh();fit();route();
+}
+</script>
+</body>
+</html>
