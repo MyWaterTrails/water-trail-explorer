@@ -11,6 +11,7 @@ STATIONS=[('NYH1927','The Battery, 0.2 mi W of',40.7010,-74.0190,1),('ACT3191','
  ('NYH1929','Brooklyn Bridge',40.7060,-73.9980,None),('NYH1930','Hudson River, Pier 92',40.7650,-74.0020,None),('NYH1931','Kill Van Kull, Bergen Point',40.6430,-74.1000,None),
  ('NYH1932','Brooklyn Bridge duplicate',40.7062,-73.9982,None),('FAR001','Far away',41.5,-72.0,None)]
 mdapi={"count":len(STATIONS),"stations":[{"id":i,"name":n,"lat":la,"lng":lo,"currbin":b} for i,n,la,lo,b in STATIONS]}
+tidest={"stations":[{"id":"8518750","name":"The Battery","lat":40.7006,"lng":-74.0142},{"id":"8531680","name":"Sandy Hook","lat":40.4669,"lng":-74.0094},{"id":"8517921","name":"Mill Basin","lat":40.6070,"lng":-73.9050}]}
 def fmt(t):return t.strftime('%Y-%m-%d %H:%M')
 def hilo():
     t0=(now-dt.timedelta(hours=30)).replace(minute=12,second=0,microsecond=0);out=[]
@@ -32,7 +33,7 @@ async def main():
     async def noaa(route):
         u=route.request.url;q=dict(up.parse_qsl(up.urlparse(u).query));calls.append(q.get('product') or 'mdapi')
         if MODE=='noaa-down':return await route.abort()
-        if 'mdapi' in u:body=mdapi
+        if 'mdapi' in u:body=tidest if 'tidepredictions' in u else mdapi
         elif q['product']=='predictions':body=hilo()
         elif q['product']=='wind':body={"metadata":{"id":"8518750"},"data":[{"t":fmt(now-dt.timedelta(minutes=6)),"s":"9.33","d":"315.00","dr":"NW","g":"14.58","f":"0,0"}]}
         elif q['product']=='water_temperature':body={"metadata":{"id":"8518750"},"data":[{"t":fmt(now-dt.timedelta(minutes=6)),"v":"47.1","f":"0,0,0"}]}
@@ -63,6 +64,23 @@ async def main():
         print(' current sheet:',await pg.text_content('#sh-t'),'|',await pg.eval_on_selector_all('.facts li','e=>e.map(x=>x.textContent)'))
         await pg.screenshot(path=f'tests/out/cond_{MODE}_sheet.png')
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
+    print(' slider visible:',not await pg.is_hidden('#tbar'))
+    if await pg.is_hidden('#tbar'):
+        await pg.goto(BASE+'#site-pier-26-kayak-dock');await pg.wait_for_timeout(2500)
+        print(' site water:',await pg.eval_on_selector_all('#sitecond .scr','e=>e.map(x=>x.textContent)'));print(' errors',errs[:3]);await b.close();return
+    a0=await pg.eval_on_selector_all('.cur','e=>e.map(x=>x.getAttribute("aria-label"))')
+    await pg.fill('#trange','12');await pg.wait_for_timeout(300)
+    a1=await pg.eval_on_selector_all('.cur','e=>e.map(x=>x.getAttribute("aria-label"))')
+    print(' +3h label:',await pg.text_content('#tlabel'),'| arrow changed:',a0[:1]!=a1[:1],'|',a1[:1])
+    await pg.screenshot(path=f'tests/out/cond_{MODE}_slider.png')
+    await pg.click('#tplay');await pg.wait_for_timeout(1300);v=await pg.input_value('#trange');await pg.click('#tplay');print(' played to step',v)
+    await pg.click('#tlabel');print(' back to:',await pg.text_content('#tlabel'),await pg.input_value('#trange'))
+    await pg.goto(BASE+'#site-pier-26-kayak-dock');await pg.wait_for_timeout(2500)
+    print(' site water:',await pg.eval_on_selector_all('#sitecond .scr','e=>e.map(x=>x.textContent)'))
+    await pg.screenshot(path=f'tests/out/cond_{MODE}_site.png')
+    await pg.goto(BASE+'#site-gerritsen-creek-kayak-launch');await pg.wait_for_timeout(2500)
+    print(' site water 2:',await pg.eval_on_selector_all('#sitecond .scr','e=>e.map(x=>x.textContent)'))
+    await pg.goto(BASE+'#explore');await pg.wait_for_timeout(400)
     await pg.click('#lbtn');print(' layer row:',await pg.text_content('[data-layer=cur]'));await pg.click('[data-layer=cur]');await pg.click('#ldone');await pg.wait_for_timeout(300)
     print(' arrows after toggle off:',await pg.eval_on_selector_all('.cur','e=>e.length'))
     print(' errors',errs[:3]);await b.close()

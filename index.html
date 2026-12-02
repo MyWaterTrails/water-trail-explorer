@@ -176,11 +176,23 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 .crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .crow small{grid-column:1/-1;color:var(--mute);font-size:13px}.crow .cv{display:flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
 .tide{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}.tide .big2{font:700 30px/1 "Barlow Semi Condensed",sans-serif}
+.tbar{position:absolute;left:12px;right:68px;bottom:28px;z-index:3;display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.tbar[hidden]{display:none}
+.tbar input{flex:1;min-width:60px;height:36px;accent-color:var(--launch)}
+.tb,.tl{height:36px;border:0;border-radius:8px;background:var(--bg2);cursor:pointer;color:var(--ink)}
+.tb{width:40px;display:grid;place-items:center;flex:none}
+.tl{font-weight:700;font-size:14px;padding:0 10px;white-space:nowrap;flex:none;min-width:5.6em}
+.tl.sim{background:var(--launch);color:#fff}
+@media(min-width:900px){.tbar{left:auto;width:420px;right:70px}}
+.sitecond{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sitecond h3{margin:0 0 4px!important;font-size:17px!important}
+.scr{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.scr:last-of-type{border-bottom:0}
+.scr b{display:inline-flex;align-items:center;gap:5px}.scr small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .cold{border-left:4px solid #3b82c4;background:color-mix(in srgb,#3b82c4 10%,var(--bg));border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
 #tiles img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;pointer-events:none;max-width:none}
 #map.tiled .w,#map.tiled .mn,#map.tiled .bo,#map.tiled:not(.calm) #labels{display:none}
 #map.calm .wl{color:#2f6f88;text-shadow:0 0 3px #fff,0 0 3px #fff}#map.calm .bl{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
-.attr{position:absolute;left:8px;bottom:6px;z-index:3;margin:0;font-size:11px;line-height:1.3;color:var(--mute);background:color-mix(in srgb,var(--bg) 82%,transparent);padding:1px 6px;border-radius:4px;max-width:58%}
+.attr{position:absolute;left:8px;bottom:6px;z-index:3;margin:0;font-size:11px;line-height:1.3;color:var(--mute);background:color-mix(in srgb,var(--bg) 82%,transparent);padding:1px 6px;border-radius:4px;max-width:calc(100% - 84px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wx{position:absolute;left:12px;top:12px;z-index:3;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px 0 8px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;color:var(--ink)}
 .wx[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.cur svg{transition:none}}
@@ -228,6 +240,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
     </div>
     <button class="wx" id="wx" hidden aria-haspopup="dialog" aria-expanded="false"></button>
     <p class="attr" id="attr"></p>
+    <div class="tbar" id="tbar" hidden role="group" aria-label="Current arrows time">
+      <button class="tb" id="tplay" aria-label="Play through the next 24 hours"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
+      <input type="range" id="trange" min="0" max="96" step="1" value="0" aria-label="Time for current arrows">
+      <button class="tl" id="tlabel" aria-label="Showing now">Now</button>
+    </div>
     <button class="lbtn" id="lbtn" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".6"/></svg>Layers<span class="badge" id="lcount"></span></button>
     <div class="ctrl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zfit" aria-label="Show whole harbor"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button></div>
     <div class="empty" id="empty" hidden><p style="margin:0 0 10px">No sites match these filters.</p><button class="btn pri" data-clear>Clear filters</button></div>
@@ -641,7 +658,7 @@ function renderLayers(){
   $('#lgroups').innerHTML=[...new Set(LAYERS.map(l=>l.group))].map(g=>`<div class="lg"><h3>${esc(g)}</h3>${LAYERS.filter(l=>l.group===g).map(l=>{const c=l.live?'Live':l.items?l.items.length:S.length;
     return `<button class="lrow" role="switch" aria-checked="${!!LS[l.id]}" data-layer="${l.id}"><span class="sw${l.glyph?'':' site'}" style="--c:${l.color}">${l.glyph?`<svg viewBox="0 0 24 24" aria-hidden="true">${G[l.glyph]}</svg>`:'<i class="mk"></i>'}</span><span><b>${esc(l.name)}</b> <small>${c} · ${esc(l.desc)}</small></span><span class="tg" aria-hidden="true"></span></button>`}).join('')}</div>`).join('');
   try{localStorage.setItem('wte-layers',JSON.stringify(LS))}catch(e){}
-  rovDirty=true;apply();if(typeof renderCurs==='function'){renderCurs();queueCurLoads()}
+  rovDirty=true;apply();if(typeof renderCurs==='function'){renderCurs();queueCurLoads();showTbar()}
   if(sel&&sel.startsWith('poi:')){const o=poiEls.find(o=>'poi:'+o.p.id===sel);if(o)o.el.setAttribute('aria-current','true')}
 }
 $('#lgroups').addEventListener('click',e=>{const b=e.target.closest('[data-layer]');if(!b)return;const id=b.dataset.layer;LS[id]=!LS[id];renderLayers();$(`[data-layer="${id}"]`).focus()});
@@ -763,10 +780,12 @@ async function loadHarbor(){
   CO.temp=wt.status==='fulfilled'&&wt.value&&!isNaN(wt.value.f)&&Date.now()-wt.value.t<6*3600e3?wt.value:null;
   renderWx();
 }
-function tideNow(){const ev=CO.tide;if(!ev)return null;const t=Date.now(),br=bracket(ev,t);if(!br)return null;return {h:cosI(br[0],br[1],t),rising:br[1].type==='H',next:ev.filter(e=>e.t>t).slice(0,2)}}
+function tideAt(ev,t){if(!ev||!ev.length)return null;if(t==null)t=Date.now();const br=bracket(ev,t);if(!br)return null;return {h:cosI(br[0],br[1],t),rising:br[1].type==='H',next:ev.filter(e=>e.t>t).slice(0,2)}}
+function tideNow(){return tideAt(CO.tide,Date.now())}
 /* current stations: listed once from NOAA, thinned to about 1 km apart, predictions loaded as they come into view */
 let CST=null;const CEV={},CPEND=new Set();
 const KEYS=[{label:'The Battery',lat:40.7005,lon:-74.0175},{label:'Hell Gate',lat:40.7785,lon:-73.9350},{label:'The Narrows',lat:40.6070,lon:-74.0430},{label:'East River, Brooklyn Bridge',lat:40.7060,lon:-73.9970},{label:'Hudson River, midtown',lat:40.7600,lon:-74.0060},{label:'Kill Van Kull',lat:40.6450,lon:-74.0900}];
+let CSTP=null;const ensureCST=()=>CSTP||(CSTP=loadCurStations().catch(e=>{CSTP=null;throw e}));
 async function loadCurStations(){
   let st=null;try{const c=JSON.parse(localStorage.getItem('wte-cst')||'null');if(c&&Date.now()-c.at<14*864e5)st=c.d}catch(e){}
   if(!st){const r=await fetch(MDAPI);if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -775,7 +794,7 @@ async function loadCurStations(){
     try{localStorage.setItem('wte-cst',JSON.stringify({at:Date.now(),d:st}))}catch(e){}}
   CST=st.map(x=>{const [px,py]=proj(x.lat,x.lon);return {...x,x:px,y:py}});
   for(const k of KEYS){let b=null,bd=1.5;for(const x of CST){const d=nm(k,x);if(d<bd){bd=d;b=x}}k.s=b;if(b)cq.unshift(b)}
-  pumpCur();renderCurs();queueCurLoads();
+  pumpCur();renderCurs();queueCurLoads();showTbar();
 }
 async function loadCur(s){
   CPEND.add(s.id);const k='wte-cp-'+s.id;let d=sget(k,6*3600e3);
@@ -783,14 +802,14 @@ async function loadCur(s){
     const j=await noaa(p),cp=(j.current_predictions&&j.current_predictions.cp)||[];
     d=cp.map(e=>{let v=+e.Velocity_Major;const ty=String(e.Type||'').toLowerCase();if(ty==='ebb'&&v>0)v=-v;if(ty==='flood'&&v<0)v=-v;if(ty==='slack')v=0;return {t:gmt(e.Time),v,ty,fd:+e.meanFloodDir,ed:+e.meanEbbDir}}).filter(e=>!isNaN(e.t)&&!isNaN(e.v)).sort((a,b)=>a.t-b.t);
     sset(k,d)}catch(e){d=[]}}
-  CEV[s.id]=d;CPEND.delete(s.id);renderCurs();if(!wsheet.hidden)renderWxSheet()}
+  CEV[s.id]=d;CPEND.delete(s.id);renderCurs();renderSiteCond();if(!wsheet.hidden)renderWxSheet()}
 let cq=[],cActive=0;
 function pumpCur(){while(cActive<4&&cq.length){const s=cq.shift();if(CEV[s.id]||CPEND.has(s.id))continue;cActive++;loadCur(s).finally(()=>{cActive--;pumpCur()})}}
 function queueCurLoads(){if(!LS.cur||!CST)return;const r=box(),m=80,cx=r.width/2,cy=r.height/2;
   const vis=CST.filter(s=>{const x=V.x+s.x*V.k,y=V.y+s.y*V.k;return x>-m&&y>-m&&x<r.width+m&&y<r.height+m&&!CEV[s.id]&&!CPEND.has(s.id)});
   vis.sort((a,b)=>Math.hypot(V.x+a.x*V.k-cx,V.y+a.y*V.k-cy)-Math.hypot(V.x+b.x*V.k-cx,V.y+b.y*V.k-cy));cq=cq.concat(vis.slice(0,24));pumpCur()}
 let cqT=null;function queueCurLoadsSoon(){clearTimeout(cqT);cqT=setTimeout(queueCurLoads,350)}
-function curNow(s){const ev=CEV[s.id];if(!ev||ev.length<2)return null;const t=Date.now(),br=bracket(ev,t);if(!br)return null;
+function curNow(s,t){if(t==null)t=Date.now();const ev=CEV[s.id];if(!ev||ev.length<2)return null;const br=bracket(ev,t);if(!br)return null;
   const v=cosI(br[0],br[1],t),kt=Math.abs(v),fdE=ev.find(e=>!isNaN(e.fd)),edE=ev.find(e=>!isNaN(e.ed)),type=kt<0.2?'slack':v>0?'flood':'ebb';
   const dir=v>0?(fdE&&fdE.fd):(edE&&edE.ed),ns=ev.find(e=>e.t>t&&e.ty==='slack');
   return {kt,type,dir:dir==null?0:dir,nextSlack:ns&&ns.t,next:ev.filter(e=>e.t>t).slice(0,5)}}
@@ -798,7 +817,7 @@ const curCol=c=>c.type==='slack'?'#7d8ea0':c.kt<1?'#3b82c4':c.kt<2?'#1258b8':'#c
 const arrowCur=d=>`<svg class="a" viewBox="0 0 24 24" aria-hidden="true" style="rotate:${d}deg"><path d="M12 21V7M12 3l-6 7h12z" stroke="currentColor" stroke-width="2.4" fill="currentColor" stroke-linejoin="round"/></svg>`;
 function renderCurs(){
   const el=$('#curs');if(!LS.cur||!CST){el.innerHTML='';curEls=[];return}
-  el.innerHTML=CST.map(s=>{const c=curNow(s);if(!c)return '';const L=Math.round(16+Math.min(c.kt,3)*7);
+  const T=mapT();el.innerHTML=CST.map(s=>{const c=curNow(s,T);if(!c)return '';const L=Math.round(16+Math.min(c.kt,3)*7);
     return `<button class="cur" data-cur="${esc(s.id)}" tabindex="-1" aria-label="Current at ${esc(s.name)}: ${c.type==='slack'?'slack':`${c.type} ${c.kt.toFixed(1)} knots toward ${card(c.dir)}`}">${c.type==='slack'?'<i class="sl"></i>':`<svg viewBox="0 0 24 24" style="width:${L}px;height:${L}px;rotate:${c.dir}deg" aria-hidden="true"><path d="M12 22V6M12 2l-6.5 8h13z" stroke="${curCol(c)}" stroke-width="3" fill="${curCol(c)}" stroke-linejoin="round"/></svg>`}<span aria-hidden="true">${c.type==='slack'?'slack':c.kt.toFixed(1)+' kt'}</span></button>`}).join('');
   curEls=[...el.querySelectorAll('.cur')].map(b=>({el:b,s:CST.find(s=>s.id===b.dataset.cur)}));
   if(sel&&sel.startsWith('cur:'))curEls.forEach(c=>c.el.setAttribute('aria-current','cur:'+c.s.id===sel));
@@ -811,13 +830,13 @@ function openCur(id){
   const s=CST&&CST.find(x=>x.id===id);if(!s){location.hash='explore';return}
   if(!LS.cur){LS.cur=true;renderLayers()}
   const fresh=sel!=='cur:'+id;sel='cur:'+id;pins.forEach(q=>q.el.setAttribute('aria-current','false'));poiEls.forEach(o=>o.el.setAttribute('aria-current','false'));curEls.forEach(c=>c.el.setAttribute('aria-current',c.s.id===id));
-  const c=curNow(s),near=S.map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+  const T=mapT(),c=curNow(s,T),near=S.map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
   if(!CEV[id]&&!CPEND.has(id)){cq.unshift(s);pumpCur()}
   sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
   <div id="shtop"><div class="sh-head"><span class="kb"><span class="sw" style="--c:#1258b8;width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${G.cur}</svg></span>Tidal current</span><button class="x" id="close" aria-label="Close details">&times;</button></div>
   <h2 id="sh-t" tabindex="-1">${esc(s.name)}</h2><p class="meta">NOAA current station ${esc(s.id)}</p>
-  <ul class="facts" aria-label="Current now">${c?`<li style="color:${curCol(c)}">${c.type==='slack'?'Slack now':`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt toward ${card(c.dir)}`}</li>${c.nextSlack?`<li>Next slack ${fmtT(new Date(c.nextSlack))}</li>`:''}`:`<li>Loading prediction</li>`}</ul></div>
-  ${c?`<h3>Coming up</h3><ul class="near">${c.next.map(e=>`<li><span class="row" style="grid-template-columns:5.5em minmax(0,1fr) auto"><span class="num" style="text-align:left">${fmtT(new Date(e.t))}</span><span>${e.ty==='slack'?'Slack':e.ty==='flood'?'Max flood':'Max ebb'}</span><span class="num">${e.ty==='slack'?'':Math.abs(e.v).toFixed(1)+' kt'}</span></span></li>`).join('')}</ul>`:''}
+  <ul class="facts" aria-label="Current at ${simT==null?'now':fmtT(new Date(T))}">${simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:''}${c?`<li style="color:${curCol(c)}">${c.type==='slack'?(simT==null?'Slack now':'Slack'):`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt toward ${card(c.dir)}`}</li>${c.nextSlack?`<li>Next slack ${fmtT(new Date(c.nextSlack))}</li>`:''}`:`<li>Loading prediction</li>`}</ul></div>
+  ${c?`<h3>${simT==null?'Coming up':'After '+fmtT(new Date(T))}</h3><ul class="near">${c.next.map(e=>`<li><span class="row" style="grid-template-columns:5.5em minmax(0,1fr) auto"><span class="num" style="text-align:left">${fmtT(new Date(e.t))}</span><span>${e.ty==='slack'?'Slack':e.ty==='flood'?'Max flood':'Max ebb'}</span><span class="num">${e.ty==='slack'?'':Math.abs(e.v).toFixed(1)+' kt'}</span></span></li>`).join('')}</ul>`:''}
   <p class="callout">Arrows point where the water flows. Speeds are NOAA predictions for the surface, not live measurements; wind and rain change real conditions.</p>
   <h3>Nearest Water Trail sites <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
   <p class="src">Source: NOAA Tides and Currents. Not for navigation.</p></div>`;
@@ -825,9 +844,57 @@ function openCur(id){
   $('#hdl').onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':'full')};$('#close').onclick=()=>{location.hash='explore'};
   if(fresh){const r=box(),wide=innerWidth>=900,tx=wide?(416+(r.width-416)/2):r.width/2,ty=wide?r.height/2:Math.max(70,(r.height-visH('half'))/2);flyTo(s.x,s.y,Math.max(V.k,fitK*4),tx,ty);$('#sh-t').focus({preventScroll:true})}
 }
-setInterval(()=>{renderCurs();if(WXD||CO.wind||CO.tide)renderWx();if(!sheet.hidden&&sel&&sel.startsWith('cur:'))openCur(sel.slice(4))},60e3);
+/* time slider: scrub current arrows from now through the next 24 hours */
+let simT=null,tBase=0,tPlay=null;const mapT=()=>simT==null?Date.now():simT;
+const q15=()=>{const d=new Date();d.setMinutes(Math.floor(d.getMinutes()/15)*15,0,0);return +d};
+function showTbar(){$('#tbar').hidden=!(LS.cur&&CST&&CST.length)}
+function setSim(v){const r=$('#trange');v=Math.max(0,Math.min(96,v|0));r.value=v;
+  if(v===0){simT=null}else{if(!tBase)tBase=q15();simT=tBase+v*15*60e3}
+  const lab=simT==null?'Now':new Date(simT).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+  const L=$('#tlabel');L.textContent=simT==null?'Now':lab.replace(/^(\w+)\s/,'$1 ');L.classList.toggle('sim',simT!=null);L.setAttribute('aria-label',simT==null?'Showing now':`Showing ${lab}. Back to now`);
+  r.setAttribute('aria-valuetext',simT==null?'Now':lab);
+  if(v===0)tBase=0;renderCurs();if(!sheet.hidden&&sel&&sel.startsWith('cur:'))openCur(sel.slice(4))}
+function stopPlay(){if(!tPlay)return;clearInterval(tPlay);tPlay=null;$('#tplay').setAttribute('aria-label','Play through the next 24 hours');$('#tplay').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>'}
+$('#trange').addEventListener('input',e=>{stopPlay();if(+e.target.value&&!tBase)tBase=q15();setSim(+e.target.value)});
+$('#tlabel').onclick=()=>{stopPlay();setSim(0)};
+$('#tplay').onclick=()=>{if(tPlay){stopPlay();return}if(+$('#trange').value>=96)setSim(0);if(!tBase)tBase=q15();
+  $('#tplay').setAttribute('aria-label','Pause');$('#tplay').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/></svg>';
+  tPlay=setInterval(()=>{const v=+$('#trange').value+1;setSim(v);if(v>=96)stopPlay()},reduce?900:380)};
+/* water conditions for a site: nearest NOAA current station and nearest tide station */
+let TST=null,TSTP=null,SC=null;const TEV={};
+async function loadTideStations(){
+  try{const c=JSON.parse(localStorage.getItem('wte-tst')||'null');if(c&&Date.now()-c.at<14*864e5)return c.d}catch(e){}
+  const r=await fetch(MDAPI.replace('currentpredictions','tidepredictions'));if(!r.ok)throw new Error(r.status);const j=await r.json();
+  const d=(j.stations||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),lat:+x.lat,lon:+(x.lng!=null?x.lng:x.lon)})).filter(x=>x.lat>40.40&&x.lat<41.0&&x.lon>-74.35&&x.lon<-73.60);
+  try{localStorage.setItem('wte-tst',JSON.stringify({at:Date.now(),d}))}catch(e){}return d}
+const ensureTST=()=>TSTP||(TSTP=loadTideStations().then(d=>TST=d).catch(e=>{TSTP=null;throw e}));
+async function loadTideAt(id){if(TEV[id])return TEV[id];const k='wte-tp-'+id;let d=sget(k,6*3600e3);
+  if(!d){const j=await noaa({product:'predictions',station:id,datum:'MLLW',interval:'hilo',begin_date:ymdU(new Date(Date.now()-864e5)),range:'72'});
+    d=(j.predictions||[]).map(p=>({t:gmt(p.t),v:+p.v,type:p.type})).filter(p=>!isNaN(p.t)&&!isNaN(p.v));if(d.length)sset(k,d)}
+  TEV[id]=d;return d}
+const nearest=(list,p,max)=>{let b=null,bd=max;for(const x of list||[]){const d=nm(p,x);if(d<bd){bd=d;b=x}}return b&&{st:b,d:bd}};
+function renderSiteCond(){
+  const el=document.getElementById('sitecond');if(!el||!SC||sel!==SC.s.id)return;const now=Date.now();
+  const cs=SC.cs,c=cs&&curNow(cs.st,now),ts=SC.ts,tev=ts&&TEV[ts.st.id],td=tev&&tideAt(tev,now),tnote=SC.s.notes.find(n=>n.k==='tide');
+  const curRow=cs?(c?`<div class="scr"><b style="color:${curCol(c)}">${c.type==='slack'?'Slack':`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt toward ${card(c.dir)}`}</b>${c.nextSlack?` · next slack ${fmtT(new Date(c.nextSlack))}`:''}<small>Current at NOAA ${esc(cs.st.name)}, ${cs.d.toFixed(1)} nmi away</small></div>`
+      :`<div class="scr">${SC.done&&!CPEND.has(cs.st.id)?'Current prediction unavailable right now.':'Loading current prediction'}<small>NOAA ${esc(cs.st.name)}</small></div>`)
+    :SC.cErr?`<div class="scr">Current predictions unavailable right now.</div>`:SC.done?`<div class="scr">No NOAA current station within 2 nmi.</div>`:`<div class="scr">Finding the nearest current station</div>`;
+  const tideRow=ts?(td?`<div class="scr"><b>Tide ${td.rising?'rising':'falling'}</b>, ${td.h.toFixed(1)} ft · ${td.next.map(e=>`${e.type==='H'?'high':'low'} ${fmtT(new Date(e.t))}`).join(', ')}${tnote?`<small>${esc(tnote.t)} at this site.</small>`:''}<small>Tide at NOAA ${esc(ts.st.name)}, ${ts.d.toFixed(1)} nmi away</small></div>`
+      :`<div class="scr">${SC.done?'Tide prediction unavailable right now.':'Loading tide prediction'}<small>NOAA ${esc(ts.st.name)}</small></div>`)
+    :SC.tErr?`<div class="scr">Tide predictions unavailable right now.</div>`:SC.done?`<div class="scr">No NOAA tide station within 4 nmi.</div>`:'';
+  el.innerHTML=`<h3>Water here <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">prediction, now</span></h3>${curRow}${tideRow}`;
+}
+async function fillSiteCond(s){
+  SC={s,cs:null,ts:null,done:false,cErr:false,tErr:false};renderSiteCond();
+  try{await ensureCST()}catch(e){SC.cErr=true}
+  if(SC.s!==s)return;SC.cs=nearest(CST,s,2);renderSiteCond();
+  if(SC.cs&&!CEV[SC.cs.st.id]&&!CPEND.has(SC.cs.st.id)){cq.unshift(SC.cs.st);pumpCur()}
+  try{await ensureTST();if(SC.s!==s)return;SC.ts=nearest(TST,s,4);renderSiteCond();if(SC.ts)await loadTideAt(SC.ts.st.id)}catch(e){if(SC.s===s)SC.tErr=true}
+  if(SC.s!==s)return;SC.done=true;renderSiteCond();
+}
+setInterval(()=>{if(simT==null)renderCurs();renderSiteCond();if(WXD||CO.wind||CO.tide)renderWx();if(!sheet.hidden&&sel&&sel.startsWith('cur:'))openCur(sel.slice(4))},60e3);
 /* start live data after everything above is defined */
-loadHarbor();loadWx();loadCurStations().catch(()=>{});
+loadHarbor();loadWx();ensureCST().catch(()=>{});
 let retPoi=null;
 $('#pois').addEventListener('click',e=>{const b=e.target.closest('.poi');if(b){retPoi=b.dataset.poi;rovEl=b;location.hash='poi-'+b.dataset.poi}});
 /* lists */
@@ -887,6 +954,7 @@ function openSite(id){
   <div class="acts"><button class="btn" id="sv" aria-pressed="${saved.has(id)}">${saved.has(id)?'Saved':'Save'}</button>
   <a class="btn pri" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Directions</a>
   <button class="btn" id="cp">Copy coordinates</button></div>
+  <div class="sitecond" id="sitecond"></div>
   ${gallery(s)}
   <p class="desc" style="margin-top:16px">${esc(s.desc)}</p>
   ${more.length?`<h3>Things to know</h3><ul class="notes">${more.map(n=>`<li class="k-${n.k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n.k]}</svg><span style="color:var(--ink)">${esc(n.t)}</span></li>`).join('')}</ul>`:''}
@@ -895,7 +963,7 @@ function openSite(id){
   ${s.owner||s.mgr?`<h3>Who runs it</h3><dl>${s.owner?`<dt>Landowner</dt><dd>${esc(s.owner)}</dd>`:''}${s.mgr&&s.mgr!==s.owner?`<dt>Site manager</dt><dd>${esc(s.mgr)}</dd>`:''}</dl>`:''}
   <h3>Nearby <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
   <p class="src">${coord}. From the 2023 NYC Water Trail map. Distances are straight lines, not routes. Conditions change; confirm with the site manager before you paddle.</p></div>`;
-  sheet.hidden=false;wireGallery();if(fresh)setSnap('half');else setSnap(snap);
+  sheet.hidden=false;wireGallery();fillSiteCond(s);if(fresh)setSnap('half');else setSnap(snap);
   $('#hdl').onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':'full')};
   $('#close').onclick=()=>{location.hash='explore'};
   $('#sv').onclick=e=>{saved.has(id)?saved.delete(id):saved.add(id);persist();e.currentTarget.setAttribute('aria-pressed',saved.has(id));e.currentTarget.textContent=saved.has(id)?'Saved':'Save';refresh()};
