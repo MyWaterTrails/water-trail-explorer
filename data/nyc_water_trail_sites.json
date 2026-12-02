@@ -16,8 +16,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1236.7,
-  "y": 1319.7
+  "x": 1093.3,
+  "y": 1167.5
  },
  {
   "name": "Floyd Bennett Field Seaplane Ramp",
@@ -41,8 +41,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1314.3,
-  "y": 1452.6
+  "x": 1161.9,
+  "y": 1284.8
  },
  {
   "name": "Kaiser Park",
@@ -66,8 +66,8 @@
    }
   ],
   "nycParks": true,
-  "x": 930.0,
-  "y": 1518.5
+  "x": 822.2,
+  "y": 1343.0
  },
  {
   "name": "Denyse Pier/Fort Hamilton Beach",
@@ -91,8 +91,8 @@
    }
   ],
   "nycParks": false,
-  "x": 806.9,
-  "y": 1397.3
+  "x": 713.3,
+  "y": 1236.0
  },
  {
   "name": "19th St Canoe Launch",
@@ -116,8 +116,8 @@
    }
   ],
   "nycParks": false,
-  "x": 922.0,
-  "y": 1141.5
+  "x": 815.1,
+  "y": 1010.2
  },
  {
   "name": "Bush Terminal Park Pier 5",
@@ -141,8 +141,8 @@
    }
   ],
   "nycParks": false,
-  "x": 865.7,
-  "y": 1195.8
+  "x": 765.3,
+  "y": 1058.1
  },
  {
   "name": "Bush Terminal Park Lagoons",
@@ -166,8 +166,8 @@
    }
   ],
   "nycParks": false,
-  "x": 857.3,
-  "y": 1199.3
+  "x": 757.9,
+  "y": 1061.2
  },
  {
   "name": "Valentino Pier beach",
@@ -191,8 +191,8 @@
    }
   ],
   "nycParks": false,
-  "x": 861.9,
-  "y": 1093.0
+  "x": 762.0,
+  "y": 967.4
  },
  {
   "name": "Buttermilk Beach",
@@ -220,8 +220,8 @@
    }
   ],
   "nycParks": false,
-  "x": 875.3,
-  "y": 1054.8
+  "x": 773.8,
+  "y": 933.6
  },
  {
   "name": "Pier 101",
@@ -245,8 +245,8 @@
    }
   ],
   "nycParks": false,
-  "x": 881.4,
-  "y": 1037.1
+  "x": 779.2,
+  "y": 918.0
  },
  {
   "name": "Pier 4 Beach",
@@ -270,8 +270,8 @@
    }
   ],
   "nycParks": false,
-  "x": 925.7,
-  "y": 1014.3
+  "x": 818.3,
+  "y": 897.8
  },
  {
   "name": "Pier 2 Kayak dock",
@@ -299,8 +299,8 @@
    }
   ],
   "nycParks": false,
-  "x": 929.6,
-  "y": 1000.2
+  "x": 821.8,
+  "y": 885.3
  },
  {
   "name": "Dumbo Cove (Main Street Beach)",
@@ -332,8 +332,8 @@
    }
   ],
   "nycParks": false,
-  "x": 953.2,
-  "y": 980.5
+  "x": 842.7,
+  "y": 867.9
  },
  {
   "name": "Wallabout Channel rowing dock",
@@ -357,8 +357,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1020.3,
-  "y": 974.6
+  "x": 901.9,
+  "y": 862.7
  },
  {
   "name": "Hunters Point South kayak launch",
@@ -382,8 +382,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1053.9,
-  "y": 833.2
+  "x": 931.7,
+  "y": 737.7
  },
  {
   "name": "North 9th Street kayak launch",
@@ -408,8 +408,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1045.3,
-  "y": 902.5
+  "x": 924.1,
+  "y": 799.0
  },
  {
   "name": "Bushwick Inlet",
@@ -442,8 +442,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1057.9,
-  "y": 893.0
+  "x": 935.3,
+  "y": 790.6
  },
  {
   "name": "Manhattan Ave. Street End Park",
@@ -467,8 +467,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1070.1,
-  "y": 829.9
+  "x": 946.0,
+  "y": 734.9
  },
  {
   "name": "Anable Basin kayak dock",
@@ -492,8 +492,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1073.2,
-  "y": 791.0
+  "x": 948.8,
+  "y": 700.4
  },
  {
   "name": "Halletts Cove Beach",
@@ -522,8 +522,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1134.3,
-  "y": 697.9
+  "x": 1002.8,
+  "y": 618.1
  },
  {
   "name": "Randalls Island Beach",
@@ -551,8 +551,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1162.9,
-  "y": 584.6
+  "x": 1028.1,
+  "y": 517.8
  },
  {
   "name": "Bronx Kill West",
@@ -584,8 +584,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1167.6,
-  "y": 556.6
+  "x": 1032.2,
+  "y": 493.1
  },
  {
   "name": "Flushing Bay boat ramp",
@@ -604,8 +604,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1438.0,
-  "y": 723.5
+  "x": 1271.3,
+  "y": 640.8
  },
  {
   "name": "Soundview Park kayak launch",
@@ -633,8 +633,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1361.7,
-  "y": 519.0
+  "x": 1203.8,
+  "y": 459.8
  },
  {
   "name": "Hunts Point Riverside Park",
@@ -658,8 +658,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1326.4,
-  "y": 488.2
+  "x": 1172.6,
+  "y": 432.5
  },
  {
   "name": "Clason Point Park boat launch",
@@ -679,8 +679,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1420.6,
-  "y": 543.1
+  "x": 1255.8,
+  "y": 481.1
  },
  {
   "name": "McNeil Park kayak launch",
@@ -705,8 +705,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1420.7,
-  "y": 595.0
+  "x": 1255.9,
+  "y": 527.1
  },
  {
   "name": "Francis Lewis Park kayak launch",
@@ -726,8 +726,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1500.2,
-  "y": 577.3
+  "x": 1326.2,
+  "y": 511.4
  },
  {
   "name": "Fort Totten kayak launch",
@@ -746,8 +746,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1638.9,
-  "y": 603.0
+  "x": 1448.9,
+  "y": 534.1
  },
  {
   "name": "Bayside Marina boat ramp",
@@ -772,8 +772,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1686.5,
-  "y": 653.6
+  "x": 1490.9,
+  "y": 578.9
  },
  {
   "name": "Pelham Bay Park kayak launch",
@@ -798,8 +798,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1590.0,
-  "y": 250.0
+  "x": 1405.6,
+  "y": 221.6
  },
  {
   "name": "Concrete Plant Park",
@@ -827,8 +827,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1301.6,
-  "y": 458.7
+  "x": 1150.6,
+  "y": 406.4
  },
  {
   "name": "Barretto Point Park boat ramp",
@@ -853,8 +853,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1286.2,
-  "y": 540.0
+  "x": 1137.1,
+  "y": 478.4
  },
  {
   "name": "Swindler Cove Park boat landing",
@@ -886,8 +886,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1179.8,
-  "y": 317.7
+  "x": 1043.0,
+  "y": 281.6
  },
  {
   "name": "Muscota Marsh dock",
@@ -911,8 +911,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1194.3,
-  "y": 241.0
+  "x": 1055.8,
+  "y": 213.6
  },
  {
   "name": "Dyckman Street beach",
@@ -931,8 +931,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1146.1,
-  "y": 262.8
+  "x": 1013.2,
+  "y": 232.9
  },
  {
   "name": "Fort Washington Park beach",
@@ -956,8 +956,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1099.1,
-  "y": 364.3
+  "x": 971.7,
+  "y": 322.8
  },
  {
   "name": "59th St boat ramp",
@@ -981,8 +981,8 @@
    }
   ],
   "nycParks": false,
-  "x": 942.9,
-  "y": 681.1
+  "x": 833.5,
+  "y": 603.2
  },
  {
   "name": "Pier 96 kayak dock",
@@ -1006,8 +1006,8 @@
    }
   ],
   "nycParks": false,
-  "x": 935.7,
-  "y": 689.5
+  "x": 827.2,
+  "y": 610.7
  },
  {
   "name": "Pier 84 kayak dock",
@@ -1031,8 +1031,8 @@
    }
   ],
   "nycParks": false,
-  "x": 916.2,
-  "y": 720.3
+  "x": 809.9,
+  "y": 637.9
  },
  {
   "name": "35th Street Beach",
@@ -1056,8 +1056,8 @@
    }
   ],
   "nycParks": false,
-  "x": 906.3,
-  "y": 748.9
+  "x": 801.2,
+  "y": 663.2
  },
  {
   "name": "Pier 66 kayak dock",
@@ -1081,8 +1081,8 @@
    }
   ],
   "nycParks": false,
-  "x": 893.6,
-  "y": 771.3
+  "x": 789.9,
+  "y": 683.0
  },
  {
   "name": "Pier 40 public access dock",
@@ -1106,8 +1106,8 @@
    }
   ],
   "nycParks": false,
-  "x": 877.4,
-  "y": 877.0
+  "x": 775.7,
+  "y": 776.4
  },
  {
   "name": "Pier 26 kayak dock",
@@ -1131,8 +1131,8 @@
    }
   ],
   "nycParks": false,
-  "x": 878.0,
-  "y": 906.1
+  "x": 776.2,
+  "y": 802.2
  },
  {
   "name": "Brooklyn Bridge Beach",
@@ -1160,8 +1160,8 @@
    }
   ],
   "nycParks": false,
-  "x": 924.7,
-  "y": 966.2
+  "x": 817.4,
+  "y": 855.3
  },
  {
   "name": "Newtown Creek Nature Walk",
@@ -1185,8 +1185,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1097.6,
-  "y": 838.7
+  "x": 970.3,
+  "y": 742.6
  },
  {
   "name": "North Brooklyn Community Boathouse dock",
@@ -1210,8 +1210,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1077.1,
-  "y": 830.3
+  "x": 952.2,
+  "y": 735.1
  },
  {
   "name": "Stuyvesant Cove beach",
@@ -1239,8 +1239,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1009.0,
-  "y": 854.9
+  "x": 892.0,
+  "y": 757.0
  },
  {
   "name": "Oyster Island",
@@ -1264,8 +1264,8 @@
    }
   ],
   "nycParks": false,
-  "x": 762.0,
-  "y": 1065.9
+  "x": 673.7,
+  "y": 943.4
  },
  {
   "name": "Plumb Beach kayak launch",
@@ -1284,8 +1284,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1182.0,
-  "y": 1510.7
+  "x": 1045.0,
+  "y": 1336.1
  },
  {
   "name": "Canarsie Pier kayak launch",
@@ -1309,8 +1309,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1305.5,
-  "y": 1303.0
+  "x": 1154.1,
+  "y": 1152.8
  },
  {
   "name": "North Channel Beach kayak launch",
@@ -1338,8 +1338,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1472.2,
-  "y": 1271.4
+  "x": 1301.5,
+  "y": 1124.9
  },
  {
   "name": "Gerritsen Creek kayak launch",
@@ -1358,8 +1358,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1147.3,
-  "y": 1422.4
+  "x": 1014.2,
+  "y": 1258.2
  },
  {
   "name": "Riis Landing beach",
@@ -1387,8 +1387,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1301.2,
-  "y": 1571.3
+  "x": 1150.3,
+  "y": 1389.5
  },
  {
   "name": "Idlewild kayak launch",
@@ -1407,8 +1407,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1788.9,
-  "y": 1221.1
+  "x": 1581.4,
+  "y": 1080.5
  },
  {
   "name": "Bayswater Park kayak launch",
@@ -1432,8 +1432,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1686.7,
-  "y": 1444.1
+  "x": 1491.1,
+  "y": 1277.3
  },
  {
   "name": "Bay Breeze Park beach kayak launch",
@@ -1457,8 +1457,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1536.0,
-  "y": 1475.4
+  "x": 1357.9,
+  "y": 1304.9
  },
  {
   "name": "Mill Basin Marina kayak launch",
@@ -1482,8 +1482,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1242.7,
-  "y": 1381.0
+  "x": 1098.6,
+  "y": 1221.6
  },
  {
   "name": "Alice Austen House/Buono Beach kayak launch",
@@ -1507,8 +1507,8 @@
    }
   ],
   "nycParks": true,
-  "x": 716.1,
-  "y": 1366.9
+  "x": 633.0,
+  "y": 1209.2
  },
  {
   "name": "Fort Wadsworth Beach",
@@ -1527,8 +1527,8 @@
   ],
   "notes": [],
   "nycParks": false,
-  "x": 743.1,
-  "y": 1440.7
+  "x": 657.0,
+  "y": 1274.3
  },
  {
   "name": "Old Place Creek kayak launch",
@@ -1552,8 +1552,8 @@
    }
   ],
   "nycParks": false,
-  "x": 346.5,
-  "y": 1321.6
+  "x": 306.3,
+  "y": 1169.2
  },
  {
   "name": "Conference House Park kayak launch",
@@ -1572,8 +1572,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 83.5,
-  "y": 1858.9
+  "x": 73.8,
+  "y": 1643.0
  },
  {
   "name": "Lemon Creek Park kayak launch",
@@ -1592,8 +1592,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 270.3,
-  "y": 1823.9
+  "x": 239.0,
+  "y": 1612.2
  },
  {
   "name": "Fresh Kills kayak landing",
@@ -1617,8 +1617,8 @@
    }
   ],
   "nycParks": false,
-  "x": 323.5,
-  "y": 1530.2
+  "x": 286.0,
+  "y": 1353.3
  },
  {
   "name": "Midland Beach kayak launch",
@@ -1637,8 +1637,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 632.0,
-  "y": 1572.5
+  "x": 558.7,
+  "y": 1390.5
  },
  {
   "name": "South Beach kayak launch",
@@ -1657,8 +1657,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 709.7,
-  "y": 1481.4
+  "x": 627.4,
+  "y": 1310.2
  },
  {
   "name": "Fresh Creek kayak launch",
@@ -1682,8 +1682,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1327.2,
-  "y": 1267.9
+  "x": 1173.3,
+  "y": 1121.8
  },
  {
   "name": "Hendrix Creek kayak dock",
@@ -1707,8 +1707,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1341.0,
-  "y": 1236.1
+  "x": 1185.5,
+  "y": 1093.7
  },
  {
   "name": "Great Kills kayak launch",
@@ -1732,8 +1732,8 @@
    }
   ],
   "nycParks": false,
-  "x": 465.1,
-  "y": 1716.2
+  "x": 411.1,
+  "y": 1517.3
  },
  {
   "name": "West 202nd St kayak launch",
@@ -1757,8 +1757,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1191.5,
-  "y": 303.8
+  "x": 1053.4,
+  "y": 269.2
  },
  {
   "name": "Big Rock Beach",
@@ -1777,8 +1777,8 @@
   ],
   "notes": [],
   "nycParks": false,
-  "x": 1419.9,
-  "y": 681.4
+  "x": 1255.3,
+  "y": 603.5
  },
  {
   "name": "Gansevoort Peninsula",
@@ -1797,8 +1797,8 @@
   ],
   "notes": [],
   "nycParks": false,
-  "x": 886.6,
-  "y": 829.7
+  "x": 783.7,
+  "y": 734.7
  },
  {
   "name": "North 4th St beach",
@@ -1817,8 +1817,8 @@
   ],
   "notes": [],
   "nycParks": false,
-  "x": 1037.1,
-  "y": 916.3
+  "x": 916.8,
+  "y": 811.2
  },
  {
   "name": "Starlight Park",
@@ -1842,8 +1842,8 @@
    }
   ],
   "nycParks": true,
-  "x": 1308.3,
-  "y": 424.5
+  "x": 1156.6,
+  "y": 376.2
  },
  {
   "name": "Flushing Creek beach",
@@ -1867,8 +1867,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1458.2,
-  "y": 729.8
+  "x": 1289.1,
+  "y": 646.3
  },
  {
   "name": "Shoelace Park boat launch",
@@ -1887,8 +1887,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1359.5,
-  "y": 200.5
+  "x": 1201.9,
+  "y": 177.7
  },
  {
   "name": "West Farms Rapids boat launch",
@@ -1907,8 +1907,8 @@
   ],
   "notes": [],
   "nycParks": true,
-  "x": 1324.8,
-  "y": 387.9
+  "x": 1171.2,
+  "y": 343.7
  },
  {
   "name": "Gantry State Park recreational dock",
@@ -1936,8 +1936,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1054.2,
-  "y": 809.0
+  "x": 932.0,
+  "y": 716.3
  },
  {
   "name": "Rockaway Point kayak launch",
@@ -1961,8 +1961,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1221.5,
-  "y": 1589.3
+  "x": 1079.8,
+  "y": 1405.4
  },
  {
   "name": "Mill Basin kayak launch",
@@ -1986,8 +1986,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1283.7,
-  "y": 1416.7
+  "x": 1134.9,
+  "y": 1253.2
  },
  {
   "name": "Plank Road landing",
@@ -2011,8 +2011,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1173.3,
-  "y": 912.9
+  "x": 1037.2,
+  "y": 808.2
  },
  {
   "name": "Rock Dock landing",
@@ -2036,8 +2036,8 @@
    }
   ],
   "nycParks": false,
-  "x": 1144.4,
-  "y": 611.9
+  "x": 1011.7,
+  "y": 542.0
  },
  {
   "name": "Spuyten Duyvil beach",
@@ -2061,7 +2061,7 @@
    }
   ],
   "nycParks": false,
-  "x": 1165.6,
-  "y": 229.4
+  "x": 1030.4,
+  "y": 203.4
  }
 ]

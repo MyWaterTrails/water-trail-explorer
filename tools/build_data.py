@@ -12,9 +12,17 @@ from shapely.geometry import shape,box,Point
 from shapely.ops import unary_union
 D=CACHE
 LON0,LON1,LAT0,LAT1=-74.28,-73.68,40.47,40.93
-K=2000/(LAT1-LAT0); C=0.7578
-def P(lon,lat): return ((lon-LON0)*K*C,(LAT1-lat)*K)
+import math
+# Web Mercator pixel coordinates at zoom Z0, offset so the map's top-left corner is 0,0.
+# This matches standard web map tiles, so tiles and pins line up.
+Z0=12
+def MX(lon): return (lon+180)/360*256*2**Z0
+def MY(lat):
+    r=math.radians(lat); return (1-math.log(math.tan(r)+1/math.cos(r))/math.pi)/2*256*2**Z0
+X0,Y0=MX(LON0),MY(LAT1)
+def P(lon,lat): return (MX(lon)-X0,MY(lat)-Y0)
 W,H=P(LON1,LAT0)
+K=1/((LAT1-LAT0)/H)  # world units per degree latitude (approx), used for simplification scale
 B=box(LON0-.01,LAT0-.01,LON1+.01,LAT1+.01)
 def path(g,tol):
   g=g.simplify(tol,preserve_topology=True); out=[]
@@ -28,7 +36,7 @@ bf=json.load(open(D+'boroughs.geojson'))['features']
 bor={f['properties']['BoroName']:shape(f['geometry']) for f in bf}
 mains=[shape(f['geometry']).intersection(B) for f in json.load(open(D+'x_geojson-counties-fips.json'))['features'] if f['id'][:2] in('34','36') and f['id'] not in('36061','36047','36081','36005','36085')]
 main=unary_union([m for m in mains if not m.is_empty]).difference(unary_union(list(bor.values())).buffer(0.0025))
-land={'w':round(W),'h':round(H),'main':path(main,0.0004),'boro':[{'n':n,'d':path(g,0.00012)} for n,g in bor.items()]}
+land={'w':round(W),'h':round(H),'z0':Z0,'x0':round(X0,3),'y0':round(Y0,3),'main':path(main,0.0004),'boro':[{'n':n,'d':path(g,0.00012)} for n,g in bor.items()]}
 # labels for boroughs (representative point)
 for b in land['boro']:
   rp={'Manhattan':(-73.972,40.785),'Brooklyn':(-73.95,40.65),'Queens':(-73.80,40.71),'Bronx':(-73.87,40.855),'Staten Island':(-74.15,40.585)}[b['n']]
