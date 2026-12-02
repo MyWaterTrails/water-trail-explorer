@@ -28,7 +28,7 @@ def tile():
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(**({'executable_path':CHROME} if CHROME else {}),args=['--no-sandbox'])
-    pg=await b.new_page(viewport={'width':390,'height':844},has_touch=True);errs=[];calls=[]
+    pg=await b.new_page(viewport={'width':390,'height':844},has_touch=True,timezone_id='America/New_York');errs=[];calls=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     async def noaa(route):
         u=route.request.url;q=dict(up.parse_qsl(up.urlparse(u).query));calls.append(q.get('product') or 'mdapi')
@@ -80,6 +80,13 @@ async def main():
     a1=await pg.eval_on_selector_all('.cur','e=>e.map(x=>x.getAttribute("aria-label"))')
     print(' +3h label:',await pg.text_content('#tlabel'),'| arrow changed:',a0[:1]!=a1[:1],'|',a1[:1])
     await pg.screenshot(path=f'tests/out/cond_{MODE}_slider.png')
+    bb=await pg.locator('#tstrip').bounding_box();y=bb['y']+bb['height']/2
+    await pg.mouse.move(bb['x']+bb['width']*0.1,y);await pg.mouse.down()
+    for f in (0.2,0.35,0.5):await pg.mouse.move(bb['x']+bb['width']*f,y,steps=4)
+    await pg.wait_for_timeout(150);mid=await pg.input_value('#trange');await pg.screenshot(path=f'tests/out/cond_{MODE}_drag.png')
+    await pg.mouse.move(bb['x']+bb['width']*0.7,y,steps=4);await pg.mouse.up();await pg.wait_for_timeout(250)
+    print(' drag: mid',mid,'end',await pg.input_value('#trange'),await pg.text_content('#tlabel'),'| ref:',await pg.text_content('#tref'),'| night:',await pg.eval_on_selector_all('#tsvg .nt','e=>e.length'))
+    await pg.keyboard.press('ArrowRight');await pg.wait_for_timeout(150);print(' key right ->',await pg.input_value('#trange'))
     await pg.click('#tplay');await pg.wait_for_timeout(1300);v=await pg.input_value('#trange');await pg.click('#tplay');print(' played to step',v)
     await pg.click('#tlabel');print(' back to:',await pg.text_content('#tlabel'),await pg.input_value('#trange'))
     await pg.goto(BASE+'#site-pier-26-kayak-dock');await pg.wait_for_timeout(2500)
