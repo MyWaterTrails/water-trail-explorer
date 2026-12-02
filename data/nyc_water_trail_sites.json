@@ -1,0 +1,2067 @@
+[
+ {
+  "name": "Sebago Canoe Club",
+  "desc": "Private paddling club on Paerdegat Avenue North and Paerdegat 13th Street, open for public launching and landing on weekends in season.",
+  "owner": "NYC Parks",
+  "mgr": "Sebago Canoe Club",
+  "kind": "launch",
+  "lat": 40.626475,
+  "lon": -73.904661,
+  "photos": 5,
+  "id": "sebago-canoe-club",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Shore"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1236.7,
+  "y": 1319.7
+ },
+ {
+  "name": "Floyd Bennett Field Seaplane Ramp",
+  "desc": "Old seaplane ramp near Hangar B (the Historic Air Restoration Project) at Floyd Bennett Field. NPS free paddling programs weekends in season, 9:30-11:30.",
+  "owner": "Gateway National Recreation Area",
+  "mgr": "Gateway National Recreation Area",
+  "kind": "launch",
+  "lat": 40.595909,
+  "lon": -73.881082,
+  "photos": 0,
+  "id": "floyd-bennett-field-seaplane-ramp",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 1314.3,
+  "y": 1452.6
+ },
+ {
+  "name": "Kaiser Park",
+  "desc": "Protected sandy cove on Coney Island Creek, off Bayview Avenue near Neptune Avenue, at Kaiser Park. Street parking.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.580736,
+  "lon": -73.99773,
+  "photos": 2,
+  "id": "kaiser-park",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": true,
+  "x": 930.0,
+  "y": 1518.5
+ },
+ {
+  "name": "Denyse Pier/Fort Hamilton Beach",
+  "desc": "Protected sandy beach just southeast of the Verrazzano Bridge, no upland access. Historical note: on August 22, 1776 the Battle of Brooklyn began when some 4000 British troops landed here and at other spots along the then-sandy coastline of Gravesend Bay, aboard flatboats they had built and launched from Staten Island.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.608615,
+  "lon": -74.035092,
+  "photos": 2,
+  "id": "denyse-pier-fort-hamilton-beach",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "No street access"
+   }
+  ],
+  "nycParks": false,
+  "x": 806.9,
+  "y": 1397.3
+ },
+ {
+  "name": "19th St Canoe Launch",
+  "desc": "Floating dock behind Home Depot provides a rest stop/emergency haulout. Temporary base for the Gowanus Dredgers pending completion of the Superfund cleanup of the Canal. Upland access requires a key from the Dredgers.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.667464,
+  "lon": -74.000165,
+  "photos": 0,
+  "id": "19th-st-canoe-launch",
+  "waterway": "Upper Bay, Red Hook & Gowanus",
+  "borough": "Brooklyn",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "No street access"
+   }
+  ],
+  "nycParks": false,
+  "x": 922.0,
+  "y": 1141.5
+ },
+ {
+  "name": "Bush Terminal Park Pier 5",
+  "desc": "Pocket beaches on south and north side of this mostly-collapsed pier can serve as rest stops/emergency haulouts, especially at mid- to low tide.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.654977,
+  "lon": -74.017262,
+  "photos": 2,
+  "id": "bush-terminal-park-pier-5",
+  "waterway": "Upper Bay, Red Hook & Gowanus",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Low or mid tide only"
+   }
+  ],
+  "nycParks": false,
+  "x": 865.7,
+  "y": 1195.8
+ },
+ {
+  "name": "Bush Terminal Park Lagoons",
+  "desc": "A good high tide rest stop/emergency pullout; site of occasional community programming by the Gowanus Dredgers",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.654158,
+  "lon": -74.019793,
+  "photos": 5,
+  "id": "bush-terminal-park-lagoons",
+  "waterway": "Upper Bay, Red Hook & Gowanus",
+  "borough": "Brooklyn",
+  "access": [
+   "Shore"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 857.3,
+  "y": 1199.3
+ },
+ {
+  "name": "Valentino Pier beach",
+  "desc": "Sandy beach at the end of Coffey Street and site of public paddling events hosted by the Redhook Boaters",
+  "owner": null,
+  "mgr": null,
+  "kind": "launch",
+  "lat": 40.678599,
+  "lon": -74.018399,
+  "photos": 4,
+  "id": "valentino-pier-beach",
+  "waterway": "Upper Bay, Red Hook & Gowanus",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 861.9,
+  "y": 1093.0
+ },
+ {
+  "name": "Buttermilk Beach",
+  "desc": "Good rest stop and emergency haulout on low tide beach; no upland access",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.687405,
+  "lon": -74.014341,
+  "photos": 2,
+  "id": "buttermilk-beach",
+  "waterway": "Upper Bay, Red Hook & Gowanus",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Low or mid tide only"
+   },
+   {
+    "k": "info",
+    "t": "No street access"
+   }
+  ],
+  "nycParks": false,
+  "x": 875.3,
+  "y": 1054.8
+ },
+ {
+  "name": "Pier 101",
+  "desc": "Floating dock  just south of Brooklyn-Battery Tunnel vent.  Arriving paddlers are asked to phone island security  (number is posted) to unlock the gate at the end of the pier. Community paddling programs run by the Downtown Boathouse on summer weekends.",
+  "owner": "the Trust for Governors Island",
+  "mgr": "the Trust for Governors Island",
+  "kind": "launch",
+  "lat": 40.691459,
+  "lon": -74.012475,
+  "photos": 4,
+  "id": "pier-101",
+  "waterway": "Upper Bay, Red Hook & Gowanus",
+  "borough": "Manhattan",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 881.4,
+  "y": 1037.1
+ },
+ {
+  "name": "Pier 4 Beach",
+  "desc": "Sandy beach just north of One Fifteen Marina and home base for the Brooklyn Bridge Park Boathouse; frequent free paddling events in summer.",
+  "owner": "Brooklyn Bridge Park",
+  "mgr": "Brooklyn Bridge Park",
+  "kind": "launch",
+  "lat": 40.696713,
+  "lon": -73.999053,
+  "photos": 4,
+  "id": "pier-4-beach",
+  "waterway": "East River",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 925.7,
+  "y": 1014.3
+ },
+ {
+  "name": "Pier 2 Kayak dock",
+  "desc": "Sturdy floating dock that can be used for emergency haulout; gate atop gangway is unlocked only for public paddling and other special events hosted by the Brooklyn Bridge Park Boathouse.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.699963,
+  "lon": -73.997871,
+  "photos": 5,
+  "id": "pier-2-kayak-dock",
+  "waterway": "East River",
+  "borough": "Manhattan",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "No street access"
+   },
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 929.6,
+  "y": 1000.2
+ },
+ {
+  "name": "Dumbo Cove (Main Street Beach)",
+  "desc": "Rocky beach at the foot of Main Street. Big rocks and big wakes can make launching and landing difficult, especially at low tide.",
+  "owner": "Brooklyn Bridge Park",
+  "mgr": "Brooklyn Bridge Park",
+  "kind": "launch",
+  "lat": 40.704489,
+  "lon": -73.990685,
+  "photos": 5,
+  "id": "dumbo-cove-main-street-beach",
+  "waterway": "East River",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   },
+   {
+    "k": "warn",
+    "t": "Watch for wakes"
+   },
+   {
+    "k": "warn",
+    "t": "Tricky launch surface"
+   }
+  ],
+  "nycParks": false,
+  "x": 953.2,
+  "y": 980.5
+ },
+ {
+  "name": "Wallabout Channel rowing dock",
+  "desc": "Good rest stop/emergency haulout; rowing craft stored on the dock are owned by the Village Community Boathouse and used for school and community rowing programs.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.705839,
+  "lon": -73.970342,
+  "photos": 3,
+  "id": "wallabout-channel-rowing-dock",
+  "waterway": "East River",
+  "borough": "Brooklyn",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 1020.3,
+  "y": 974.6
+ },
+ {
+  "name": "Hunters Point South kayak launch",
+  "desc": "Wide concrete ramp at the foot of 2nd Street, with ground floor of nearby tower slated for use as a community boathouse",
+  "owner": "NYC Economic Development Corporation",
+  "mgr": "NYC Economic Development Corporation",
+  "kind": "launch",
+  "lat": 40.73837,
+  "lon": -73.960124,
+  "photos": 5,
+  "id": "hunters-point-south-kayak-launch",
+  "waterway": "East River",
+  "borough": "Queens",
+  "access": [
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 1053.9,
+  "y": 833.2
+ },
+ {
+  "name": "North 9th Street kayak launch",
+  "desc": "Narrow concrete ramp on rocky beach in Marsha P. Johnson Park",
+  "owner": "NY State Parks",
+  "mgr": "NY State Parks",
+  "kind": "launch",
+  "lat": 40.722433,
+  "lon": -73.96274,
+  "photos": 3,
+  "id": "north-9th-street-kayak-launch",
+  "waterway": "East River",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach",
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   }
+  ],
+  "nycParks": false,
+  "x": 1045.3,
+  "y": 902.5
+ },
+ {
+  "name": "Bushwick Inlet",
+  "desc": "A concrete ramp on the south side of the inlet provides a good emergency haulout at all tides; a grimy mud beach on the north side is also landable. No upland access at either site.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.724619,
+  "lon": -73.958903,
+  "photos": 1,
+  "id": "bushwick-inlet",
+  "waterway": "East River",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach",
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Muddy shoreline"
+   },
+   {
+    "k": "ok",
+    "t": "Usable at all tides"
+   },
+   {
+    "k": "info",
+    "t": "No street access"
+   }
+  ],
+  "nycParks": false,
+  "x": 1057.9,
+  "y": 893.0
+ },
+ {
+  "name": "Manhattan Ave. Street End Park",
+  "desc": "Concrete steps lead to a lower-level launch platform; programming site for North Brooklyn Community Boathouse",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.739114,
+  "lon": -73.955213,
+  "photos": 0,
+  "id": "manhattan-ave-street-end-park",
+  "waterway": "Newtown Creek",
+  "borough": "Brooklyn",
+  "access": [
+   "Steps"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": true,
+  "x": 1070.1,
+  "y": 829.9
+ },
+ {
+  "name": "Anable Basin kayak dock",
+  "desc": "Modular dock in protected cove; no access to/from upland",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.748066,
+  "lon": -73.954266,
+  "photos": 3,
+  "id": "anable-basin-kayak-dock",
+  "waterway": "East River",
+  "borough": "Queens",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "No street access"
+   }
+  ],
+  "nycParks": false,
+  "x": 1073.2,
+  "y": 791.0
+ },
+ {
+  "name": "Halletts Cove Beach",
+  "desc": "Steps from the street lead down to a sandy beach with some rocks at low tide. Programming site for Long Island City Community Boathouse. NYC Ferry landing on opposite side of the cove.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.76949,
+  "lon": -73.935717,
+  "photos": 7,
+  "id": "halletts-cove-beach",
+  "waterway": "East River",
+  "borough": "Queens",
+  "access": [
+   "Beach",
+   "Steps"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   },
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": true,
+  "x": 1134.3,
+  "y": 697.9
+ },
+ {
+  "name": "Randalls Island Beach",
+  "desc": "Sandy beach suitable for landing at low or mid-tide; very narrow to nonexistent at high tide; watch for wakes from passing vessels.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.795548,
+  "lon": -73.92704,
+  "photos": 0,
+  "id": "randalls-island-beach",
+  "waterway": "East River",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "High tide works best"
+   },
+   {
+    "k": "warn",
+    "t": "Watch for wakes"
+   }
+  ],
+  "nycParks": false,
+  "x": 1162.9,
+  "y": 584.6
+ },
+ {
+  "name": "Bronx Kill West",
+  "desc": "Narrow rocky launch at west end of the Bronx Kill. Extensive mud flats at low tide; passage through the kill to the East River possible at high tide.",
+  "owner": null,
+  "mgr": "Randalls Island Park Alliance",
+  "kind": "launch",
+  "lat": 40.801973,
+  "lon": -73.925609,
+  "photos": 1,
+  "id": "bronx-kill-west",
+  "waterway": "Harlem River & Spuyten Duyvil",
+  "borough": "Manhattan",
+  "access": [
+   "Shore"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Mud at low tide"
+   },
+   {
+    "k": "tide",
+    "t": "High tide works best"
+   },
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   }
+  ],
+  "nycParks": false,
+  "x": 1167.6,
+  "y": 556.6
+ },
+ {
+  "name": "Flushing Bay boat ramp",
+  "desc": "Concrete ramp popular with powerboaters, off Marina Road on the Flushing Bay promenade near the mouth of Flushing Creek",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.76359,
+  "lon": -73.843549,
+  "photos": 5,
+  "id": "flushing-bay-boat-ramp",
+  "waterway": "Flushing Bay & Creek",
+  "borough": "Queens",
+  "access": [
+   "Ramp"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1438.0,
+  "y": 723.5
+ },
+ {
+  "name": "Soundview Park kayak launch",
+  "desc": "Concrete ramp in poor condition, extensive mud flats at low tide.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.810626,
+  "lon": -73.866701,
+  "photos": 2,
+  "id": "soundview-park-kayak-launch",
+  "waterway": "Bronx River",
+  "borough": "Bronx",
+  "access": [
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Mud at low tide"
+   },
+   {
+    "k": "warn",
+    "t": "Tricky launch surface"
+   }
+  ],
+  "nycParks": true,
+  "x": 1361.7,
+  "y": 519.0
+ },
+ {
+  "name": "Hunts Point Riverside Park",
+  "desc": "Small pier and gravel beach at the end of Lafayette Avenue; home base for Rocking the Boat.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.817721,
+  "lon": -73.877419,
+  "photos": 3,
+  "id": "hunts-point-riverside-park",
+  "waterway": "Bronx River",
+  "borough": "Bronx",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   }
+  ],
+  "nycParks": true,
+  "x": 1326.4,
+  "y": 488.2
+ },
+ {
+  "name": "Clason Point Park boat launch",
+  "desc": "Concrete ramp at the end of Soundview Avenue and adjacent to NYC Ferry dock",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.805097,
+  "lon": -73.848844,
+  "photos": 3,
+  "id": "clason-point-park-boat-launch",
+  "waterway": "East River",
+  "borough": "Bronx",
+  "access": [
+   "Ramp",
+   "Dock"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1420.6,
+  "y": 543.1
+ },
+ {
+  "name": "McNeil Park kayak launch",
+  "desc": "Concrete steps leading to a mud and sand beach, off Poppenhusen Avenue near College Place; extensive mudflats at low tide.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.79315,
+  "lon": -73.848814,
+  "photos": 3,
+  "id": "mcneil-park-kayak-launch",
+  "waterway": "East River",
+  "borough": "Queens",
+  "access": [
+   "Beach",
+   "Steps"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Mud at low tide"
+   }
+  ],
+  "nycParks": true,
+  "x": 1420.7,
+  "y": 595.0
+ },
+ {
+  "name": "Francis Lewis Park kayak launch",
+  "desc": "Concrete ramp leading to sandy beach off 3rd Avenue near 147th Street, just east of the Whitestone Bridge.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.797226,
+  "lon": -73.82467,
+  "photos": 4,
+  "id": "francis-lewis-park-kayak-launch",
+  "waterway": "East River",
+  "borough": "Queens",
+  "access": [
+   "Beach",
+   "Ramp"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1500.2,
+  "y": 577.3
+ },
+ {
+  "name": "Fort Totten kayak launch",
+  "desc": "Pocket beach in Little Bay Park, off Cross Island Parkway near entrance to Fort Totten",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.791312,
+  "lon": -73.782569,
+  "photos": 3,
+  "id": "fort-totten-kayak-launch",
+  "waterway": "Little Neck Bay & the Sound",
+  "borough": "Queens",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1638.9,
+  "y": 603.0
+ },
+ {
+  "name": "Bayside Marina boat ramp",
+  "desc": "Concrete ramp off of Cross Island Parkway, just north of marina pier; parking permit required May-October weekdays after 3 pm on weekends after 10am.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.779666,
+  "lon": -73.768124,
+  "photos": 4,
+  "id": "bayside-marina-boat-ramp",
+  "waterway": "Little Neck Bay & the Sound",
+  "borough": "Queens",
+  "access": [
+   "Ramp",
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": true,
+  "x": 1686.5,
+  "y": 653.6
+ },
+ {
+  "name": "Pelham Bay Park kayak launch",
+  "desc": "Concrete ramp at northwest corner of beach parking lot offers access to Orchard Beach Lagoon and Long Island Sound",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.87249,
+  "lon": -73.797421,
+  "photos": 4,
+  "id": "pelham-bay-park-kayak-launch",
+  "waterway": "Little Neck Bay & the Sound",
+  "borough": "Bronx",
+  "access": [
+   "Beach",
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": true,
+  "x": 1590.0,
+  "y": 250.0
+ },
+ {
+  "name": "Concrete Plant Park",
+  "desc": "Rough concrete and gravel steps leading down from bike path; a floatables boom here can make paddling upstream difficult.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.824498,
+  "lon": -73.884963,
+  "photos": 7,
+  "id": "concrete-plant-park",
+  "waterway": "Bronx River",
+  "borough": "Bronx",
+  "access": [
+   "Steps"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Tricky launch surface"
+   },
+   {
+    "k": "warn",
+    "t": "Obstructions nearby"
+   }
+  ],
+  "nycParks": true,
+  "x": 1301.6,
+  "y": 458.7
+ },
+ {
+  "name": "Barretto Point Park boat ramp",
+  "desc": "Concrete ramp and adjacent rocky beach at the corner of Tiffany St. and Viele Ave. A small sandy beach 100 yards to the east provides an alternate launch.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.8058,
+  "lon": -73.889614,
+  "photos": 3,
+  "id": "barretto-point-park-boat-ramp",
+  "waterway": "East River",
+  "borough": "Bronx",
+  "access": [
+   "Beach",
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   }
+  ],
+  "nycParks": true,
+  "x": 1286.2,
+  "y": 540.0
+ },
+ {
+  "name": "Swindler Cove Park boat landing",
+  "desc": "Sandy, shaded beach behind Peter J. Sharpe boathouse; narrow approach between oyster restoration structures; very muddy at low tide",
+  "owner": null,
+  "mgr": "New York Restoration Project",
+  "kind": "landing",
+  "lat": 40.856919,
+  "lon": -73.92191,
+  "photos": 3,
+  "id": "swindler-cove-park-boat-landing",
+  "waterway": "Harlem River & Spuyten Duyvil",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Mud at low tide"
+   },
+   {
+    "k": "ok",
+    "t": "Community programs"
+   },
+   {
+    "k": "warn",
+    "t": "Obstructions nearby"
+   }
+  ],
+  "nycParks": false,
+  "x": 1179.8,
+  "y": 317.7
+ },
+ {
+  "name": "Muscota Marsh dock",
+  "desc": "Public boating and fishing dock near the corner of West 218th Street and Indian Road; also used by Columbia University's rowing crews",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.874575,
+  "lon": -73.917525,
+  "photos": 5,
+  "id": "muscota-marsh-dock",
+  "waterway": "Harlem River & Spuyten Duyvil",
+  "borough": "Manhattan",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": true,
+  "x": 1194.3,
+  "y": 241.0
+ },
+ {
+  "name": "Dyckman Street beach",
+  "desc": "Sandy beach in Inwood Hill Park, behind the pier at the west end of Dyckman Street",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.869565,
+  "lon": -73.932133,
+  "photos": 8,
+  "id": "dyckman-street-beach",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1146.1,
+  "y": 262.8
+ },
+ {
+  "name": "Fort Washington Park beach",
+  "desc": "Sandy beach suitable for landing at low tide",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.846221,
+  "lon": -73.946401,
+  "photos": 3,
+  "id": "fort-washington-park-beach",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Low or mid tide only"
+   }
+  ],
+  "nycParks": false,
+  "x": 1099.1,
+  "y": 364.3
+ },
+ {
+  "name": "59th St boat ramp",
+  "desc": "Steep concrete ramp provides launch/haulout option at south end of Riverside Park, near the end of 59th Street.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.773354,
+  "lon": -73.993824,
+  "photos": 5,
+  "id": "59th-st-boat-ramp",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Tricky launch surface"
+   }
+  ],
+  "nycParks": false,
+  "x": 942.9,
+  "y": 681.1
+ },
+ {
+  "name": "Pier 96 kayak dock",
+  "desc": "Floating dock used for community paddling programs; open for public launching during operating hours.",
+  "owner": "Hudson River Park",
+  "mgr": "Manhattan Community Boathouse and New York Outrigger",
+  "kind": "launch",
+  "lat": 40.77141,
+  "lon": -73.996001,
+  "photos": 4,
+  "id": "pier-96-kayak-dock",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 935.7,
+  "y": 689.5
+ },
+ {
+  "name": "Pier 84 kayak dock",
+  "desc": "Floating dock used for guided kayak tours and professional paddling instruction; open for public launching during operating hours.",
+  "owner": "Hudson River Park",
+  "mgr": "Manhattan Kayak Company",
+  "kind": "launch",
+  "lat": 40.764333,
+  "lon": -74.001938,
+  "photos": 2,
+  "id": "pier-84-kayak-dock",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 916.2,
+  "y": 720.3
+ },
+ {
+  "name": "35th Street Beach",
+  "desc": "Pocket beach suitable for rest stop/emergency haulout; no upland access",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.75776,
+  "lon": -74.004931,
+  "photos": 1,
+  "id": "35th-street-beach",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "No street access"
+   }
+  ],
+  "nycParks": false,
+  "x": 906.3,
+  "y": 748.9
+ },
+ {
+  "name": "Pier 66 kayak dock",
+  "desc": "Floating dock used for community sailing programs; open for public launching during operating hours.",
+  "owner": "Hudson River Park",
+  "mgr": "Hudson River Community Sailing",
+  "kind": "launch",
+  "lat": 40.752599,
+  "lon": -74.008798,
+  "photos": 2,
+  "id": "pier-66-kayak-dock",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 893.6,
+  "y": 771.3
+ },
+ {
+  "name": "Pier 40 public access dock",
+  "desc": "Floating dock on the south side of Pier 40, off the Westside Highway at the end of Houston Street, used for community rowing and community science programs; open for public launching during operating hours.",
+  "owner": "Hudson River Park",
+  "mgr": "Village Community Boathouse and Hudson River Park's The River Project",
+  "kind": "launch",
+  "lat": 40.7283,
+  "lon": -74.013697,
+  "photos": 4,
+  "id": "pier-40-public-access-dock",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 877.4,
+  "y": 877.0
+ },
+ {
+  "name": "Pier 26 kayak dock",
+  "desc": "Floating dock off the West Side Highway near Hubert Street, used for community paddling programs; open for public launching during operating hours.",
+  "owner": "Hudson River Park",
+  "mgr": "Downtown Boathouse",
+  "kind": "launch",
+  "lat": 40.721598,
+  "lon": -74.013507,
+  "photos": 1,
+  "id": "pier-26-kayak-dock",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 878.0,
+  "y": 906.1
+ },
+ {
+  "name": "Brooklyn Bridge Beach",
+  "desc": "Sandy beach suitable for landing at all tides; upland access is not officially permitted.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.707767,
+  "lon": -73.999355,
+  "photos": 6,
+  "id": "brooklyn-bridge-beach",
+  "waterway": "East River",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Usable at all tides"
+   },
+   {
+    "k": "info",
+    "t": "No street access"
+   }
+  ],
+  "nycParks": false,
+  "x": 924.7,
+  "y": 966.2
+ },
+ {
+  "name": "Newtown Creek Nature Walk",
+  "desc": "Amphitheater-style concrete steps can make for difficult and slippery landings, especially at low tide",
+  "owner": "NYC Department of Environmental Protection",
+  "mgr": "NYC Department of Environmental Protection",
+  "kind": "landing",
+  "lat": 40.737089,
+  "lon": -73.946872,
+  "photos": 3,
+  "id": "newtown-creek-nature-walk",
+  "waterway": "Newtown Creek",
+  "borough": "Brooklyn",
+  "access": [
+   "Steps"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Tricky launch surface"
+   }
+  ],
+  "nycParks": false,
+  "x": 1097.6,
+  "y": 838.7
+ },
+ {
+  "name": "North Brooklyn Community Boathouse dock",
+  "desc": "Modular dock can serve as rest stop/emergency haulout; upland boathouse under construction",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.739039,
+  "lon": -73.95308,
+  "photos": 1,
+  "id": "north-brooklyn-community-boathouse-dock",
+  "waterway": "Newtown Creek",
+  "borough": "Brooklyn",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 1077.1,
+  "y": 830.3
+ },
+ {
+  "name": "Stuyvesant Cove beach",
+  "desc": "Stubby, vestigial sand and rock beach suitable for landing at low and mid-tide; no upland access.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.733365,
+  "lon": -73.973756,
+  "photos": 3,
+  "id": "stuyvesant-cove-beach",
+  "waterway": "East River",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   },
+   {
+    "k": "info",
+    "t": "No street access"
+   }
+  ],
+  "nycParks": false,
+  "x": 1009.0,
+  "y": 854.9
+ },
+ {
+  "name": "Oyster Island",
+  "desc": "Vestigial island/sand bar that only emerges on extreme low tides, two or three times a year",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.684846,
+  "lon": -74.048713,
+  "photos": 5,
+  "id": "oyster-island",
+  "waterway": "Upper Bay, Red Hook & Gowanus",
+  "borough": "Upper Bay",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Low or mid tide only"
+   }
+  ],
+  "nycParks": false,
+  "x": 762.0,
+  "y": 1065.9
+ },
+ {
+  "name": "Plumb Beach kayak launch",
+  "desc": "Sandy beach off Belt Parkway just east of Sheepshead Bay.",
+  "owner": "NYC Parks/Gateway National Recreation Area",
+  "mgr": "NYC Parks/Gateway National Recreation Area",
+  "kind": "launch",
+  "lat": 40.582541,
+  "lon": -73.92124,
+  "photos": 0,
+  "id": "plumb-beach-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1182.0,
+  "y": 1510.7
+ },
+ {
+  "name": "Canarsie Pier kayak launch",
+  "desc": "Sandy beach just east of Canarsie Pier, at the end of Rockaway Parkway.",
+  "owner": "Gateway National Recreation Area",
+  "mgr": "Gateway National Recreation Area",
+  "kind": "launch",
+  "lat": 40.630313,
+  "lon": -73.883756,
+  "photos": 2,
+  "id": "canarsie-pier-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   }
+  ],
+  "nycParks": false,
+  "x": 1305.5,
+  "y": 1303.0
+ },
+ {
+  "name": "North Channel Beach kayak launch",
+  "desc": "Sandy beach at south end of Addabbo Bridge on Cross Bay Boulevard in Broad Channel; occasional NPS paddling programs. Launch also possible from the eastside parking lot.",
+  "owner": "Gateway National Recreation Area",
+  "mgr": "Gateway National Recreation Area",
+  "kind": "launch",
+  "lat": 40.637582,
+  "lon": -73.833179,
+  "photos": 0,
+  "id": "north-channel-beach-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Queens",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   },
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 1472.2,
+  "y": 1271.4
+ },
+ {
+  "name": "Gerritsen Creek kayak launch",
+  "desc": "Sandy beach at the head of Gerritsen Creek, adjacent to the Salt Marsh Nature Center.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.60285,
+  "lon": -73.931793,
+  "photos": 1,
+  "id": "gerritsen-creek-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1147.3,
+  "y": 1422.4
+ },
+ {
+  "name": "Riis Landing beach",
+  "desc": "Sandy beach on sheltered bayside, with some concrete debris and old pilings, off Rockaway Point Boulevard just west of the Marine Parkway Bridge. Gateway National Recreation Area parking lot.",
+  "owner": "Gateway National Recreation Area",
+  "mgr": "Gateway National Recreation Area",
+  "kind": "launch",
+  "lat": 40.568609,
+  "lon": -73.885084,
+  "photos": 2,
+  "id": "riis-landing-beach",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Queens",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   },
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": false,
+  "x": 1301.2,
+  "y": 1571.3
+ },
+ {
+  "name": "Idlewild kayak launch",
+  "desc": "Wooden ramp near the intersection of Huxley Street and Craft Avenue in Hook Creek Park.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.64914,
+  "lon": -73.737063,
+  "photos": 5,
+  "id": "idlewild-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Queens",
+  "access": [
+   "Ramp"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1788.9,
+  "y": 1221.1
+ },
+ {
+  "name": "Bayswater Park kayak launch",
+  "desc": "Sand/mud beach in Bayswater Park, near the corner of Beach 35th St. and Norton Avenue.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.597867,
+  "lon": -73.768058,
+  "photos": 0,
+  "id": "bayswater-park-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Queens",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Muddy shoreline"
+   }
+  ],
+  "nycParks": true,
+  "x": 1686.7,
+  "y": 1444.1
+ },
+ {
+  "name": "Bay Breeze Park beach kayak launch",
+  "desc": "Sandy beach with rocks on Beach Channel Avenue near the end of Old Beach 88th Street.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.590657,
+  "lon": -73.813816,
+  "photos": 0,
+  "id": "bay-breeze-park-beach-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Queens",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   }
+  ],
+  "nycParks": true,
+  "x": 1536.0,
+  "y": 1475.4
+ },
+ {
+  "name": "Mill Basin Marina kayak launch",
+  "desc": "Rocky launch near corner of Avenue Y and E. 69th Street",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.612377,
+  "lon": -73.902827,
+  "photos": 0,
+  "id": "mill-basin-marina-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Shore"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   }
+  ],
+  "nycParks": true,
+  "x": 1242.7,
+  "y": 1381.0
+ },
+ {
+  "name": "Alice Austen House/Buono Beach kayak launch",
+  "desc": "Rock beach at the end of Hylan Boulevard--very rocky at low tide.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.615619,
+  "lon": -74.062664,
+  "photos": 5,
+  "id": "alice-austen-house-buono-beach-kayak-launch",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Staten Island",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Rocky footing"
+   }
+  ],
+  "nycParks": true,
+  "x": 716.1,
+  "y": 1366.9
+ },
+ {
+  "name": "Fort Wadsworth Beach",
+  "desc": "Sandy landing just south of the Narrows, adjacent to Fort Wadsworth campground",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.598644,
+  "lon": -74.054448,
+  "photos": 0,
+  "id": "fort-wadsworth-beach",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Staten Island",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": false,
+  "x": 743.1,
+  "y": 1440.7
+ },
+ {
+  "name": "Old Place Creek kayak launch",
+  "desc": "Parking lot and concrete ramp off Gulf Avenue in Old Place; medium-length paddle to the Arthur Kill",
+  "owner": "NYS DEC",
+  "mgr": "NYS DEC",
+  "kind": "launch",
+  "lat": 40.626033,
+  "lon": -74.174833,
+  "photos": 3,
+  "id": "old-place-creek-kayak-launch",
+  "waterway": "Arthur Kill",
+  "borough": "Staten Island",
+  "access": [
+   "Ramp"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": false,
+  "x": 346.5,
+  "y": 1321.6
+ },
+ {
+  "name": "Conference House Park kayak launch",
+  "desc": "Long path to sandy beach at the end of Hylan Boulevard",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.502464,
+  "lon": -74.25466,
+  "photos": 3,
+  "id": "conference-house-park-kayak-launch",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Staten Island",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 83.5,
+  "y": 1858.9
+ },
+ {
+  "name": "Lemon Creek Park kayak launch",
+  "desc": "Short path to sandy beach on Princes Bay",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.510494,
+  "lon": -74.197963,
+  "photos": 4,
+  "id": "lemon-creek-park-kayak-launch",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Staten Island",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 270.3,
+  "y": 1823.9
+ },
+ {
+  "name": "Fresh Kills kayak landing",
+  "desc": "Rare sandy beach on otherwise muddy stretch of Fresh Kills",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.578048,
+  "lon": -74.181805,
+  "photos": 0,
+  "id": "fresh-kills-kayak-landing",
+  "waterway": "Arthur Kill",
+  "borough": "Staten Island",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Muddy shoreline"
+   }
+  ],
+  "nycParks": false,
+  "x": 323.5,
+  "y": 1530.2
+ },
+ {
+  "name": "Midland Beach kayak launch",
+  "desc": "Sandy beach on Father Capodanno Boulevard near the end of Lincoln Avenue",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.568332,
+  "lon": -74.088196,
+  "photos": 2,
+  "id": "midland-beach-kayak-launch",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Staten Island",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 632.0,
+  "y": 1572.5
+ },
+ {
+  "name": "South Beach kayak launch",
+  "desc": "Sandy beach on Father Capodanno Boulevard at the end of Sand Lane",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.589278,
+  "lon": -74.064603,
+  "photos": 1,
+  "id": "south-beach-kayak-launch",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Staten Island",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 709.7,
+  "y": 1481.4
+ },
+ {
+  "name": "Fresh Creek kayak launch",
+  "desc": "Sandy beach on Fresh Creek in Shirley Chisholm State Park, accessible on foot from parking lot at the Pennsylvania Avenue park entrance.",
+  "owner": "Shirley Chisholm State Park",
+  "mgr": "Shirley Chisholm State Park",
+  "kind": "launch",
+  "lat": 40.638377,
+  "lon": -73.877188,
+  "photos": 2,
+  "id": "fresh-creek-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": false,
+  "x": 1327.2,
+  "y": 1267.9
+ },
+ {
+  "name": "Hendrix Creek kayak dock",
+  "desc": "Floating dock on Hendrix Creek, near parking lot at the end of Pennsylvania Avenue.",
+  "owner": "Shirley Chisholm State Park",
+  "mgr": "Shirley Chisholm State Park",
+  "kind": "launch",
+  "lat": 40.645695,
+  "lon": -73.872999,
+  "photos": 1,
+  "id": "hendrix-creek-kayak-dock",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": false,
+  "x": 1341.0,
+  "y": 1236.1
+ },
+ {
+  "name": "Great Kills kayak launch",
+  "desc": "Sandy beach just inside entrance to Great Kills Harbor; a few adjacent parking spots. Launching on ocean side also possible; accessible by paths from parking lot.",
+  "owner": "Gateway National Recreation Area",
+  "mgr": "Gateway National Recreation Area",
+  "kind": "launch",
+  "lat": 40.535278,
+  "lon": -74.138845,
+  "photos": 0,
+  "id": "great-kills-kayak-launch",
+  "waterway": "Narrows, Lower & Raritan Bays",
+  "borough": "Staten Island",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": false,
+  "x": 465.1,
+  "y": 1716.2
+ },
+ {
+  "name": "West 202nd St kayak launch",
+  "desc": "Street end park and concrete steps in poor condition",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.860128,
+  "lon": -73.918356,
+  "photos": 3,
+  "id": "west-202nd-st-kayak-launch",
+  "waterway": "Harlem River & Spuyten Duyvil",
+  "borough": "Manhattan",
+  "access": [
+   "Steps"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Tricky launch surface"
+   }
+  ],
+  "nycParks": true,
+  "x": 1191.5,
+  "y": 303.8
+ },
+ {
+  "name": "Big Rock Beach",
+  "desc": "Sandy beach with cool barnacle- and oyster-encrusted shipwreck, under the bluffs at the end of 28th Avenue.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.773283,
+  "lon": -73.849041,
+  "photos": 3,
+  "id": "big-rock-beach",
+  "waterway": "Flushing Bay & Creek",
+  "borough": "Queens",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": false,
+  "x": 1419.9,
+  "y": 681.4
+ },
+ {
+  "name": "Gansevoort Peninsula",
+  "desc": "Concrete ramp for kayaks, opening summer 2023",
+  "owner": "Hudson River Park Trust",
+  "mgr": "Hudson River Park Trust",
+  "kind": "launch",
+  "lat": 40.739159,
+  "lon": -74.010922,
+  "photos": 1,
+  "id": "gansevoort-peninsula",
+  "waterway": "Hudson River",
+  "borough": "Manhattan",
+  "access": [
+   "Ramp"
+  ],
+  "notes": [],
+  "nycParks": false,
+  "x": 886.6,
+  "y": 829.7
+ },
+ {
+  "name": "North 4th St beach",
+  "desc": "Sandy pocket beach at the end of North 4th Street, suitable for rest stops/emergency haulouts",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.719251,
+  "lon": -73.965243,
+  "photos": 1,
+  "id": "north-4th-st-beach",
+  "waterway": "East River",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [],
+  "nycParks": false,
+  "x": 1037.1,
+  "y": 916.3
+ },
+ {
+  "name": "Starlight Park",
+  "desc": "Two dock launches, one just upstream of the weir and one just downstream.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.832358,
+  "lon": -73.882928,
+  "photos": 3,
+  "id": "starlight-park",
+  "waterway": "Bronx River",
+  "borough": "Bronx",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Obstructions nearby"
+   }
+  ],
+  "nycParks": true,
+  "x": 1308.3,
+  "y": 424.5
+ },
+ {
+  "name": "Flushing Creek beach",
+  "desc": "Sand and mud beach just south of Northern Avenue bridge. Former site of Wahnetah Boat Club.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.762152,
+  "lon": -73.837424,
+  "photos": 2,
+  "id": "flushing-creek-beach",
+  "waterway": "Flushing Bay & Creek",
+  "borough": "Queens",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Muddy shoreline"
+   }
+  ],
+  "nycParks": false,
+  "x": 1458.2,
+  "y": 729.8
+ },
+ {
+  "name": "Shoelace Park boat launch",
+  "desc": "Dock launch on Bronx River, off Bronx Boulevard near East 219th Street",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.883881,
+  "lon": -73.86737,
+  "photos": 4,
+  "id": "shoelace-park-boat-launch",
+  "waterway": "Bronx River",
+  "borough": "Bronx",
+  "access": [
+   "Dock"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1359.5,
+  "y": 200.5
+ },
+ {
+  "name": "West Farms Rapids boat launch",
+  "desc": "Concrete stairs in West Farms Rapids park, just north of East Tremont Avenue.",
+  "owner": "NYC Parks",
+  "mgr": "NYC Parks",
+  "kind": "launch",
+  "lat": 40.840786,
+  "lon": -73.877906,
+  "photos": 1,
+  "id": "west-farms-rapids-boat-launch",
+  "waterway": "Bronx River",
+  "borough": "Bronx",
+  "access": [
+   "Steps"
+  ],
+  "notes": [],
+  "nycParks": true,
+  "x": 1324.8,
+  "y": 387.9
+ },
+ {
+  "name": "Gantry State Park recreational dock",
+  "desc": "Floating dock off south side of pier at the end of 50th Street; locked gate prevents regular access to/from upland. HarborLAB hosts occasional public paddling programs here.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.743935,
+  "lon": -73.960027,
+  "photos": 1,
+  "id": "gantry-state-park-recreational-dock",
+  "waterway": "East River",
+  "borough": "Queens",
+  "access": [
+   "Dock"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "No street access"
+   },
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 1054.2,
+  "y": 809.0
+ },
+ {
+  "name": "Rockaway Point kayak launch",
+  "desc": "Dirt path at yacht club gate leads to sandy beach. Gateway National Recreation Area parking permit required.",
+  "owner": null,
+  "mgr": null,
+  "kind": "launch",
+  "lat": 40.564468,
+  "lon": -73.90927,
+  "photos": 0,
+  "id": "rockaway-point-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Queens",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "info",
+    "t": "Parking nearby"
+   }
+  ],
+  "nycParks": false,
+  "x": 1221.5,
+  "y": 1589.3
+ },
+ {
+  "name": "Mill Basin kayak launch",
+  "desc": "Sandy beach located at the end of runway 19 near the entrance to Mill Basin; occasional NPS paddling programs.",
+  "owner": null,
+  "mgr": null,
+  "kind": "launch",
+  "lat": 40.604153,
+  "lon": -73.890379,
+  "photos": 0,
+  "id": "mill-basin-kayak-launch",
+  "waterway": "Jamaica Bay & Rockaway Inlet",
+  "borough": "Brooklyn",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "ok",
+    "t": "Community programs"
+   }
+  ],
+  "nycParks": false,
+  "x": 1283.7,
+  "y": 1416.7
+ },
+ {
+  "name": "Plank Road landing",
+  "desc": "Deep in Newtown Creek at the end of 58th Street, best at high tide.",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.720031,
+  "lon": -73.923891,
+  "photos": 1,
+  "id": "plank-road-landing",
+  "waterway": "Newtown Creek",
+  "borough": "Queens",
+  "access": [
+   "Shore"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "High tide works best"
+   }
+  ],
+  "nycParks": false,
+  "x": 1173.3,
+  "y": 912.9
+ },
+ {
+  "name": "Rock Dock landing",
+  "desc": "Sand and mud beach suitable for landing at most tide levels",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.78926,
+  "lon": -73.93266,
+  "photos": 1,
+  "id": "rock-dock-landing",
+  "waterway": "East River",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "warn",
+    "t": "Muddy shoreline"
+   }
+  ],
+  "nycParks": false,
+  "x": 1144.4,
+  "y": 611.9
+ },
+ {
+  "name": "Spuyten Duyvil beach",
+  "desc": "Sandy beach just inside the Amtrak bridge; extremely muddy/mucky at low tide",
+  "owner": null,
+  "mgr": null,
+  "kind": "landing",
+  "lat": 40.877229,
+  "lon": -73.926243,
+  "photos": 4,
+  "id": "spuyten-duyvil-beach",
+  "waterway": "Harlem River & Spuyten Duyvil",
+  "borough": "Manhattan",
+  "access": [
+   "Beach"
+  ],
+  "notes": [
+   {
+    "k": "tide",
+    "t": "Mud at low tide"
+   }
+  ],
+  "nycParks": false,
+  "x": 1165.6,
+  "y": 229.4
+ }
+]

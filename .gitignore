@@ -1,0 +1,4 @@
+data/source/cache/
+__pycache__/
+*.png
+.DS_Store
