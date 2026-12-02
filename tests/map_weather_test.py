@@ -34,7 +34,7 @@ async def main(mode):
             m=re.search(r'/tile/(\d+)/(\d+)/(\d+)',u); z,y,x=m.group(1),m.group(2),m.group(3)
         await route.fulfill(status=200,content_type='image/png',body=tile(z,x,y,'arcgis' in u))
     await pg.route('https://api.weather.gov/**',wx)
-    await pg.route(re.compile(r'https://(.*basemaps\.cartocdn\.com|server\.arcgisonline\.com)/.*'),tiles)
+    await pg.route(re.compile(r'https://(tile\.openstreetmap\.org|server\.arcgisonline\.com)/.*'),tiles)
     await pg.route(re.compile(r'https://fonts\..*'),lambda r:r.abort())
     await pg.goto(BASE); await pg.wait_for_timeout(1500)
     print(mode,'wx hidden',await pg.is_hidden('#wx'),'| chip:',(await pg.text_content('#wx')).strip(),'| tiled',await pg.evaluate("document.getElementById('map').classList.contains('tiled')"),'| tiles',await pg.eval_on_selector_all('#tiles img','e=>e.length'),'| attr',await pg.text_content('#attr'))

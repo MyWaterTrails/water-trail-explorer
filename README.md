@@ -58,7 +58,7 @@ python3 tests/make_weather_fixtures.py && python3 tests/map_weather_test.py up
 - **Sites:** NY Water Trail Map, NYC Dept of Parks and Recreation Water Trail.
 - **Map layers:** NY Kayakers Guide 2026. Positions were placed from the guide's descriptions and are approximate.
 - **Shoreline (Simple map):** NYC borough boundaries (water-clipped) and US county outlines, simplified.
-- **Map tiles:** © OpenStreetMap contributors © CARTO (Streets); Esri World Imagery (Satellite). Both are free for light, non-commercial use with attribution; check their terms before a wider launch.
+- **Map tiles:** OpenStreetMap standard tiles (Streets, light mode); Esri World Dark Gray Canvas (Streets, dark mode); Esri World Imagery (Satellite). All need no key and allow light use with attribution; a real launch should move to a paid or self-hosted tile provider.
 - **Weather:** National Weather Service API (api.weather.gov). Wind is observed at LaGuardia Airport, with JFK and Newark as backups, so open-water wind can be stronger.
 - Access types and "Things to know" notes are generated from site descriptions and need review.
 

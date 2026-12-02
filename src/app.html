@@ -447,7 +447,9 @@ let LS={},poiEls=[];
 /* base map tiles */
 let base='streets';try{base=localStorage.getItem('wte-base')||'streets'}catch(e){}
 const BASES={
- streets:{name:'Streets',url:(z,x,y)=>{const d=isDark(),r=devicePixelRatio>1?'@2x':'';return `https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/rastertiles/${d?'dark_all':'voyager'}/${z}/${x}/${y}${r}.png`},attr:'© OpenStreetMap contributors © CARTO',max:20},
+ /* Keyless tile sources. CARTO now requires an API key, so Streets uses OpenStreetMap's own tiles
+    (light use with attribution is allowed) and Esri's dark gray canvas in dark mode. */
+ streets:{name:'Streets',url:(z,x,y)=>isDark()?`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${z}/${y}/${x}`:`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,attr:()=>isDark()?'Esri, HERE, Garmin, © OpenStreetMap contributors':'© OpenStreetMap contributors',max:19},
  satellite:{name:'Satellite',url:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,attr:'Imagery © Esri, Maxar, Earthstar Geographics',max:19},
  simple:{name:'Simple',attr:'Shoreline: NYC and US Census outlines, simplified'}};
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
@@ -478,7 +480,7 @@ function drawTiles(){
 function fallbackSimple(){if(base==='simple')return;base='simple';drawTiles();renderBase();apply()}
 function renderBase(){
   const el=document.getElementById('basemaps');if(el)el.innerHTML=Object.entries(BASES).map(([k,b])=>`<button class="chip radio" role="radio" aria-checked="${k===base}" aria-pressed="${k===base}" data-base="${k}">${b.name}</button>`).join('');
-  const a=document.getElementById('attr');if(a)a.textContent=BASES[base].attr;
+  const a=document.getElementById('attr'),at=BASES[base].attr;if(a)a.textContent=typeof at==='function'?at():at;
 }
 /* map */
 const mapEl=$('#map'),world=$('#world');
@@ -634,7 +636,7 @@ ls.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close
   if(e.key==='Tab'){const f=[...ls.querySelectorAll('button')],a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}});
 $('#basemaps').addEventListener('click',e=>{const b=e.target.closest('[data-base]');if(!b)return;base=b.dataset.base;tileBad=0;tileOK=0;try{localStorage.setItem('wte-base',base)}catch(err){}
   const r=box();if(V.k>maxK()){const q=maxK()/V.k;V.x=r.width/2-(r.width/2-V.x)*q;V.y=r.height/2-(r.height/2-V.y)*q;V.k=maxK()}renderBase();apply();$(`[data-base="${base}"]`).focus()});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(base==='streets'){document.getElementById('tiles').innerHTML='';tileMap.clear();apply()}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(base==='streets'){document.getElementById('tiles').innerHTML='';tileMap.clear();renderBase();apply()}});
 renderBase();
 /* live weather: National Weather Service (api.weather.gov), free and keyless */
 const WXC={lat:40.7033,lon:-74.0170,water:[40.690,-74.040],stations:[['KLGA','LaGuardia Airport'],['KJFK','JFK Airport'],['KEWR','Newark Airport']]};
