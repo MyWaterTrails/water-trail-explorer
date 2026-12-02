@@ -62,6 +62,13 @@ async def main():
     if arrows:
         await pg.click('.cur:not(.off) >> nth=0',force=True);await pg.wait_for_timeout(700)
         print(' current sheet:',await pg.text_content('#sh-t'),'|',await pg.eval_on_selector_all('.facts li','e=>e.map(x=>x.textContent)'))
+        print(' curve:',await pg.get_attribute('.ccurve svg','aria-label'))
+        await pg.evaluate("document.getElementById('hdl').click()");await pg.wait_for_timeout(400)
+        await pg.screenshot(path=f'tests/out/cond_{MODE}_curve.png')
+        bb=await pg.locator('.ccurve svg').bounding_box();await pg.mouse.click(bb['x']+bb['width']*0.6,bb['y']+bb['height']/2);await pg.wait_for_timeout(400)
+        print(' tap curve -> slider:',await pg.input_value('#trange'),await pg.text_content('#tlabel'),'| map marker:',await pg.eval_on_selector_all('.ccurve .mp','e=>e.length'))
+        await pg.screenshot(path=f'tests/out/cond_{MODE}_curve2.png')
+        await pg.evaluate("document.getElementById('tlabel').click()");await pg.wait_for_timeout(200)
         await pg.screenshot(path=f'tests/out/cond_{MODE}_sheet.png')
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
     print(' slider visible:',not await pg.is_hidden('#tbar'))
