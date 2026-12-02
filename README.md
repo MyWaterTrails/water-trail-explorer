@@ -8,6 +8,8 @@ A mobile-first web app for New York area paddlers to explore launch sites, landi
 
 - **Map** of New York Harbor with all 83 NYC Water Trail sites (55 launches, 28 landings). Pinch, drag and zoom; nearby pins group into numbered circles.
 - **Base maps:** Water (a quiet gray map where water and shoreline lead and streets stay faint), Satellite, or a Simple offline drawing with no streets. If map tiles can't load, the app falls back to Simple.
+- **Tidal current arrows** at NOAA current stations, pointing where the water flows, sized and colored by speed. Tap one for upcoming slack and peak times.
+- **Harbor conditions panel:** tide at the Battery (rising or falling, next high and low), currents at six key spots, wind measured at the Battery, water temperature with a cold-water note, the next hours and daylight.
 - **Live harbor weather** from the National Weather Service: temperature, wind and gusts in knots, active alerts such as small craft advisories, the next hours, and sunrise and sunset. Hidden if the service can't be reached.
 - **Site details** in a draggable bottom sheet: quick facts (access, tide limits, permit, street access, parking, restrooms), directions, nearby sites, photo placeholders.
 - **Filters** by site type, access type and waterway, plus search.
@@ -30,6 +32,7 @@ tools/build_page.py         src/app.html + data -> index.html
 tools/get_water_trail_photos.py   Attempts to download the KML photos
 tests/smoke_test.py         Playwright check of the main flows
 tests/map_weather_test.py   Map tiles and weather, with the network mocked (run make_weather_fixtures.py first)
+tests/conditions_test.py    Current arrows and the conditions panel, with NOAA mocked
 ```
 
 ## Build
@@ -59,6 +62,7 @@ python3 tests/make_weather_fixtures.py && python3 tests/map_weather_test.py up
 - **Map layers:** NY Kayakers Guide 2026. Positions were placed from the guide's descriptions and are approximate.
 - **Shoreline (Simple map):** NYC borough boundaries (water-clipped) and US county outlines, simplified.
 - **Map tiles:** Esri World Light and Dark Gray Canvas (Water); Esri World Imagery (Satellite). All need no key and allow light use with attribution; a real launch should move to a paid or self-hosted tile provider.
+- **Tides, currents, harbor wind and water temperature:** NOAA Tides and Currents API (api.tidesandcurrents.noaa.gov), public domain, no key. Current speed between NOAA's predicted slack and peak times is estimated with a smooth curve. Predictions, not for navigation.
 - **Weather:** National Weather Service API (api.weather.gov). Wind is observed at LaGuardia Airport, with JFK and Newark as backups, so open-water wind can be stronger.
 - Access types and "Things to know" notes are generated from site descriptions and need review.
 
