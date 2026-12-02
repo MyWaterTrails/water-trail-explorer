@@ -21,11 +21,11 @@ src/app.html                App source; data is injected at __DATA__
 data/app-data.json          Basemap shapes + enriched sites, injected into the page
 data/nyc_water_trail_sites.json   Clean site data, reusable in My Water Trails
 data/raw_sites.json         Sites parsed straight from the KML
-data/source/                Original 2023 NYC Water Trail KML
+data/source/                Original Water Trail KML
 tools/parse_kml.py          KML -> data/raw_sites.json
 tools/build_data.py         Adds waterway, borough, access and notes; builds the basemap
 tools/build_page.py         src/app.html + data -> index.html
-tools/get_water_trail_photos.py   Attempts to download the KML photos (currently blocked by Google)
+tools/get_water_trail_photos.py   Attempts to download the KML photos
 tests/smoke_test.py         Playwright check of the main flows
 ```
 
@@ -51,11 +51,11 @@ python3 tests/smoke_test.py
 
 ## Data sources and credits
 
-- **Sites:** 2023 NYC Water Trail Map (Google Earth KML), NYC Department of Parks and Recreation Water Trail.
-- **Map layers:** New York Harbor Kayakers Guide 2026 (copy-left). Positions were placed from the guide's descriptions and are approximate. The guide is a work in progress and not for navigation.
+- **Sites:** NY Water Trail Map, NYC Dept of Parks and Recreation Water Trail.
+- **Map layers:** NY Kayakers Guide 2026. Positions were placed from the guide's descriptions and are approximate.
 - **Shoreline:** NYC borough boundaries (water-clipped) and US county outlines, simplified.
 - Access types and "Things to know" notes are generated from site descriptions and need review.
 
 ## Disclaimer
 
-Unofficial prototype, not a NYC Parks product. Conditions change; confirm with the site manager before you paddle.
+Unofficial prototype, Conditions change; confirm with the site manager before you paddle.
