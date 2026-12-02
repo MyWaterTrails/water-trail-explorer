@@ -7,6 +7,8 @@ A mobile-first web app for New York area paddlers to explore launch sites, landi
 ## What it does
 
 - **Map** of New York Harbor with all 83 NYC Water Trail sites (55 launches, 28 landings). Pinch, drag and zoom; nearby pins group into numbered circles.
+- **Base maps:** Streets, Satellite, or a Simple offline drawing. If map tiles can't load, the app falls back to Simple.
+- **Live harbor weather** from the National Weather Service: temperature, wind and gusts in knots, active alerts such as small craft advisories, the next hours, and sunrise and sunset. Hidden if the service can't be reached.
 - **Site details** in a draggable bottom sheet: quick facts (access, tide limits, permit, street access, parking, restrooms), directions, nearby sites, photo placeholders.
 - **Filters** by site type, access type and waterway, plus search.
 - **Map layers** you can switch on and off: boathouses, ferry and tour boat terminals, cruise ships, seaplanes, security zones, eddies and standing waves, tide choke points, low bridges, pile fields, fishing piers and rain advisory areas.
@@ -27,6 +29,7 @@ tools/build_data.py         Adds waterway, borough, access and notes; builds the
 tools/build_page.py         src/app.html + data -> index.html
 tools/get_water_trail_photos.py   Attempts to download the KML photos
 tests/smoke_test.py         Playwright check of the main flows
+tests/map_weather_test.py   Map tiles and weather, with the network mocked (run make_weather_fixtures.py first)
 ```
 
 ## Build
@@ -47,13 +50,16 @@ Only `build_page.py` is needed after editing `src/app.html`.
 ```
 pip install playwright && playwright install chromium
 python3 tests/smoke_test.py
+python3 tests/make_weather_fixtures.py && python3 tests/map_weather_test.py up
 ```
 
 ## Data sources and credits
 
 - **Sites:** NY Water Trail Map, NYC Dept of Parks and Recreation Water Trail.
 - **Map layers:** NY Kayakers Guide 2026. Positions were placed from the guide's descriptions and are approximate.
-- **Shoreline:** NYC borough boundaries (water-clipped) and US county outlines, simplified.
+- **Shoreline (Simple map):** NYC borough boundaries (water-clipped) and US county outlines, simplified.
+- **Map tiles:** © OpenStreetMap contributors © CARTO (Streets); Esri World Imagery (Satellite). Both are free for light, non-commercial use with attribution; check their terms before a wider launch.
+- **Weather:** National Weather Service API (api.weather.gov). Wind is observed at LaGuardia Airport, with JFK and Newark as backups, so open-water wind can be stronger.
 - Access types and "Things to know" notes are generated from site descriptions and need review.
 
 ## Disclaimer
