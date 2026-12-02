@@ -172,6 +172,12 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 #map[data-z="2"] .cur span,#map[data-z="3"] .cur span{display:block}
 .cur .sl{width:12px;height:12px;border-radius:50%;border:2.5px solid #7d8ea0;background:var(--bg)}
 .cur.off{display:none}
+.cur.wa::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(242,159,5,.30);border:2.5px solid #c27a00}
+.cur.wa2::before{background:rgba(194,51,63,.22);border-color:#c2333f}
+.tref .wa{color:#9a5b00;font-weight:700}.tref .wa2{color:#b3262f}
+.wac{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:light-dark(#fff4dc,#3a2a0a);border-left:5px solid #c27a00;font-size:15px}
+.wac.wa2{background:light-dark(#fde8ea,#3a1216);border-left-color:#c2333f}.wac b{display:block;font-size:16px;margin-bottom:2px}.wac ul{margin:6px 0 0;padding-left:18px}.wac p{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.crow .wtag{color:#9a5b00;font-weight:700}.crow .wtag.wa2{color:#b3262f}
 .cur[aria-current=true]::after{content:"";position:absolute;inset:4px;border-radius:50%;border:3px solid var(--ink)}
 .crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .crow small{grid-column:1/-1;color:var(--mute);font-size:13px}.crow .cv{display:flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
@@ -723,9 +729,10 @@ async function loadWx(force){
     const [hr,obs,a1,a2]=await Promise.allSettled([getJSON(pt.properties.forecastHourly),obsP,getJSON(`https://api.weather.gov/alerts/active?point=${WXC.lat},${WXC.lon}`),getJSON(`https://api.weather.gov/alerts/active?point=${WXC.water[0]},${WXC.water[1]}`)]);
     const alerts={};for(const a of [a1,a2])if(a.status==='fulfilled')for(const f of (a.value.features||[])){const p=f.properties||{};alerts[p.id||f.id]={event:p.event,headline:p.headline,ends:p.ends||p.expires,severity:p.severity}}
     const periods=hr.status==='fulfilled'?(hr.value.properties.periods||[]).slice(0,8).map(p=>({t:p.startTime,temp:p.temperature,unit:p.temperatureUnit,ws:p.windSpeed,wd:p.windDirection,sf:p.shortForecast,day:p.isDaytime,rain:p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value})):[];
+    const wind=hr.status==='fulfilled'?(hr.value.properties.periods||[]).slice(0,48).map(p=>({t:Date.parse(p.startTime),kt:mphText2kt(p.windSpeed),from:cardDeg(p.windDirection)})).filter(p=>p.kt!=null&&p.from!=null):[];
     const o=obs.status==='fulfilled'?obs.value:null;
     if(!o&&!periods.length)throw new Error('no data');
-    WXD={at:Date.now(),obs:o&&{id:o._id,nm:o._nm,time:o.timestamp,c:o.temperature.value,ws:o.windSpeed&&o.windSpeed.value,wg:o.windGust&&o.windGust.value,wd:o.windDirection&&o.windDirection.value,text:o.textDescription},periods,alerts:Object.values(alerts),office:pt.properties.forecastOffice};
+    WXD={at:Date.now(),obs:o&&{id:o._id,nm:o._nm,time:o.timestamp,c:o.temperature.value,ws:o.windSpeed&&o.windSpeed.value,wg:o.windGust&&o.windGust.value,wd:o.windDirection&&o.windDirection.value,text:o.textDescription},periods,wind,alerts:Object.values(alerts),office:pt.properties.forecastOffice};
     try{sessionStorage.setItem('wte-wx',JSON.stringify(WXD))}catch(e){}
     renderWx();
   }catch(e){if(!WXD&&!CO.wind&&!CO.tide)$('#wx').hidden=true}
@@ -747,6 +754,7 @@ function renderWx(){
   b.innerHTML=`<svg class="c" viewBox="0 0 24 24" aria-hidden="true">${WXI[condIcon(n.text,n.night)]}</svg><span class="t">${n.tF!=null?n.tF+'°':''}</span>${n.kt!=null?`<span class="wv">${arrowFor(n.from)}${n.from!=null?card(n.from)+' ':''}${n.kt} kt</span>`:''}${al?`<span class="wx-alert" aria-hidden="true">!</span>`:''}`;
   b.setAttribute('aria-label',`Weather: ${n.tF!=null?n.tF+' degrees, ':''}${esc(n.text)}${n.kt!=null?`, wind ${n.from!=null?'from '+card(n.from)+' ':''}${n.kt} knots`:''}${n.gust?`, gusts ${n.gust} knots`:''}${al?`, ${al} active alert${al>1?'s':''}`:''}. Open harbor conditions`);
   if(!$('#wsheet').hidden)renderWxSheet();
+  tKey='';renderCurs();if(!sheet.hidden&&sel&&sel.startsWith('cur:'))openCur(sel.slice(4))
 }
 function renderWxSheet(){
   const n=nowVals(),W=n.W,td=tideNow(),H=(t,x)=>`<h3 style="font-size:18px;margin:22px 0 4px">${t}${x?` <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">${x}</span>`:''}</h3>`;
@@ -758,7 +766,7 @@ function renderWxSheet(){
   ${n.wsrc?`<p class="wsrc">${esc(n.wsrc)}</p>`:''}
   ${td?`${H('Tide at the Battery','prediction')}<div class="tide"><span class="big2">${td.h.toFixed(1)} ft</span><b>${td.rising?'Rising':'Falling'}</b></div>
    <p style="margin:6px 0 0;font-size:15px">${td.next.map(e=>`${e.type==='H'?'High':'Low'} ${fmtT(new Date(e.t))} (${e.v.toFixed(1)} ft)`).join(' · ')}</p>`:''}
-  ${keys.length?`${H('Currents','prediction')}${keys.map(({k,s,n:c})=>`<div class="crow"><span>${esc(k.label)}</span><span class="cv">${c?(c.type==='slack'?'Slack':`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt`):'Loading'}</span><small>${c&&c.nextSlack?`Next slack ${fmtT(new Date(c.nextSlack))} · `:''}NOAA station ${esc(s.name)}</small></div>`).join('')}
+  ${keys.length?`${H('Currents','prediction')}${keys.map(({k,s,n:c})=>`<div class="crow"><span>${esc(k.label)}</span><span class="cv">${c?(c.type==='slack'?'Slack':`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt`):'Loading'}</span><small>${(w=>w?`<span class="wtag${w.lvl===2?' wa2':''}">${wacTxt(w)}</span> · `:'')(wac(s,Date.now()))}${c&&c.nextSlack?`Next slack ${fmtT(new Date(c.nextSlack))} · `:''}NOAA station ${esc(s.name)}</small></div>`).join('')}
    <p class="wsrc">Arrows point where the water flows. Flood runs in from the ocean, ebb runs out. In this harbor slack current does not line up with high and low tide.</p>`:''}
   ${CO.temp?`${H('Water temperature','at the Battery')}<div class="tide"><span class="big2">${CO.temp.f}°F</span></div>${CO.temp.f<60?`<div class="cold"><b>Cold water.</b> A capsize can turn serious quickly. Dress for the water temperature, not the air.</div>`:''}`:''}
   ${W.periods.length?`${H('Next hours')}<ul class="hrs">${W.periods.map(p=>{const kt=mphText2kt(p.ws),d=cardDeg(p.wd);return `<li class="hr"><span class="tm">${fmtH(new Date(p.t))}</span><span class="tp">${p.temp}°</span><span class="wn">${arrowFor(d)}${esc(p.wd||'')} ${kt!=null?kt+' kt':esc(p.ws||'')}</span><span class="rn">${p.rain!=null?p.rain+'%':''}</span></li>`}).join('')}</ul><p class="wsrc">Last column: chance of rain.</p>`:''}
@@ -833,7 +841,7 @@ const arrowCur=d=>`<svg class="a" viewBox="0 0 24 24" aria-hidden="true" style="
 function renderCurs(){
   const el=$('#curs');if(!LS.cur||!CST){el.innerHTML='';curEls=[];return}
   const T=mapT();el.innerHTML=CST.map(s=>{const c=curNow(s,T);if(!c)return '';const L=Math.round(16+Math.min(c.kt,3)*7);
-    return `<button class="cur" data-cur="${esc(s.id)}" tabindex="-1" aria-label="Current at ${esc(s.name)}: ${c.type==='slack'?'slack':`${c.type} ${c.kt.toFixed(1)} knots toward ${card(c.dir)}`}">${c.type==='slack'?'<i class="sl"></i>':`<svg viewBox="0 0 24 24" style="width:${L}px;height:${L}px;rotate:${c.dir}deg" aria-hidden="true"><path d="M12 22V6M12 2l-6.5 8h13z" stroke="${curCol(c)}" stroke-width="3" fill="${curCol(c)}" stroke-linejoin="round"/></svg>`}<span aria-hidden="true">${c.type==='slack'?'slack':c.kt.toFixed(1)+' kt'}</span></button>`}).join('');
+    const wa=wac(s,T);return `<button class="cur${wa?' wa'+(wa.lvl===2?' wa2':''):''}" data-cur="${esc(s.id)}" tabindex="-1" aria-label="Current at ${esc(s.name)}: ${c.type==='slack'?'slack':`${c.type} ${c.kt.toFixed(1)} knots toward ${card(c.dir)}`}${wa?'. '+wacTxt(wa)+', expect steep chop':''}">${c.type==='slack'?'<i class="sl"></i>':`<svg viewBox="0 0 24 24" style="width:${L}px;height:${L}px;rotate:${c.dir}deg" aria-hidden="true"><path d="M12 22V6M12 2l-6.5 8h13z" stroke="${curCol(c)}" stroke-width="3" fill="${curCol(c)}" stroke-linejoin="round"/></svg>`}<span aria-hidden="true">${c.type==='slack'?'slack':c.kt.toFixed(1)+' kt'}</span></button>`}).join('');
   curEls=[...el.querySelectorAll('.cur')].map(b=>({el:b,s:CST.find(s=>s.id===b.dataset.cur)}));
   if(sel&&sel.startsWith('cur:'))curEls.forEach(c=>c.el.setAttribute('aria-current','cur:'+c.s.id===sel));
   rovDirty=true;positionCurs()}
@@ -861,7 +869,7 @@ function curveSVG(s,T){
   const desc=`Current over the next day at ${s.name}. Strongest flood about ${mxF.toFixed(1)} knots, strongest ebb about ${mxE.toFixed(1)} knots.${c?` Now ${c.type==='slack'?'slack':c.type+' '+c.kt.toFixed(1)+' knots'}.`:''}`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(desc)}" data-t0="${t0}" data-t1="${t1}" data-l="${L}" data-r="${R}" data-w="${W}">
   <defs><clipPath id="${id}f"><rect x="0" y="0" width="${W}" height="${z}"/></clipPath><clipPath id="${id}e"><rect x="0" y="${z}" width="${W}" height="${H-z}"/></clipPath></defs>
-  ${xt}
+  ${xt}${wacWin(s,t0,t1).map(w=>`<rect x="${X(w.a).toFixed(1)}" y="${TP}" width="${Math.max(3,X(Math.min(t1,w.b+15*60e3))-X(w.a)).toFixed(1)}" height="${H-TP-B}" fill="${w.lvl===2?'#c2333f':'#e19500'}" opacity=".16"/>`).join('')}
   <path d="${area}" fill="#1258b8" fill-opacity=".18" clip-path="url(#${id}f)"/><path d="${area}" fill="#0f7f74" fill-opacity=".18" clip-path="url(#${id}e)"/>
   <path class="ln" d="${line}" stroke="#1258b8" clip-path="url(#${id}f)"/><path class="ln" d="${line}" stroke="#0f7f74" clip-path="url(#${id}e)"/>
   <line class="zl" x1="${L}" x2="${W-R}" y1="${z}" y2="${z}"/>
@@ -881,8 +889,8 @@ function openCur(id){
   sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
   <div id="shtop"><div class="sh-head"><span class="kb"><span class="sw" style="--c:#1258b8;width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${G.cur}</svg></span>Tidal current</span><button class="x" id="close" aria-label="Close details">&times;</button></div>
   <h2 id="sh-t" tabindex="-1">${esc(s.name)}</h2><p class="meta">NOAA current station ${esc(s.id)}</p>
-  <ul class="facts" aria-label="Current at ${simT==null?'now':fmtT(new Date(T))}">${simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:''}${c?`<li style="color:${curCol(c)}">${c.type==='slack'?(simT==null?'Slack now':'Slack'):`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt toward ${card(c.dir)}`}</li>${c.nextSlack?`<li>Next slack ${fmtT(new Date(c.nextSlack))}</li>`:''}`:`<li>Loading prediction</li>`}</ul></div>
-  ${c?`<div class="ccurve">${curveSVG(s,T)}</div>`:''}
+  <ul class="facts" aria-label="Current at ${simT==null?'now':fmtT(new Date(T))}">${simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:''}${c?`<li style="color:${curCol(c)}">${c.type==='slack'?(simT==null?'Slack now':'Slack'):`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt toward ${card(c.dir)}`}</li>${c.nextSlack?`<li>Next slack ${fmtT(new Date(c.nextSlack))}</li>`:''}${(w=>w?`<li style="color:${w.lvl===2?'#b3262f':'#9a5b00'}">${wacTxt(w)}</li>`:'')(wac(s,T))}`:`<li>Loading prediction</li>`}</ul></div>
+  ${c?`<div class="ccurve">${curveSVG(s,T)}</div>${wacBox(s,simT==null?Date.now():T)}`:''}
   ${c?`<h3>${simT==null?'Coming up':'After '+fmtT(new Date(T))}</h3><ul class="near">${c.next.map(e=>`<li><span class="row" style="grid-template-columns:5.5em minmax(0,1fr) auto"><span class="num" style="text-align:left">${fmtT(new Date(e.t))}</span><span>${e.ty==='slack'?'Slack':e.ty==='flood'?'Max flood':'Max ebb'}</span><span class="num">${e.ty==='slack'?'':Math.abs(e.v).toFixed(1)+' kt'}</span></span></li>`).join('')}</ul>`:''}
   <p class="callout">Arrows point where the water flows. Speeds are NOAA predictions for the surface, not live measurements; wind and rain change real conditions.</p>
   <h3>Nearest Water Trail sites <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
@@ -908,6 +916,23 @@ $('#tlabel').onclick=()=>{stopPlay();setSim(0)};
 $('#tplay').onclick=()=>{if(tPlay){stopPlay();return}if(+$('#trange').value>=96)setSim(0);if(!tBase)tBase=q15();
   $('#tplay').setAttribute('aria-label','Pause');$('#tplay').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/></svg>';
   tPlay=setInterval(()=>{const v=+$('#trange').value+1;setSim(v);if(v>=96)stopPlay()},reduce?900:380)};
+/* wind against current: when wind blows against a moving current the waves get steep, short and choppy */
+const WAC_KT=10,WAC_STRONG=15,WAC_CUR=0.8;
+function windAt(t){if(Math.abs(t-Date.now())<45*60e3){const n=nowVals();if(n.kt!=null&&n.from!=null)return {kt:n.kt,from:n.from,now:1}}
+  const w=(WXD&&WXD.wind)||[];let b=null;for(const p of w){if(p.t<=t)b=p;else break}return b&&t-b.t<2*3600e3?b:null}
+function wac(s,t){const c=curNow(s,t);if(!c||c.type==='slack'||c.kt<WAC_CUR)return null;const w=windAt(t);if(!w||w.kt<WAC_KT)return null;
+  const diff=Math.abs((((w.from+180)-c.dir)%360+540)%360-180);if(diff<120)return null;
+  return {lvl:w.kt>=WAC_STRONG&&c.kt>=1.5?2:1,w,c}}
+function wacWin(s,t0,t1){const out=[];let cur=null;for(let t=t0;t<=t1;t+=15*60e3){const a=wac(s,t);
+    if(a&&cur&&t-cur.b<=15*60e3){cur.b=t;cur.lvl=Math.max(cur.lvl,a.lvl);cur.kt=Math.max(cur.kt,a.w.kt);cur.ck=Math.max(cur.ck,a.c.kt)}
+    else if(a){cur={a:t,b:t,lvl:a.lvl,kt:a.w.kt,ck:a.c.kt,from:a.w.from,type:a.c.type};out.push(cur)}}
+  return out}
+const wacTxt=a=>`${a.lvl===2?'Strong wind':'Wind'} against current`;
+function wacBox(s,T){const t0=simT==null?q15():T,wins=wacWin(s,t0,t0+24*3600e3);if(!wins.length){return (WXD&&WXD.wind&&WXD.wind.length)?`<p class="wsrc" style="margin-top:10px">No wind against current expected here in the next 24 hours.</p>`:''}
+  const lvl=Math.max(...wins.map(w=>w.lvl)),fx=t=>fmtT(new Date(t));
+  return `<div class="wac${lvl===2?' wa2':''}" role="note"><b>${lvl===2?'Strong wind':'Wind'} against current</b>Expect steep, short, choppy waves at these times.
+  <ul>${wins.slice(0,4).map(w=>`<li>${w.a<=Date.now()+15*60e3&&simT==null?'Now':fx(w.a)} to ${fx(w.b+15*60e3)}: wind from ${card(w.from)} up to ${w.kt} kt against the ${w.type} (up to ${w.ck.toFixed(1)} kt)</li>`).join('')}</ul>
+  <p>Flagged when wind of ${WAC_KT} kt or more blows against a current of about 1 kt or more. Wind is the NWS forecast for the harbor, so local wind can differ.</p></div>`}
 /* scrubber strip: drag anywhere to move through the day; shows the reference station's flood and ebb, slack, and night */
 function sunEv(t0,t1,lat=40.7,lon=-74){const r=Math.PI/180,out=[],J0=Math.floor(t0/864e5+2440587.5-2451545);
   for(let n=J0-1;n<=J0+3;n++){const Js=n-lon/360,M=(357.5291+0.98560028*Js)%360,C=1.9148*Math.sin(M*r)+0.02*Math.sin(2*M*r)+0.0003*Math.sin(3*M*r),la=(M+C+282.9372)%360,
@@ -918,8 +943,9 @@ let tRef=null,tKey='';
 function pickRef(){if(sel&&sel.startsWith('cur:')){const s=CST&&CST.find(s=>s.id===sel.slice(4));if(s&&CEV[s.id])return s}
   const cx=mapEl.clientWidth/2,cy=mapEl.clientHeight/2;let b=null,bd=1e9;for(const c of curEls){if(!CEV[c.s.id])continue;const d=Math.hypot(c.el._x-cx,c.el._y-cy);if(d<bd){bd=d;b=c.s}}return b}
 function drawStrip(){if($('#tbar').hidden)return;const st=$('#tstrip'),W=st.clientWidth,H=50;if(!W)return;
-  const ref=pickRef(),t0=tBase||q15(),t1=t0+24*3600e3,key=(ref&&ref.id)+'|'+t0+'|'+W;tRef=ref;
-  const c=ref&&curNow(ref,mapT());$('#tref').innerHTML=ref?`<b>${c?c.type==='slack'?'Slack':(c.type==='flood'?'Flood ':'Ebb ')+c.kt.toFixed(1)+' kt':''}</b><span>${esc(ref.name.split(',')[0])}</span>`:'';
+  const ref=pickRef(),t0=tBase||q15(),t1=t0+24*3600e3;let key=(ref&&ref.id)+'|'+t0+'|'+W;tRef=ref;
+  const c=ref&&curNow(ref,mapT()),wa=ref&&wac(ref,mapT());$('#tref').innerHTML=ref?`<b>${c?c.type==='slack'?'Slack':(c.type==='flood'?'Flood ':'Ebb ')+c.kt.toFixed(1)+' kt':''}</b><span${wa?` class="wa${wa.lvl===2?' wa2':''}"`:''}>${wa?wacTxt(wa)+' · ':''}${esc(ref.name.split(',')[0])}</span>`:'';
+  key+='|'+(WXD&&WXD.at)+'|'+(CO.wind&&CO.wind.t);
   if(key===tKey)return;tKey=key;const X=t=>(t-t0)/(t1-t0)*W,mid=17,amp=13;let g='';
   const night=(a,b)=>`<rect class="nt" x="${X(a).toFixed(1)}" y="0" width="${(X(b)-X(a)).toFixed(1)}" height="34" fill="var(--ink)" opacity=".08"/>`;
   const sun=sunEv(t0,t1),prev=sun.filter(e=>e.t<=t0).pop();let dark=prev&&!prev.up?t0:null;
@@ -930,7 +956,8 @@ function drawStrip(){if($('#tbar').hidden)return;const st=$('#tstrip'),W=st.clie
       g+=`<clipPath id="tsf"><rect width="${W}" height="${mid}"/></clipPath><clipPath id="tse"><rect y="${mid}" width="${W}" height="${H}"/></clipPath>
       <path d="${ar}" fill="#1258b8" opacity=".35" clip-path="url(#tsf)"/><path d="${ar}" fill="#0f7f74" opacity=".35" clip-path="url(#tse)"/>
       <path d="${ln}" fill="none" stroke="#1258b8" stroke-width="1.6" clip-path="url(#tsf)"/><path d="${ln}" fill="none" stroke="#0f7f74" stroke-width="1.6" clip-path="url(#tse)"/>`}
-    g+=ev.filter(e=>e.ty==='slack'&&e.t>=t0&&e.t<=t1).map(e=>`<circle cx="${X(e.t).toFixed(1)}" cy="${mid}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>`).join('')}
+    g+=ev.filter(e=>e.ty==='slack'&&e.t>=t0&&e.t<=t1).map(e=>`<circle cx="${X(e.t).toFixed(1)}" cy="${mid}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>`).join('');
+    g+=wacWin(ref,t0,t1).map(w=>`<rect class="wab" x="${X(w.a).toFixed(1)}" y="0" width="${Math.max(3,X(w.b+15*60e3)-X(w.a)).toFixed(1)}" height="5" rx="2" fill="${w.lvl===2?'#c2333f':'#e19500'}"/>`).join('')}
   g+=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--mute)" stroke-width="1" opacity=".5"/>`;
   const d=new Date(t0);d.setMinutes(0,0,0);d.setHours(Math.ceil(d.getHours()/3)*3);
   for(let t=+d;t<t1;t+=3*3600e3){const x=X(t),h=new Date(t).getHours();if(x<4)continue;g+=`<line x1="${x}" x2="${x}" y1="34" y2="${h%6?37:39}" stroke="var(--mute)"/>`;if(!(h%6)&&x>14&&x<W-14)g+=`<text class="ax" x="${x}" y="49" text-anchor="middle">${h===0?new Date(t).toLocaleDateString([],{weekday:'short'}):new Date(t).toLocaleTimeString([],{hour:'numeric'})}</text>`}
