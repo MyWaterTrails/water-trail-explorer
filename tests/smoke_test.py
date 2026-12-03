@@ -16,11 +16,11 @@ async def main():
     print('after toggles',await pg.eval_on_selector_all('.poi','e=>e.length'),await pg.text_content('#lcount'))
     await pg.click('#ldone'); await pg.wait_for_timeout(200)
     await pg.goto(BASE+'#poi-ferry-wall-street-ferry-terminal'); await pg.wait_for_timeout(900)
-    print('poi sheet',await pg.text_content('#sh-t')); await pg.screenshot(path='l3.png')
+    print('poi card',await pg.text_content('#pc-t')); await pg.screenshot(path='l3.png')
     await pg.goto(BASE+'#poi-zone-ellis-island-bridge'); await pg.wait_for_timeout(900)
     await pg.click('#hdl'); await pg.wait_for_timeout(400); await pg.screenshot(path='l4.png')
     await pg.goto(BASE+'#site-halletts-cove-beach'); await pg.wait_for_timeout(800)
-    print('facts',await pg.eval_on_selector_all('.facts li','e=>e.map(x=>x.textContent)'))
+    print('card body',await pg.text_content('#pcard .pb'))
     # sites layer off
     await pg.goto(BASE+'#explore'); await pg.wait_for_timeout(300)
     await pg.click('#lbtn'); await pg.click('[data-layer=sites]'); await pg.click('#ldone')
