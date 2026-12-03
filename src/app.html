@@ -36,6 +36,32 @@ button,input,select{font:inherit;color:inherit}
 .active button{flex:none;min-height:36px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);padding:0 12px;font-size:14px;cursor:pointer}
 .active button.lnk{background:none;color:var(--launch);text-decoration:underline}
 @media(max-width:400px){.fbtn span:not(.badge){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+.anc{position:absolute;left:12px;top:12px;z-index:4;display:flex;align-items:stretch;max-width:calc(100% - 140px);height:44px;border-radius:22px;background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.14);font-size:15px;overflow:hidden;color:var(--ink)}
+.anc[hidden]{display:none}.anc .al{display:flex;align-items:center;gap:6px;padding:0 12px;min-width:0;white-space:nowrap}.anc .al b{overflow:hidden;text-overflow:ellipsis}.anc .al small{color:var(--mute);font-size:13px}
+.anc .ar{border:0;border-left:1px solid var(--line);background:var(--launch);color:#fff;font:700 14px "Atkinson Hyperlegible",sans-serif;padding:0 14px 0 10px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;min-width:44px}
+.fret{position:absolute;left:12px;z-index:4;bottom:calc(var(--sh,0px) + var(--tb,0px) + 12px);min-height:44px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);font:700 15px "Atkinson Hyperlegible",sans-serif;padding:0 16px 0 12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}.fret[hidden]{display:none}
+.windw{position:absolute;right:12px;top:12px;z-index:3;min-width:96px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:5px 10px;text-align:left;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;color:var(--ink);line-height:1.25;font:inherit}
+.windw[hidden]{display:none}.windw b{display:flex;align-items:center;gap:4px;font-size:16px}.windw b .a{width:16px;height:16px}.windw small{display:block;font-size:12px;color:var(--mute)}
+.pcard{position:absolute;z-index:6;left:12px;right:12px;bottom:calc(var(--sh,0px) + var(--tb,0px) + 12px);background:var(--bg);color:var(--ink);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:14px 14px 12px;max-width:440px}
+.pcard[hidden]{display:none}.pcard.marker{right:auto;bottom:auto;width:min(340px,calc(100% - 24px))}
+.pcard .tail{position:absolute;width:16px;height:16px;background:var(--bg);rotate:45deg;margin-left:-8px}.pcard .tail.up{top:-7px}.pcard .tail.down{bottom:-7px}
+.pcard .pk{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 44px 0 0}
+.pcard .pk i.sw2{width:18px;height:18px;border-radius:5px;background:var(--c);display:grid;place-items:center}.pcard .pk i.sw2 svg{width:12px;height:12px}
+.pcard h2{font:700 21px/1.15 "Barlow Semi Condensed",sans-serif;margin:4px 44px 2px 0}.pcard .pm{font-size:14px;color:var(--mute);margin:0}
+.pcard .pb{font-size:14px;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.pcard .pb.open{display:block}
+.pcard .pw{margin:8px 0 0;padding:6px 10px;border-radius:8px;font-size:14px;font-weight:700}.pcard .pw.red{background:#fde8ea;color:#7d1420}.pcard .pw.amb{background:#fff4dc;color:#6b4200}.pcard .pw.test{background:#ece6ff;color:#3d2a85}
+.pcard .pa{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.pcard .pa .btn{flex:1 1 auto;min-height:44px}.pcard>.x{position:absolute;right:4px;top:4px}
+#sups,#field{position:absolute;inset:0;pointer-events:none}#sups i,#field i{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px}#sups i{opacity:.6}#field i{width:10px;height:10px;margin:-5px 0 0 -5px;opacity:.5}
+#map[data-z="1"] #sups,#map[data-z="1"] #field{display:none}
+#me{position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25);pointer-events:none}#me[hidden]{display:none}
+.sback{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--launch);font:700 15px "Atkinson Hyperlegible",sans-serif;min-height:44px;padding:0 8px 0 0;cursor:pointer}
+.cur[aria-current=true] span{display:block}
+@media(max-width:899px){#v-explore.tight .ctrl{display:none}#v-explore.carding .tbar{display:none}}
+#map[data-z="1"] .poi[data-minz="2"]:not([aria-current=true]),#map[data-z="1"] .poi[data-minz="3"]:not([aria-current=true]),#map[data-z="2"] .poi[data-minz="3"]:not([aria-current=true]){display:none}
+.route{fill:none;stroke:var(--ink);stroke-dasharray:7 6;stroke-linecap:round}.routec{fill:none;stroke:var(--bg);stroke-linecap:round}
+.envrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.envrow small{grid-column:1/-1;color:var(--mute);font-size:13px}.envrow .v{font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.envrow.warn small{color:#8a4b00}.altst{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.altst a{font-size:13px;padding:6px 10px;border-radius:999px;background:var(--bg2);color:var(--ink);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.pt{display:flex;gap:6px;flex-wrap:wrap}.pt .chip{min-height:40px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:20}.scrim[hidden],.fsheet[hidden]{display:none}
 .fsheet{position:fixed;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 18px 0;z-index:21;animation:up .22s ease-out}
 @media(min-width:700px){.fsheet{left:calc(50% - 260px);width:520px;bottom:auto;top:10vh;border-radius:18px}}
@@ -78,7 +104,7 @@ main{position:relative;overflow:hidden;grid-row:2}.tabs{grid-row:3}.top[hidden]{
 .clu-b{pointer-events:auto;position:absolute;left:0;top:0;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;font:700 15px "Atkinson Hyperlegible",sans-serif;color:#fff;background:radial-gradient(circle,#0d2430 0 57%,transparent 58%),conic-gradient(var(--launch) 0 var(--p),var(--landing) var(--p) 100%);box-shadow:0 0 0 2.5px var(--ring),0 2px 8px rgba(0,0,0,.35);transition:scale .15s}
 .clu-b:hover{scale:1.1}
 .mkc{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:700;color:#fff;font-style:normal;background:radial-gradient(circle,#0d2430 0 55%,transparent 56%),conic-gradient(var(--launch) 0 60%,var(--landing) 60% 100%)}
-.ctrl{position:absolute;right:12px;bottom:14px;display:grid;gap:8px;z-index:3}
+.ctrl{position:absolute;right:12px;bottom:calc(var(--sh,0px) + var(--tb,0px) + 14px);display:grid;gap:8px;z-index:3}
 .ctrl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.12);display:grid;place-items:center;cursor:pointer;font-size:22px;line-height:1}
 .legend{position:absolute;left:12px;bottom:14px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;display:grid;gap:4px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .legend span{display:flex;align-items:center;gap:8px}
@@ -147,7 +173,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 .th{width:56px;height:42px;border-radius:8px;overflow:hidden;position:relative;background:var(--bg2)}.th svg{display:block;width:100%;height:100%}
 .th .mk{position:absolute;right:3px;bottom:3px}
 .row{grid-template-columns:56px minmax(0,1fr) auto}
-.lbtn{position:absolute;right:12px;top:12px;z-index:3;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px 0 10px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+.lbtn{position:absolute;right:12px;top:68px;z-index:3;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px 0 10px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
 #pois{position:absolute;inset:0;pointer-events:none}
 .poi{pointer-events:auto;position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
 .poi i,.sw{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--c);box-shadow:0 0 0 2px var(--ring),0 1px 4px rgba(0,0,0,.35);transition:scale .15s}
@@ -182,7 +208,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 .crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .crow small{grid-column:1/-1;color:var(--mute);font-size:13px}.crow .cv{display:flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
 .tide{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}.tide .big2{font:700 30px/1 "Barlow Semi Condensed",sans-serif}
-.tbar{position:absolute;left:12px;right:68px;bottom:28px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 8px 4px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.tbar{position:absolute;left:12px;right:68px;bottom:calc(var(--sh,0px) + 8px);z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 8px 4px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
 .tbar[hidden]{display:none}
 .trow{display:flex;align-items:center;gap:8px}
 .tb,.tl{height:36px;border:0;border-radius:8px;background:var(--bg2);cursor:pointer;color:var(--ink)}
@@ -200,7 +226,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 .thead::before{content:"";position:absolute;left:50%;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .12s}
 .tstrip.drag .thead{transition:none}.tstrip.drag .thead::before{transform:scale(1.25)}
 @media(prefers-reduced-motion:reduce){.thead,.thead::before{transition:none}}
-@media(min-width:900px){.tbar{left:auto;width:420px;right:70px}}
+@media(min-width:900px){.tbar{left:auto;width:420px;right:70px;bottom:28px}.pcard{left:432px;right:auto;width:380px;bottom:150px}.fret{left:432px;bottom:150px}.anc{left:432px}}
 .ccurve{margin:14px 0 0}.ccurve svg{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}
 .ccurve .ax{fill:var(--mute);font:12px "Atkinson Hyperlegible",sans-serif}.ccurve .zl{stroke:var(--mute);stroke-width:1}.ccurve .gl{stroke:var(--line);stroke-width:1}
 .ccurve .ln{fill:none;stroke-width:2.4;stroke-linejoin:round}.ccurve .nw{stroke:var(--ink);stroke-width:1.6}.ccurve .mp{stroke:var(--launch);stroke-width:2;stroke-dasharray:4 3}
@@ -257,8 +283,12 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
     <div id="map" tabindex="0" role="application" aria-label="Harbor map. Arrow keys pan, plus and minus zoom. Press Tab to reach the sites, then arrow keys to move between them." data-z="1">
       <div id="tiles" aria-hidden="true"></div><svg id="land" aria-hidden="true"><g id="world"></g></svg>
       <div id="labels" aria-hidden="true"></div>
-      <div id="pois"></div><div id="curs"></div><div id="pins" role="group" aria-label="Sites on map"></div><div id="clus"></div>
+      <div id="pois"></div><div id="field" aria-hidden="true"></div><div id="sups" aria-hidden="true"></div><div id="curs"></div><div id="pins" role="group" aria-label="Sites on map"></div><div id="clus"></div><i id="me" hidden></i>
     </div>
+    <div class="anc" id="anc" hidden></div>
+    <button class="windw" id="windw" hidden aria-haspopup="dialog" aria-expanded="false"></button>
+    <button class="fret" id="fret" hidden></button>
+    <div class="pcard" id="pcard" role="dialog" aria-labelledby="pc-t" hidden></div>
     <button class="wx" id="wx" hidden aria-haspopup="dialog" aria-expanded="false"></button>
     <p class="attr" id="attr"></p>
     <div class="tbar" id="tbar" hidden role="group" aria-label="Current arrows time">
@@ -267,7 +297,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
       <div class="tstrip" id="tstrip"><svg id="tsvg" aria-hidden="true"></svg><input type="range" id="trange" min="0" max="96" step="1" value="0" aria-label="Time for current arrows"><i class="thead" id="thead"></i></div>
     </div>
     <button class="lbtn" id="lbtn" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".6"/></svg>Layers<span class="badge" id="lcount"></span></button>
-    <div class="ctrl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zfit" aria-label="Show whole harbor"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button></div>
+    <div class="ctrl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="gps" aria-label="Show my location (GPS)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l7 2.5L12.5 21z" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linejoin="round"/></svg></button><button id="zfit" aria-label="Show whole harbor"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button></div>
     <div class="empty" id="empty" hidden><p style="margin:0 0 10px">No sites match these filters.</p><button class="btn pri" data-clear>Clear filters</button></div>
     <aside class="sheet" id="sheet" hidden aria-labelledby="sh-t"></aside>
   </section>
@@ -311,8 +341,13 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
   <div class="fh"><h2 id="lt">Map layers</h2><button class="x" id="lclose" aria-label="Close layers">&times;</button></div>
   <div class="lg"><h3>Base map</h3><div class="opts" role="radiogroup" aria-label="Base map" id="basemaps"></div></div>
   <div id="lgroups"></div>
+  <div class="lg" id="proto"></div>
   <p class="src">Layers other than Water Trail sites come from the New York Harbor Kayakers Guide 2026. Their map positions are approximate.</p>
   <div class="fa"><button class="btn" id="lreset">Reset</button><button class="btn pri" id="ldone">Done</button></div>
+</div>
+<div class="fsheet" id="dsheet" role="dialog" aria-modal="true" aria-labelledby="dt" hidden>
+  <div class="fh"><h2 id="dt">Details</h2><button class="x" id="dclose" aria-label="Close details">&times;</button></div>
+  <div id="dbody"></div>
 </div>
 <div class="fsheet" id="fsheet" role="dialog" aria-modal="true" aria-labelledby="ft" hidden>
   <div class="fh"><h2 id="ft">Filters</h2><button class="x" id="fclose" aria-label="Close filters">&times;</button></div>
@@ -495,6 +530,16 @@ const LAYERS=[
  ['North Jamaica Bay',40.6320,-73.8400,'Jamaica Bay','Advisory after 2.00 in in 12 hours, 2.50 in 24 hours'],
  ['Mill Basin',40.6105,-73.9075,'Brooklyn','Advisory after 2.50 in of rain in 12 hours']]}
 ];
+G.rest='<circle cx="12" cy="13" r="6.5" stroke="#fff" stroke-width="2.3" fill="none"/><path d="M12 6.5V3M5.5 13H3M21 13h-2.5" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>';
+LAYERS.push({id:'rest',name:'Rest Afloat',color:'#4f7a28',glyph:'rest',on:false,test:true,desc:'Test placeholders only, not real rest spots',note:'These points exist only to test the card. They are not real Rest Afloat locations.',items:[
+ ['Rest Afloat test point A',40.6952,-74.0035,'Placeholder off Brooklyn Bridge Park','Placeholder for testing the Rest Afloat card.'],
+ ['Rest Afloat test point B',40.6905,-74.0185,'Placeholder off Governors Island','Placeholder for testing the Rest Afloat card.'],
+ ['Rest Afloat test point C',40.7230,-74.0175,'Placeholder off Pier 26','Placeholder for testing the Rest Afloat card.']]});
+const LGROUP={cur:'Environmental conditions',sites:'Places & access',boat:'Places & access',rest:'Places & access',ferry:'Marine navigation',tour:'Marine navigation',ship:'Marine navigation',air:'Marine navigation',zone:'Hazards & restrictions',eddy:'Hazards & restrictions',choke:'Hazards & restrictions',bridge:'Hazards & restrictions',pile:'Hazards & restrictions',fish:'Hazards & restrictions',rain:'Hazards & restrictions'};
+for(const l of LAYERS)l.group=LGROUP[l.id]||l.group;
+const GORDER=['Environmental conditions','Places & access','Marine navigation','Hazards & restrictions'];
+const MINZ={boat:2,rest:2,tour:2,ship:2,air:2,bridge:2,rain:2,pile:3,fish:3};
+const CTYPE={boat:['Boathouse','place'],rest:['Rest Afloat','place'],ferry:['Ferry terminal','nav'],tour:['Tour boat terminal','nav'],ship:['Cruise terminal','nav'],air:['Seaplane or heliport','nav'],zone:['Security zone','restrict'],eddy:['Physical hazard','hazard'],choke:['Physical hazard','hazard'],bridge:['Physical hazard','hazard'],pile:['Physical hazard','hazard'],fish:['Hazard','hazard'],rain:['Water quality','hazard']};
 const RESTROOMS=new Set(['dyckman-street-beach','gansevoort-peninsula','pier-26-kayak-dock','halletts-cove-beach','dumbo-cove-main-street-beach','pier-101']);
 
 let LS={},poiEls=[],curEls=[];
@@ -583,6 +628,8 @@ function apply(){
   positionCurs();queueCurLoadsSoon();
   for(const o of poiEls){o.el._x=V.x+o.p.x*V.k;o.el._y=V.y+o.p.y*V.k;o.el.style.transform=`translate(${o.el._x}px,${o.el._y}px)`}
   for(const l of labels)l.el.style.transform=`translate(${V.x+l.x*V.k}px,${V.y+l.y*V.k}px)`;
+  if(typeof ME!=='undefined'&&ME){const m=document.getElementById('me');m.style.transform=`translate(${V.x+ME.x*V.k}px,${V.y+ME.y*V.k}px)`}
+  if(typeof ANCHOR!=='undefined'&&ANCHOR&&ANCHOR.kind==='route')drawRoute();if(typeof renderAnchorUISoon==='function')renderAnchorUISoon();
   if(rovDirty&&document.activeElement?.closest?.('.pin,.clu-b')==null)fixRov();
   const r=V.k/fitK;mapEl.dataset.z=r>6?'3':r>1.8?'2':'1';
   if(r>6){const placed=pins.filter(p=>!p.el.hidden&&!p.c).map(p=>({x:V.x+p.s.x*V.k-11,y:V.y+p.s.y*V.k-11,w:22,h:22,id:p.s.id}));for(const p of [...pins].sort((a,b)=>(b.el.getAttribute('aria-current')==='true')-(a.el.getAttribute('aria-current')==='true'))){
@@ -624,7 +671,7 @@ clusEl.addEventListener('click',e=>{const b=e.target.closest('.clu-b');if(!b)ret
   const k1=Math.min(maxK(),V.k*3,Math.max(V.k*1.8,Math.min((r.width-120)/((x1-x0)||1),(r.height-160)/((y1-y0)||1))));
   flyTo((x0+x1)/2,(y0+y1)/2,k1,r.width/2,r.height/2);if(e.detail===0)setTimeout(()=>{rovEl=null;fixRov();rovEl&&rovEl.focus({preventScroll:true})},reduce?30:560)});
 let retId=null;
-$('#pins').addEventListener('click',e=>{const b=e.target.closest('.pin');if(b){retId=b.dataset.id;rovEl=b;location.hash='site-'+b.dataset.id}});
+$('#pins').addEventListener('click',e=>{const b=e.target.closest('.pin');if(b){retId=b.dataset.id;rovEl=b;if(location.hash==='#site-'+b.dataset.id)openCard('site',b.dataset.id);else location.hash='site-'+b.dataset.id}});
 
 /* filters */
 function refresh(){
@@ -671,16 +718,16 @@ world.insertAdjacentHTML('beforeend','<g id="zones">'+POIS.filter(p=>p.opt.r).ma
 const glyphOf=p=>G[p.opt.g||p.L.glyph];
 function renderLayers(){
   const on=POIS.filter(p=>LS[p.L.id]);
-  $('#pois').innerHTML=on.map(p=>`<button class="poi" data-poi="${p.id}" tabindex="-1" style="--c:${p.L.color}" aria-label="${esc(p.name)}, ${esc(p.L.name)}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${glyphOf(p)}</svg></i></button>`).join('');
+  $('#pois').innerHTML=on.map(p=>`<button class="poi" data-poi="${p.id}" tabindex="-1" style="--c:${p.L.color}"${MINZ[p.L.id]?` data-minz="${MINZ[p.L.id]}"`:''} aria-label="${esc(p.name)}, ${esc((CTYPE[p.L.id]||[p.L.name])[0])}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${glyphOf(p)}</svg></i></button>`).join('');
   poiEls=[...$$('#pois .poi')].map(el=>({el,p:poiById[el.dataset.poi]}));
   $('#zones').style.display=LS.zone?'':'none';
   mapEl.classList.toggle('nosites',!LS.sites);
   const n=LAYERS.filter(l=>LS[l.id]).length;$('#lcount').textContent=n;
-  $('#lgroups').innerHTML=[...new Set(LAYERS.map(l=>l.group))].map(g=>`<div class="lg"><h3>${esc(g)}</h3>${LAYERS.filter(l=>l.group===g).map(l=>{const c=l.live?'Live':l.items?l.items.length:S.length;
+  $('#lgroups').innerHTML=GORDER.map(g=>`<div class="lg"><h3>${esc(g)}</h3>${LAYERS.filter(l=>l.group===g).map(l=>{const c=l.live?'Live':l.items?l.items.length:S.length;
     return `<button class="lrow" role="switch" aria-checked="${!!LS[l.id]}" data-layer="${l.id}"><span class="sw${l.glyph?'':' site'}" style="--c:${l.color}">${l.glyph?`<svg viewBox="0 0 24 24" aria-hidden="true">${G[l.glyph]}</svg>`:'<i class="mk"></i>'}</span><span><b>${esc(l.name)}</b> <small>${c} · ${esc(l.desc)}</small></span><span class="tg" aria-hidden="true"></span></button>`}).join('')}</div>`).join('');
   try{localStorage.setItem('wte-layers',JSON.stringify(LS))}catch(e){}
   rovDirty=true;apply();if(typeof renderCurs==='function'){renderCurs();queueCurLoads();showTbar()}
-  if(sel&&sel.startsWith('poi:')){const o=poiEls.find(o=>'poi:'+o.p.id===sel);if(o)o.el.setAttribute('aria-current','true')}
+  if(CARDP&&CARDP.kind==='poi'){const o=poiEls.find(o=>o.p.id===CARDP.id);if(o)o.el.setAttribute('aria-current','true')}renderProto()
 }
 $('#lgroups').addEventListener('click',e=>{const b=e.target.closest('[data-layer]');if(!b)return;const id=b.dataset.layer;LS[id]=!LS[id];renderLayers();$(`[data-layer="${id}"]`).focus()});
 const ls=$('#lsheet');
@@ -750,7 +797,7 @@ function nowVals(){const W=WXD||{obs:null,periods:[],alerts:[]},o=W.obs,p=W.peri
   return {tF,kt,gust,from,wsrc,text:(o&&o.text)||p.sf||'',night,sun,W}}
 function renderWx(){
   if(!WXD&&!CO.wind&&!CO.tide)return;const n=nowVals(),b=$('#wx'),al=n.W.alerts.length;
-  b.hidden=false;
+  renderWind(n,al);b.hidden=true;
   b.innerHTML=`<svg class="c" viewBox="0 0 24 24" aria-hidden="true">${WXI[condIcon(n.text,n.night)]}</svg><span class="t">${n.tF!=null?n.tF+'°':''}</span>${n.kt!=null?`<span class="wv">${arrowFor(n.from)}${n.from!=null?card(n.from)+' ':''}${n.kt} kt</span>`:''}${al?`<span class="wx-alert" aria-hidden="true">!</span>`:''}`;
   b.setAttribute('aria-label',`Weather: ${n.tF!=null?n.tF+' degrees, ':''}${esc(n.text)}${n.kt!=null?`, wind ${n.from!=null?'from '+card(n.from)+' ':''}${n.kt} knots`:''}${n.gust?`, gusts ${n.gust} knots`:''}${al?`, ${al} active alert${al>1?'s':''}`:''}. Open harbor conditions`);
   if(!$('#wsheet').hidden)renderWxSheet();
@@ -810,11 +857,14 @@ let CST=null;const CEV={},CPEND=new Set();
 const KEYS=[{label:'The Battery',lat:40.7005,lon:-74.0175},{label:'Hell Gate',lat:40.7785,lon:-73.9350},{label:'The Narrows',lat:40.6070,lon:-74.0430},{label:'East River, Brooklyn Bridge',lat:40.7060,lon:-73.9970},{label:'Hudson River, midtown',lat:40.7600,lon:-74.0060},{label:'Kill Van Kull',lat:40.6450,lon:-74.0900}];
 let CSTP=null;const ensureCST=()=>CSTP||(CSTP=loadCurStations().catch(e=>{CSTP=null;throw e}));
 async function loadCurStations(){
-  let st=null;try{const c=JSON.parse(localStorage.getItem('wte-cst')||'null');if(c&&Date.now()-c.at<14*864e5)st=c.d}catch(e){}
+  let st=null;try{const c=JSON.parse(localStorage.getItem('wte-cst2')||'null');if(c&&Date.now()-c.at<14*864e5)st=c.d}catch(e){}
   if(!st){const r=await fetch(MDAPI);if(!r.ok)throw new Error(r.status);const j=await r.json();
-    const all=(j.stations||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),lat:+x.lat,lon:+(x.lng!=null?x.lng:x.lon),bin:x.currbin!=null?x.currbin:null})).filter(x=>x.lat>40.46&&x.lat<40.94&&x.lon>-74.29&&x.lon<-73.67);
+    const rows=(j.stations||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),lat:+x.lat,lon:+(x.lng!=null?x.lng:x.lon),bin:x.currbin!=null?x.currbin:null,depth:x.depth!=null?+x.depth:null,type:x.type||null})).filter(x=>x.lat>40.46&&x.lat<40.94&&x.lon>-74.29&&x.lon<-73.67);
+    /* one entry per station, using its shallowest bin: paddlers are at the surface */
+    const byS={};for(const x of rows){const o=byS[x.id];if(!o||(x.depth!=null&&(o.depth==null||x.depth<o.depth)))byS[x.id]=x}
+    const all=Object.values(byS).sort((a,b)=>(a.type==='H'?0:1)-(b.type==='H'?0:1));
     st=[];for(const x of all)if(!st.some(k=>nm(k,x)<0.55))st.push(x);
-    try{localStorage.setItem('wte-cst',JSON.stringify({at:Date.now(),d:st}))}catch(e){}}
+    try{localStorage.setItem('wte-cst2',JSON.stringify({at:Date.now(),d:st}))}catch(e){}}
   CST=st.map(x=>{const [px,py]=proj(x.lat,x.lon);return {...x,x:px,y:py}});
   for(const k of KEYS){let b=null,bd=1.5;for(const x of CST){const d=nm(k,x);if(d<bd){bd=d;b=x}}k.s=b;if(b)cq.unshift(b)}
   pumpCur();renderCurs();queueCurLoads();showTbar();
@@ -825,7 +875,7 @@ async function loadCur(s){
     const j=await noaa(p),cp=(j.current_predictions&&j.current_predictions.cp)||[];
     d=cp.map(e=>{let v=+e.Velocity_Major;const ty=String(e.Type||'').toLowerCase();if(ty==='ebb'&&v>0)v=-v;if(ty==='flood'&&v<0)v=-v;if(ty==='slack')v=0;return {t:gmt(e.Time),v,ty,fd:+e.meanFloodDir,ed:+e.meanEbbDir}}).filter(e=>!isNaN(e.t)&&!isNaN(e.v)).sort((a,b)=>a.t-b.t);
     sset(k,d)}catch(e){d=[]}}
-  CEV[s.id]=d;CPEND.delete(s.id);renderCurs();renderSiteCond();if(!wsheet.hidden)renderWxSheet()}
+  CEV[s.id]=d;CPEND.delete(s.id);renderCurs();renderEnvCond();if(ENV.type==='station'&&ENV.id===s.id)openCur(s.id);if(!wsheet.hidden)renderWxSheet()}
 let cq=[],cActive=0;
 function pumpCur(){while(cActive<4&&cq.length){const s=cq.shift();if(CEV[s.id]||CPEND.has(s.id))continue;cActive++;loadCur(s).finally(()=>{cActive--;pumpCur()})}}
 function queueCurLoads(){if(!LS.cur||!CST)return;const r=box(),m=80,cx=r.width/2,cy=r.height/2;
@@ -841,16 +891,20 @@ const arrowCur=d=>`<svg class="a" viewBox="0 0 24 24" aria-hidden="true" style="
 function renderCurs(){
   const el=$('#curs');if(!LS.cur||!CST){el.innerHTML='';curEls=[];return}
   const T=mapT();el.innerHTML=CST.map(s=>{const c=curNow(s,T);if(!c)return '';const L=Math.round(16+Math.min(c.kt,3)*7);
-    const wa=wac(s,T);return `<button class="cur${wa?' wa'+(wa.lvl===2?' wa2':''):''}" data-cur="${esc(s.id)}" tabindex="-1" aria-label="Current at ${esc(s.name)}: ${c.type==='slack'?'slack':`${c.type} ${c.kt.toFixed(1)} knots toward ${card(c.dir)}`}${wa?'. '+wacTxt(wa)+', expect steep chop':''}">${c.type==='slack'?'<i class="sl"></i>':`<svg viewBox="0 0 24 24" style="width:${L}px;height:${L}px;rotate:${c.dir}deg" aria-hidden="true"><path d="M12 22V6M12 2l-6.5 8h13z" stroke="${curCol(c)}" stroke-width="3" fill="${curCol(c)}" stroke-linejoin="round"/></svg>`}<span aria-hidden="true">${c.type==='slack'?'slack':c.kt.toFixed(1)+' kt'}</span></button>`}).join('');
+    const wa=wac(s,T);return `<button data-kt="${c.type==='slack'?0:c.kt.toFixed(2)}" data-h="${s.type==='H'?1:0}" class="cur${wa?' wa'+(wa.lvl===2?' wa2':''):''}" data-cur="${esc(s.id)}" tabindex="-1" aria-label="Current at ${esc(s.name)}: ${c.type==='slack'?'slack':`${c.type} ${c.kt.toFixed(1)} knots toward ${card(c.dir)}`}${wa?'. '+wacTxt(wa)+', expect steep chop':''}">${c.type==='slack'?'<i class="sl"></i>':`<svg viewBox="0 0 24 24" style="width:${L}px;height:${L}px;rotate:${c.dir}deg" aria-hidden="true"><path d="M12 22V6M12 2l-6.5 8h13z" stroke="${curCol(c)}" stroke-width="3" fill="${curCol(c)}" stroke-linejoin="round"/></svg>`}<span aria-hidden="true">${c.type==='slack'?'slack':c.kt.toFixed(1)+' kt'}</span></button>`}).join('');
   curEls=[...el.querySelectorAll('.cur')].map(b=>({el:b,s:CST.find(s=>s.id===b.dataset.cur)}));
-  if(sel&&sel.startsWith('cur:'))curEls.forEach(c=>c.el.setAttribute('aria-current','cur:'+c.s.id===sel));
+  if(ENV.type==='station')curEls.forEach(c=>c.el.setAttribute('aria-current',c.s.id===ENV.id));
   rovDirty=true;positionCurs()}
 function positionCurs(){
-  const placed=[];for(const c of curEls){c.el._x=V.x+c.s.x*V.k;c.el._y=V.y+c.s.y*V.k;c.el.style.transform=`translate(${c.el._x}px,${c.el._y}px)`;
-    const hit=placed.some(p=>Math.hypot(p[0]-c.el._x,p[1]-c.el._y)<40)&&c.el.getAttribute('aria-current')!=='true';c.el.classList.toggle('off',hit);if(!hit)placed.push([c.el._x,c.el._y])}
+  /* declutter: the selected arrow wins, then harmonic (measured) stations, then stronger flow; spacing loosens as you zoom in */
+  const z=mapEl.dataset.z,gap=z==='1'?58:z==='2'?42:32,placed=[];
+  const ord=[...curEls].sort((a,b)=>(b.el.getAttribute('aria-current')==='true')-(a.el.getAttribute('aria-current')==='true')||(+b.el.dataset.h)-(+a.el.dataset.h)||(+b.el.dataset.kt)-(+a.el.dataset.kt));
+  for(const c of ord){c.el._x=V.x+c.s.x*V.k;c.el._y=V.y+c.s.y*V.k;c.el.style.transform=`translate(${c.el._x}px,${c.el._y}px)`;
+    const hit=placed.some(p=>Math.hypot(p[0]-c.el._x,p[1]-c.el._y)<gap)&&c.el.getAttribute('aria-current')!=='true';c.el.classList.toggle('off',hit);if(!hit)placed.push([c.el._x,c.el._y])}
+  drawSups();
   if(!stripRaf)stripRaf=requestAnimationFrame(()=>{stripRaf=0;drawStrip()})}
 let stripRaf=0;
-$('#curs').addEventListener('click',e=>{const b=e.target.closest('.cur');if(b){retPoi=null;rovEl=b;location.hash='cur-'+b.dataset.cur}});
+$('#curs').addEventListener('click',e=>{const b=e.target.closest('.cur');if(b){rovEl=b;if(location.hash==='#cur-'+b.dataset.cur)selectStation(b.dataset.cur);else location.hash='cur-'+b.dataset.cur}});
 /* 24-hour current curve for a station: flood above the line, ebb below, slack where it crosses zero */
 let ccN=0;
 function curveSVG(s,T){
@@ -883,21 +937,20 @@ document.addEventListener('click',e=>{const sv=e.target.closest('.ccurve svg');i
 function openCur(id){
   const s=CST&&CST.find(x=>x.id===id);if(!s){location.hash='explore';return}
   if(!LS.cur){LS.cur=true;renderLayers()}
-  const fresh=sel!=='cur:'+id;sel='cur:'+id;pins.forEach(q=>q.el.setAttribute('aria-current','false'));poiEls.forEach(o=>o.el.setAttribute('aria-current','false'));curEls.forEach(c=>c.el.setAttribute('aria-current',c.s.id===id));
+  curEls.forEach(c=>c.el.setAttribute('aria-current',c.s.id===id));const keep=$('#sb')?$('#sb').scrollTop:0,same=sheet.dataset.env==='station:'+id;
   const T=mapT(),c=curNow(s,T),near=S.map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
   if(!CEV[id]&&!CPEND.has(id)){cq.unshift(s);pumpCur()}
   sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
-  <div id="shtop"><div class="sh-head"><span class="kb"><span class="sw" style="--c:#1258b8;width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${G.cur}</svg></span>Tidal current</span><button class="x" id="close" aria-label="Close details">&times;</button></div>
-  <h2 id="sh-t" tabindex="-1">${esc(s.name)}</h2><p class="meta">NOAA current station ${esc(s.id)}</p>
+  <div id="shtop">${backLink()}<div class="sh-head"><span class="kb"><span class="sw" style="--c:#1258b8;width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${G.cur}</svg></span>Tidal current · selected arrow</span><button class="x" id="close" aria-label="Close current details and return to ${esc(anchorName())}">&times;</button></div>
+  <h2 id="sh-t" tabindex="-1">${esc(s.name)}</h2><p class="meta">NOAA ${s.type==='S'?'subordinate (offset) ':''}current station ${esc(s.id)}${s.depth!=null?` · ${s.depth} ft bin`:''}</p>
   <ul class="facts" aria-label="Current at ${simT==null?'now':fmtT(new Date(T))}">${simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:''}${c?`<li style="color:${curCol(c)}">${c.type==='slack'?(simT==null?'Slack now':'Slack'):`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt toward ${card(c.dir)}`}</li>${c.nextSlack?`<li>Next slack ${fmtT(new Date(c.nextSlack))}</li>`:''}${(w=>w?`<li style="color:${w.lvl===2?'#b3262f':'#9a5b00'}">${wacTxt(w)}</li>`:'')(wac(s,T))}`:`<li>Loading prediction</li>`}</ul></div>
   ${c?`<div class="ccurve">${curveSVG(s,T)}</div>${wacBox(s,simT==null?Date.now():T)}`:''}
   ${c?`<h3>${simT==null?'Coming up':'After '+fmtT(new Date(T))}</h3><ul class="near">${c.next.map(e=>`<li><span class="row" style="grid-template-columns:5.5em minmax(0,1fr) auto"><span class="num" style="text-align:left">${fmtT(new Date(e.t))}</span><span>${e.ty==='slack'?'Slack':e.ty==='flood'?'Max flood':'Max ebb'}</span><span class="num">${e.ty==='slack'?'':Math.abs(e.v).toFixed(1)+' kt'}</span></span></li>`).join('')}</ul>`:''}
-  <p class="callout">Arrows point where the water flows. Speeds are NOAA predictions for the surface, not live measurements; wind and rain change real conditions.</p>
+  <div id="modelchk">${modelCheckRow(s,T)}</div>
+  <p class="callout">Arrows point where the water flows. Speeds are NOAA predictions, not live measurements; wind and rain change real conditions.</p>
   <h3>Nearest Water Trail sites <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
   <p class="src">Source: NOAA Tides and Currents. Not for navigation.</p></div>`;
-  sheet.hidden=false;if(fresh)setSnap('half');else setSnap(snap);
-  $('#hdl').onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':'full')};$('#close').onclick=()=>{location.hash='explore'};
-  if(fresh){const r=box(),wide=innerWidth>=900,tx=wide?(416+(r.width-416)/2):r.width/2,ty=wide?r.height/2:Math.max(70,(r.height-visH('half'))/2);flyTo(s.x,s.y,Math.max(V.k,fitK*4),tx,ty);$('#sh-t').focus({preventScroll:true})}
+  sheet.dataset.env='station:'+id;sheet.hidden=false;wireSheet();if(same&&$('#sb'))$('#sb').scrollTop=keep;
 }
 /* time slider: scrub current arrows from now through the next 24 hours */
 let simT=null,tBase=0,tPlay=null,simRaf=0;const mapT=()=>simT==null?Date.now():simT;
@@ -909,7 +962,7 @@ function setSim(v){const r=$('#trange');v=Math.max(0,Math.min(96,v|0));r.value=v
   const L=$('#tlabel');L.textContent=simT==null?'Now':lab.replace(/^(\w+)\s/,'$1 ');L.classList.toggle('sim',simT!=null);L.setAttribute('aria-label',simT==null?'Showing now':`Showing ${lab}. Back to now`);
   r.setAttribute('aria-valuetext',simT==null?'Now':lab);
   if(v===0)tBase=0;$('#thead').style.left=(v/96*100)+'%';
-  if(!simRaf)simRaf=requestAnimationFrame(()=>{simRaf=0;renderCurs();if(!sheet.hidden&&sel&&sel.startsWith('cur:'))openCur(sel.slice(4))})}
+  if(!simRaf)simRaf=requestAnimationFrame(()=>{simRaf=0;renderCurs();if(ENV.type==='station')openCur(ENV.id);else renderEnvCond()})}
 function stopPlay(){if(!tPlay)return;clearInterval(tPlay);tPlay=null;$('#tplay').setAttribute('aria-label','Play through the next 24 hours');$('#tplay').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>'}
 $('#trange').addEventListener('input',e=>{stopPlay();if(+e.target.value&&!tBase)tBase=q15();setSim(+e.target.value)});
 $('#tlabel').onclick=()=>{stopPlay();setSim(0)};
@@ -940,7 +993,8 @@ function sunEv(t0,t1,lat=40.7,lon=-74){const r=Math.PI/180,out=[],J0=Math.floor(
     ms=J=>(J-2440587.5)*864e5;out.push({t:ms(Jt-w/360),up:1},{t:ms(Jt+w/360),up:0})}
   return out.sort((a,b)=>a.t-b.t)}
 let tRef=null,tKey='';
-function pickRef(){if(sel&&sel.startsWith('cur:')){const s=CST&&CST.find(s=>s.id===sel.slice(4));if(s&&CEV[s.id])return s}
+function pickRef(){if(ENV.type==='station'){const s=CST&&CST.find(s=>s.id===ENV.id);if(s&&CEV[s.id])return s}
+  if(PROTO.vctx!=='center'){const r=EC&&EC.cs&&EC.cs.st;return r&&CEV[r.id]?r:null}
   const cx=mapEl.clientWidth/2,cy=mapEl.clientHeight/2;let b=null,bd=1e9;for(const c of curEls){if(!CEV[c.s.id])continue;const d=Math.hypot(c.el._x-cx,c.el._y-cy);if(d<bd){bd=d;b=c.s}}return b}
 function drawStrip(){if($('#tbar').hidden)return;const st=$('#tstrip'),W=st.clientWidth,H=50;if(!W)return;
   const ref=pickRef(),t0=tBase||q15(),t1=t0+24*3600e3;let key=(ref&&ref.id)+'|'+t0+'|'+W;tRef=ref;
@@ -1000,11 +1054,11 @@ async function fillSiteCond(s){
   try{await ensureTST();if(SC.s!==s)return;SC.ts=nearest(TST,s,4);renderSiteCond();if(SC.ts)await loadTideAt(SC.ts.st.id)}catch(e){if(SC.s===s)SC.tErr=true}
   if(SC.s!==s)return;SC.done=true;renderSiteCond();
 }
-setInterval(()=>{if(simT==null)renderCurs();renderSiteCond();if(WXD||CO.wind||CO.tide)renderWx();if(!sheet.hidden&&sel&&sel.startsWith('cur:'))openCur(sel.slice(4))},60e3);
+setInterval(()=>{if(simT==null)renderCurs();renderEnvCond();if(WXD||CO.wind||CO.tide)renderWx();if(ENV.type==='station')openCur(ENV.id)},60e3);
 /* start live data after everything above is defined */
 loadHarbor();loadWx();ensureCST().catch(()=>{});
 let retPoi=null;
-$('#pois').addEventListener('click',e=>{const b=e.target.closest('.poi');if(b){retPoi=b.dataset.poi;rovEl=b;location.hash='poi-'+b.dataset.poi}});
+$('#pois').addEventListener('click',e=>{const b=e.target.closest('.poi');if(b){retPoi=b.dataset.poi;rovEl=b;if(location.hash==='#poi-'+b.dataset.poi)openCard('poi',b.dataset.poi);else location.hash='poi-'+b.dataset.poi}});
 /* lists */
 const row=s=>`<a class="row" href="#site-${s.id}"><span class="th">${thumb(s)}<i class="mk ${s.kind}"></i></span><span>${esc(s.name)}<small>${kindName(s.kind)} · ${esc(s.borough)} · ${esc(s.access.join(', '))}</small></span><span class="num">${saved.has(s.id)?'Saved':''}</span></a>`;
 function renderSites(vis){
@@ -1033,29 +1087,28 @@ FI.wc='<path d="M7 4v16M17 4v16M7 12h10" stroke="currentColor" stroke-width="2" 
 FI.pin='<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="9.5" r="2.5" stroke="currentColor" stroke-width="2" fill="none"/>';
 const SHOWN=new Set(['No street access','Parking nearby']);
 const exp=$('#v-explore');let snap='half',supClick=false;
-const visH=n=>{const H=exp.clientHeight,t=$('#shtop');return n==='full'?H-8:n==='half'?Math.round(H*.56):Math.min(Math.round(H*.5),Math.max(150,(t?t.offsetHeight:120)+40))};
-function setSnap(n){snap=n;sheet.dataset.snap=n;if(innerWidth>=900){sheet.style.removeProperty('--h')}else sheet.style.setProperty('--h',visH(n)+'px');
+const visH=n=>{const H=exp.clientHeight,t=$('#shtop');return n==='full'?H-8:n==='half'?Math.round(H*.46):Math.min(Math.round(H*.5),Math.max(150,(t?t.offsetHeight:120)+40))};
+function setSnap(n){snap=n;sheet.dataset.snap=n;if(innerWidth>=900){sheet.style.removeProperty('--h');exp.style.setProperty('--sh','0px')}else{sheet.style.setProperty('--h',visH(n)+'px');exp.style.setProperty('--sh',visH(n)+'px')}
+  exp.classList.toggle('tight',innerWidth<900&&n!=='peek');
+  const tb=$('#tbar');exp.style.setProperty('--tb',innerWidth<900&&tb&&!tb.hidden&&tb.offsetHeight?(tb.offsetHeight+8)+'px':'0px');if(!pcard.hidden)placeCard();renderAnchorUI();
   const h=$('#hdl');if(h){h.setAttribute('aria-expanded',n==='full');h.setAttribute('aria-label',n==='full'?'Show less of the details':'Show all details')}}
 let dg=null;
 sheet.addEventListener('pointerdown',e=>{if(innerWidth>=900||sheet.hidden)return;if(!e.target.closest('.grab,#shtop')||e.target.closest('button:not(.handle),a'))return;if(snap==='full'&&e.target.closest('#shtop')&&$('#sb').scrollTop>0)return;
   dg={y:e.clientY,h:sheet.offsetHeight,t:performance.now(),moved:false,id:e.pointerId}});
 addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;const d=dg.y-e.clientY;if(!dg.moved&&Math.abs(d)<6)return;
   if(!dg.moved){dg.moved=true;sheet.classList.add('drag')}
-  sheet.style.setProperty('--h',Math.max(90,Math.min(exp.clientHeight-8,dg.h+d))+'px')});
+  const hh=Math.max(90,Math.min(exp.clientHeight-8,dg.h+d));sheet.style.setProperty('--h',hh+'px');exp.style.setProperty('--sh',hh+'px')});
 const endDrag=e=>{if(!dg)return;const g=dg;dg=null;if(!g.moved)return;sheet.classList.remove('drag');supClick=true;setTimeout(()=>supClick=false,60);
   const h=sheet.offsetHeight,v=(g.y-e.clientY)/Math.max(1,performance.now()-g.t);
-  if(h<visH('peek')-40&&v<=0){location.hash='explore';return}
+  if(h<visH('peek')-40&&v<=0){setSnap('peek');return}
   const tgt=h+v*220;setSnap(['peek','half','full'].sort((a,b)=>Math.abs(visH(a)-tgt)-Math.abs(visH(b)-tgt))[0])};
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 addEventListener('resize',()=>{if(!sheet.hidden)setSnap(snap)});
-function openSite(id){
-  const s=byId[id];if(!s){location.hash='explore';return}
-  const fresh=sel!==id;sel=id;
-  pins.forEach(p=>p.el.setAttribute('aria-current',p.s.id===id));
-  const near=S.filter(o=>o.id!==id).map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,4);
+function siteBody(s){
+  const id=s.id,near=S.filter(o=>o.id!==id).map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,4);
   const coord=`${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`;
   const more=s.notes.filter(n=>n.k!=='tide'&&!SHOWN.has(n.t));
-  sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
+  return {coord,html:`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
   <div id="shtop"><div class="sh-head"><span class="kb"><i class="mk ${s.kind}"></i>${kindName(s.kind)}</span><button class="x" id="close" aria-label="Close details">&times;</button></div>
   <h2 id="sh-t" tabindex="-1">${esc(s.name)}</h2><p class="meta">${esc(s.waterway)} · ${esc(s.borough)}</p>
   <ul class="facts" aria-label="Quick facts">${factsOf(s).map(([k,t,c])=>`<li class="${c||''}"><svg viewBox="0 0 24 24" aria-hidden="true">${FI[k]}</svg>${esc(t)}</li>`).join('')}</ul></div>
@@ -1070,56 +1123,267 @@ function openSite(id){
   ${s.nycParks?`<p class="callout">NYC Parks site: a NYC Parks kayak permit is required to launch here. <a href="https://www.nycgovparks.org/facilities/kayak/rules" target="_blank" rel="noopener">Permit rules</a></p>`:''}
   ${s.owner||s.mgr?`<h3>Who runs it</h3><dl>${s.owner?`<dt>Landowner</dt><dd>${esc(s.owner)}</dd>`:''}${s.mgr&&s.mgr!==s.owner?`<dt>Site manager</dt><dd>${esc(s.mgr)}</dd>`:''}</dl>`:''}
   <h3>Nearby <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
-  <p class="src">${coord}. From the 2023 NYC Water Trail map. Distances are straight lines, not routes. Conditions change; confirm with the site manager before you paddle.</p></div>`;
-  sheet.hidden=false;wireGallery();fillSiteCond(s);if(fresh)setSnap('half');else setSnap(snap);
-  $('#hdl').onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':'full')};
-  $('#close').onclick=()=>{location.hash='explore'};
-  $('#sv').onclick=e=>{saved.has(id)?saved.delete(id):saved.add(id);persist();e.currentTarget.setAttribute('aria-pressed',saved.has(id));e.currentTarget.textContent=saved.has(id)?'Saved':'Save';refresh()};
-  $('#cp').onclick=e=>{const b=e.currentTarget;navigator.clipboard.writeText(coord).then(()=>b.textContent='Copied').catch(()=>b.textContent=coord)};
-  if(fresh){
-    const r=box(),wide=innerWidth>=900,tx=wide?(416+(r.width-416)/2):r.width/2,ty=wide?r.height/2:Math.max(70,(r.height-visH('half'))/2);
-    flyTo(s.x,s.y,Math.max(V.k,fitK*4.5),tx,ty);
-    $('#sh-t').focus({preventScroll:true});
-  }
+  <p class="src">${coord}. From the 2023 NYC Water Trail map. Distances are straight lines, not routes. Conditions change; confirm with the site manager before you paddle.</p></div>`};
 }
-function openPoi(id){
-  const p=poiById[id];if(!p){location.hash='explore';return}
-  if(!LS[p.L.id]){LS[p.L.id]=true;renderLayers()}
-  const fresh=sel!=='poi:'+id;sel='poi:'+id;
-  pins.forEach(q=>q.el.setAttribute('aria-current','false'));poiEls.forEach(o=>o.el.setAttribute('aria-current',o.p.id===id));
-  const near=S.map(o=>[o,nm(p,o)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+function openDetails(id){
+  const s=byId[id];if(!s)return;const b=siteBody(s);
+  $('#dt').textContent=s.name;$('#dbody').innerHTML=b.html.replace(/<div class="grab">.*?<\/div>/,'').replace('id="sh-t"','id="sh-dt"').replace(/<button class="x" id="close"[^>]*>&times;<\/button>/,'');
+  const ds=$('#dsheet');ds.hidden=scrim.hidden=false;wireGallery();
+  const sv=$('#dbody #sv');if(sv)sv.onclick=e=>{saved.has(id)?saved.delete(id):saved.add(id);persist();e.currentTarget.setAttribute('aria-pressed',saved.has(id));e.currentTarget.textContent=saved.has(id)?'Saved':'Save';refresh()};
+  const cp=$('#dbody #cp');if(cp)cp.onclick=e=>{const t=e.currentTarget;navigator.clipboard.writeText(b.coord).then(()=>t.textContent='Copied').catch(()=>t.textContent=b.coord)};
+  const sc=$('#dbody #sitecond');if(sc)sc.remove();
+  $('#dclose').focus();
+}
+function closeDetails(){const ds=$('#dsheet');if(ds.hidden)return;ds.hidden=scrim.hidden=true;const t=$('#pcard:not([hidden]) .x');if(t)t.focus()}
+$('#dclose').onclick=closeDetails;scrim.addEventListener('click',closeDetails);
+$('#dsheet').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeDetails()}});
+
+/* ===== Explore model: Explore = Area + Time. The sheet always holds environmental context;
+   place markers open a card over the map; the planning anchor persists through inspection. ===== */
+var PROTO={ret:'label',card:'dock',vctx:'anchor',field:false};
+try{Object.assign(PROTO,JSON.parse(localStorage.getItem('wte-proto')||'{}'))}catch(e){}
+{const q=new URLSearchParams(location.search);for(const k of ['ret','card','vctx'])if(q.get(k))PROTO[k]=q.get(k);if(q.get('field'))PROTO.field=q.get('field')==='1'}
+const saveProto=()=>{try{localStorage.setItem('wte-proto',JSON.stringify(PROTO))}catch(e){}};
+const SAMPLE_ROUTE={kind:'route',id:'sample',name:'Pier 4 to Pier 26',from:'pier-4-beach',to:'pier-26-kayak-dock',
+  pts:[[40.6967,-73.9991],[40.6990,-74.0040],[40.6984,-74.0110],[40.6992,-74.0200],[40.7060,-74.0218],[40.7150,-74.0192],[40.7216,-74.0150]]};
+var ANCHOR=null;try{ANCHOR=JSON.parse(localStorage.getItem('wte-anchor')||'null')}catch(e){}
+if(!ANCHOR||(ANCHOR.kind==='launch'&&!byId[ANCHOR.id]))ANCHOR=byId['pier-4-beach']?{kind:'launch',id:'pier-4-beach'}:null;
+if(ANCHOR&&ANCHOR.kind==='route')ANCHOR=SAMPLE_ROUTE;
+var ENV={type:'anchor'},CARDP=null,EC=null;
+var pcard=$('#pcard');
+const FLAG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BACK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4 12h16" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function anchorName(){if(!ANCHOR)return 'the map';if(ANCHOR.kind==='route')return 'route';const a=byId[ANCHOR.id];return a?a.name:'your launch'}
+function anchorPt(){if(!ANCHOR)return null;if(ANCHOR.kind==='launch'){const a=byId[ANCHOR.id];return a&&{lat:a.lat,lon:a.lon,x:a.x,y:a.y,name:a.name,site:a}}
+  const a=byId[ANCHOR.from];return a&&{lat:a.lat,lon:a.lon,x:a.x,y:a.y,name:a.name,site:a}}
+function setAnchor(a){ANCHOR=a;try{localStorage.setItem('wte-anchor',JSON.stringify(a))}catch(e){}drawRoute();ENV={type:'anchor'};curEls.forEach(c=>c.el.setAttribute('aria-current','false'));renderEnv();renderAnchorUI();drawStrip()}
+function drawRoute(){let g=document.getElementById('routeg');if(!g){world.insertAdjacentHTML('beforeend','<g id="routeg"></g>');g=document.getElementById('routeg')}
+  if(!ANCHOR||ANCHOR.kind!=='route'){g.innerHTML='';return}const d='M'+ANCHOR.pts.map(p=>proj(p[0],p[1]).map(v=>v.toFixed(1)).join(' ')).join('L');
+  g.innerHTML=`<path class="routec" d="${d}" stroke-width="${(7/Math.max(V.k,1e-6)).toFixed(3)}"/><path class="route" d="${d}" stroke-width="${(3.5/Math.max(V.k,1e-6)).toFixed(3)}"/>`}
+function anchorVisible(){const p=anchorPt();if(!p)return true;const r=box(),x=V.x+p.x*V.k,y=V.y+p.y*V.k,bot=r.height-(innerWidth<900?(parseFloat(getComputedStyle(exp).getPropertyValue('--sh'))||0):0)-tbH();
+  return x>16&&x<r.width-16&&y>60&&y<bot-16}
+const isAway=()=>!!ANCHOR&&(ENV.type!=='anchor'||!!CARDP||!anchorVisible());
+const retLabel=()=>ANCHOR&&ANCHOR.kind==='route'?'Return to route':'Return to '+anchorName();
+function renderAnchorUI(){
+  const anc=$('#anc'),fr=$('#fret');if(!anc)return;const away=isAway();
+  if(!ANCHOR||$('#v-explore').hidden){anc.hidden=fr.hidden=true;return}
+  const lab=`<span class="al">${FLAG}${PROTO.ret==='label'&&away?'':`<small>${ANCHOR.kind==='route'?'Route':'Planning from'}</small>`}<b>${esc(ANCHOR.kind==='route'?ANCHOR.name:anchorName())}</b></span>`;
+  anc.hidden=PROTO.ret==='sheet';
+  const html=lab+(PROTO.ret==='label'&&away?`<button class="ar" id="aret" aria-label="${esc(retLabel())}">${BACK}Return</button>`:'');
+  if(anc.innerHTML!==html){const f=document.activeElement&&document.activeElement.id==='aret';anc.innerHTML=html;const b=$('#aret');if(b){b.onclick=returnToAnchor;if(f)b.focus()}}
+  fr.hidden=!(PROTO.ret==='float'&&away);if(!fr.hidden){const h=BACK+esc(retLabel());if(fr.innerHTML!==h)fr.innerHTML=h}
+}
+$('#fret').onclick=()=>returnToAnchor();
+let ancT=0;const renderAnchorUISoon=()=>{if(ancT)return;ancT=requestAnimationFrame(()=>{ancT=0;renderAnchorUI();if(CARDP&&PROTO.card==='marker')placeCard()})};
+function returnToAnchor(){
+  if(!ANCHOR)return;closeCard(true);ENV={type:'anchor'};curEls.forEach(c=>c.el.setAttribute('aria-current','false'));
+  if(location.hash&&location.hash!=='#explore')history.replaceState(null,'','#explore');
+  renderEnv();drawStrip();positionCurs();
+  const r=box(),bot=r.height-(innerWidth<900?visH(snap):0);
+  if(ANCHOR.kind==='route'){const xy=ANCHOR.pts.map(p=>proj(p[0],p[1])),xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const k=Math.min(maxK(),Math.min((r.width-80)/(x1-x0||1),(bot-140)/(y1-y0||1)));flyTo((x0+x1)/2,(y0+y1)/2,k,r.width/2,70+(bot-70)/2)}
+  else{const p=anchorPt();if(p)flyTo(p.x,p.y,Math.max(V.k,fitK*4),r.width/2,70+(bot-70)/2)}
+  setTimeout(()=>{renderAnchorUI();const h=$('#sh-t');if(h)h.focus({preventScroll:true})},reduce?40:520);
+}
+const backLink=()=>PROTO.ret==='sheet'&&ANCHOR?`<button class="sback" id="sback">${BACK}${esc(retLabel())}</button>`:'';
+function wireSheet(){
+  const h=$('#hdl');if(h)h.onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':snap==='half'?'full':'half')};
+  const c=$('#close');if(c)c.onclick=()=>{ENV={type:'anchor'};curEls.forEach(x=>x.el.setAttribute('aria-current','false'));if(location.hash!=='#explore')history.replaceState(null,'','#explore');renderEnv();drawStrip();positionCurs();renderAnchorUI();$('#sh-t')&&$('#sh-t').focus({preventScroll:true})};
+  const b=$('#sback');if(b)b.onclick=returnToAnchor;
+  setSnap(snap);
+}
+/* keep a selected feature visible with the smallest possible pan, never a zoom change */
+const tbH=()=>innerWidth<900?(parseFloat(getComputedStyle(exp).getPropertyValue('--tb'))||0):0;
+function ensureVisible(x,y){const r=box(),top=64,bot=r.height-(innerWidth<900?visH(snap):0)-tbH()-16,left=innerWidth>=900?432:16,right=r.width-16;
+  const sx=V.x+x*V.k,sy=V.y+y*V.k;let dx=0,dy=0;if(sx<left+24)dx=left+24-sx;else if(sx>right-24)dx=right-24-sx;if(sy<top+24)dy=top+24-sy;else if(sy>bot-24)dy=bot-24-sy;
+  if(dx||dy){const c0={x:V.x,y:V.y},t0=performance.now(),dur=reduce?0:260;const st=now=>{const t=dur?Math.min(1,(now-t0)/dur):1,e=1-(1-t)**3;V.x=c0.x+dx*e;V.y=c0.y+dy*e;apply();if(t<1)requestAnimationFrame(st)};requestAnimationFrame(st)}}
+function selectStation(id){
+  const s=CST&&CST.find(x=>x.id===id);if(!s)return;
+  const was=ENV.type==='station'?ENV.id:null;ENV={type:'station',id};
+  if(snap==='peek')setSnap('half');          /* collapsed: rise to the first meaningful state */
+  openCur(id);                                 /* open: content changes in place, height kept */
+  ensureVisible(s.x,s.y);drawStrip();renderAnchorUI();
+  if(was!==id){const h=$('#sh-t');if(h&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.cur')))h.focus({preventScroll:true})}
+}
+/* ---- environmental context for the anchor, a route, or a place (View conditions here) ---- */
+function envTarget(){if(ENV.type==='place')return ENV.p;return anchorPt()}
+function renderEnv(){
+  if(ENV.type==='station'){openCur(ENV.id);return}
+  const p=envTarget();if(!p){sheet.innerHTML='<div class="sb" id="sb"><div id="shtop"><h2 id="sh-t" tabindex="-1">Choose a launch</h2><p class="meta">Pick a site on the map to plan from.</p></div></div>';sheet.hidden=false;wireSheet();return}
+  const route=ENV.type==='anchor'&&ANCHOR&&ANCHOR.kind==='route',place=ENV.type==='place';
+  const head=place?`<span class="kb">Conditions here · inspecting</span><button class="x" id="close" aria-label="Close and return to ${esc(anchorName())}">&times;</button>`
+    :`<span class="kb">${FLAG}${route?'Your route':'Your launch'}</span>`;
+  const meta=route?`Starts at ${esc(byId[ANCHOR.from].name)}, ends at ${esc(byId[ANCHOR.to].name)} · sample route, not a recommended course`:p.site?`${esc(p.site.waterway)} · ${esc(p.site.borough)}`:esc(p.where||'');
+  const acts=place?`<div class="acts"><button class="btn" id="mkanchor">${p.site?'Plan from here':'Back'}</button></div>`
+    :`<div class="acts">${route?`<button class="btn" id="tolaunch">Use launch only</button>`:`<button class="btn" id="toroute">Try sample route</button>`}<button class="btn" id="anchdet">Launch details</button></div>`;
   sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
-  <div id="shtop"><div class="sh-head"><span class="kb"><span class="sw" style="--c:${p.L.color};width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${glyphOf(p)}</svg></span>${esc(p.L.name)}</span><button class="x" id="close" aria-label="Close details">&times;</button></div>
-  <h2 id="sh-t" tabindex="-1">${esc(p.name)}</h2><p class="meta">${esc(p.where)}</p>
-  <ul class="facts" aria-label="Quick facts"><li class="c"><svg viewBox="0 0 24 24" aria-hidden="true">${FI.pin}</svg>Location approximate</li><li><svg viewBox="0 0 24 24" aria-hidden="true">${FI.permit}</svg>Kayakers Guide 2026</li></ul></div>
-  ${p.info?`<p class="desc" style="margin-top:16px">${esc(p.info)}</p>`:''}
-  ${p.L.note?`<p class="callout ${p.L.group==='Hazards'||p.L.id==='zone'?'y':''}">${esc(p.L.note)}</p>`:''}
-  <h3>Nearest Water Trail sites <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
-  <p class="src">From the ${GUIDE} (copy-left). The guide is a work in progress and not for navigation. Map position placed from the guide's description and approximate.</p></div>`;
-  sheet.hidden=false;if(fresh)setSnap('peek');else setSnap(snap);
-  $('#hdl').onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':'full')};
-  $('#close').onclick=()=>{location.hash='explore'};
-  if(fresh){const r=box(),wide=innerWidth>=900,tx=wide?(416+(r.width-416)/2):r.width/2,ty=wide?r.height/2:Math.max(70,(r.height-visH('peek'))/2);
-    flyTo(p.x,p.y,Math.max(V.k,fitK*4),tx,ty);$('#sh-t').focus({preventScroll:true})}
+  <div id="shtop">${place?backLink():''}<div class="sh-head">${head}</div>
+  <h2 id="sh-t" tabindex="-1">${esc(route?ANCHOR.name:p.name)}</h2><p class="meta">${meta}</p>
+  <ul class="facts" id="envfacts" aria-label="Conditions summary"></ul></div>
+  <div id="envcond"></div>${acts}
+  <p class="src">Predictions from NOAA Tides and Currents and the National Weather Service. Conditions follow the time on the scrubber. Not for navigation.</p></div>`;
+  sheet.dataset.env=ENV.type;sheet.hidden=false;wireSheet();
+  const a=$('#toroute');if(a)a.onclick=()=>setAnchor(SAMPLE_ROUTE);
+  const b=$('#tolaunch');if(b)b.onclick=()=>setAnchor({kind:'launch',id:ANCHOR.from});
+  const c=$('#anchdet');if(c)c.onclick=()=>openDetails(ANCHOR.kind==='route'?ANCHOR.from:ANCHOR.id);
+  const d=$('#mkanchor');if(d)d.onclick=()=>{if(p.site)setAnchor({kind:'launch',id:p.site.id});else returnToAnchor()};
+  fillEnvCond(p,route);
 }
-function closeSheet(){poiEls.forEach(o=>o.el.setAttribute('aria-current','false'));curEls.forEach(c=>c.el.setAttribute('aria-current','false'));const was=!sheet.hidden;sheet.hidden=true;sel=null;pins.forEach(p=>p.el.setAttribute('aria-current','false'));apply();
-  if(was&&retPoi){const o=poiEls.find(o=>o.p.id===retPoi);retPoi=null;if(o){rovEl=o.el;fixRov();o.el.focus({preventScroll:true});retId=null;return}}
-  if(was&&retId){const p=pins.find(p=>p.s.id===retId);if(p&&!p.el.hidden&&!p.c){rovEl=p.el;fixRov();p.el.focus({preventScroll:true})}else mapEl.focus({preventScroll:true})}retId=null}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fs.hidden&&ls.hidden&&wsheet.hidden&&!sheet.hidden)location.hash='explore'});
+async function fillEnvCond(p,route){
+  EC={p,route,cs:null,alt:[],ts:null,done:false,rs:[]};renderEnvCond();
+  try{await ensureCST()}catch(e){EC.cErr=true}
+  if(EC.p!==p)return;
+  const near=(CST||[]).map(st=>({st,d:nm(p,st)})).filter(x=>x.d<2).sort((a,b)=>a.d-b.d);EC.cs=near[0]||null;EC.alt=near.slice(1,3);
+  if(route){const pts=ANCHOR.pts.map(q=>({lat:q[0],lon:q[1]}));EC.rs=(CST||[]).map(st=>({st,d:Math.min(...pts.map(q=>nm(q,st)))})).filter(x=>x.d<0.45).sort((a,b)=>a.d-b.d).slice(0,5);
+    for(const x of EC.rs)if(!CEV[x.st.id]&&!CPEND.has(x.st.id))cq.unshift(x.st)}
+  for(const x of near.slice(0,3))if(!CEV[x.st.id]&&!CPEND.has(x.st.id))cq.unshift(x.st);pumpCur();renderEnvCond();drawStrip();
+  try{await ensureTST();if(EC.p!==p)return;EC.ts=nearest(TST,p,4);renderEnvCond();if(EC.ts)await loadTideAt(EC.ts.st.id)}catch(e){if(EC.p===p)EC.tErr=true}
+  if(EC.p!==p)return;EC.done=true;renderEnvCond();
+}
+const sline=c=>c.type==='slack'?'Slack':`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt ${card(c.dir)}`;
+function renderEnvCond(){
+  const el=document.getElementById('envcond');if(!el||!EC||ENV.type==='station')return;const T=mapT(),at=simT==null?'now':fmtT(new Date(T));
+  const cs=EC.cs,c=cs&&curNow(cs.st,T),ts=EC.ts,td=ts&&TEV[ts.st.id]&&tideAt(TEV[ts.st.id],T),n=nowVals(),w=windAt(T);
+  let rows='';
+  if(EC.route){rows+=`<h3>Currents along the route <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">${at}</span></h3>`;
+    rows+=EC.rs.length?EC.rs.map(x=>{const cc=curNow(x.st,T),wa=wac(x.st,T);return `<div class="envrow${wa?' warn':''}"><a href="#cur-${esc(x.st.id)}">${esc(x.st.name)}</a><span class="v" style="color:${cc?curCol(cc):'inherit'}">${cc?sline(cc):'Loading'}</span>${wa?`<small>${wacTxt(wa)}: expect steep chop.</small>`:''}</div>`}).join(''):`<div class="envrow"><span>No NOAA current station within 0.45 nmi of the route.</span></div>`}
+  if(cs){const far=cs.d>0.75,wa=wac(cs.st,T);
+    rows+=`<div class="envrow${far?' warn':''}"><span>Current${EC.route?' at the start':''}</span><span class="v" style="color:${c?curCol(c):'inherit'}">${c?sline(c):'Loading'}</span>
+    <small>Nearest NOAA station: <a href="#cur-${esc(cs.st.id)}">${esc(cs.st.name)}</a>, ${cs.d.toFixed(1)} nmi away. ${far?'It may not represent this spot: currents change quickly around piers, coves and points.':'Conditions right at the shore can differ, especially near piers and in coves.'}</small>
+    ${EC.alt.length?`<small class="altst">Compare: ${EC.alt.map(x=>`<a href="#cur-${esc(x.st.id)}">${esc(x.st.name)} · ${x.d.toFixed(1)} nmi</a>`).join('')}</small>`:''}${wa?`<small>${wacTxt(wa)}: expect steep chop.</small>`:''}</div>`}
+  else rows+=`<div class="envrow"><span>Current</span><span class="v">${EC.cErr?'Unavailable':EC.done?'No station':'Loading'}</span><small>${EC.cErr?'Current predictions unavailable right now.':EC.done?'No NOAA current station within 2 nmi. Do not assume conditions from a distant station.':'Finding NOAA current stations'}</small></div>`;
+  rows+=modelHereRow(EC.p,T);
+  if(ts)rows+=`<div class="envrow"><span>Tide</span><span class="v">${td?`${td.rising?'Rising':'Falling'} ${td.h.toFixed(1)} ft`:'Loading'}</span><small>${td?td.next.map(e=>`${e.type==='H'?'High':'Low'} ${fmtT(new Date(e.t))}`).join(' · ')+' · ':''}NOAA ${esc(ts.st.name)}, ${ts.d.toFixed(1)} nmi</small></div>`;
+  if(w)rows+=`<div class="envrow"><span>Wind</span><span class="v">${arrowFor(w.from)}${w.kt} kt ${card(w.from)}</span><small>${w.now?(n.gust?`Gusts ${n.gust} kt · `:'')+'measured':'NWS hourly forecast'} · harbor-wide, local wind can differ</small></div>`;
+  if(CO.temp)rows+=`<div class="envrow"><span>Water temperature</span><span class="v">${CO.temp.f}°F</span><small>${CO.temp.f<60?'Cold water: dress for immersion. ':''}NOAA at the Battery</small></div>`;
+  el.innerHTML=`<h3>Conditions <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">${at}</span></h3>`+rows;
+  const f=$('#envfacts');if(f)f.innerHTML=(c?`<li style="color:${curCol(c)}">${sline(c)}</li>`:'')+(td?`<li>Tide ${td.rising?'rising':'falling'}</li>`:'')+(w?`<li>Wind ${w.kt} kt ${card(w.from)}</li>`:'')+(simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:'');
+}
+/* ---- NYOFS model (hybrid): supporting arrows only where the model agrees with the station ---- */
+const MODEL_URL='https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/model-data/nyofs.json';
+var MOD=null,MODERR=null;
+async function loadModel(){
+  try{let j=sget('wte-nyofs',3*3600e3);if(!j){const r=await fetch(MODEL_URL);if(!r.ok)throw new Error('HTTP '+r.status);j=await r.json();sset('wte-nyofs',j)}
+    const g=j.meta.grid,tt=j.meta.times.map(t=>Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(9,11),+t.slice(11,13)));
+    const cells=j.cells.map(([r,c])=>{const lat=g.oy+r*g.dy,lon=g.ox+c*g.dx,[x,y]=proj(lat,lon);return {r,c,lat,lon,x,y}});
+    const fr=j.frames.map(b=>{const bin=atob(b),a=new Int8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i)<<24>>24;return a});
+    const idx=new Map();cells.forEach((c,i)=>idx.set(c.r*g.nx+c.c,i));
+    MOD={meta:j.meta,g,tt,cells,fr,idx};MODERR=null}
+  catch(e){MODERR=String(e.message||e)}
+  positionCurs();renderProto();if(ENV.type==='station')openCur(ENV.id);else renderEnvCond()}
+function modelAt(i,T){if(!MOD)return null;const tt=MOD.tt;if(T<tt[0]-1800e3||T>tt[tt.length-1]+1800e3)return null;
+  let k=0;while(k<tt.length-2&&tt[k+1]<=T)k++;const f=Math.max(0,Math.min(1,(T-tt[k])/(tt[k+1]-tt[k]||1))),a=MOD.fr[k],b=MOD.fr[k+1]||a;
+  const u=((1-f)*a[2*i]+f*b[2*i])*0.05,v=((1-f)*a[2*i+1]+f*b[2*i+1])*0.05,kt=Math.hypot(u,v);return {kt,dir:(Math.atan2(u,v)*180/Math.PI+360)%360}}
+function modelNear(p,maxNm){if(!MOD)return null;const g=MOD.g,r0=Math.round((p.lat-g.oy)/g.dy),c0=Math.round((p.lon-g.ox)/g.dx);let best=null,bd=maxNm;
+  for(let dr=-3;dr<=3;dr++)for(let dc=-3;dc<=3;dc++){const i=MOD.idx.get((r0+dr)*g.nx+(c0+dc));if(i==null)continue;const d=nm(p,MOD.cells[i]);if(d<bd){bd=d;best=i}}return best==null?null:{i:best,d:bd}}
+const angDiff=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+function modelCheckRow(s,T){
+  if(!MOD)return MODERR?`<div class="envrow"><span>Model check</span><span class="v">Unavailable</span><small>NYOFS model data could not be loaded.</small></div>`:'';
+  const c=curNow(s,T),m=modelNear(s,0.35);
+  if(!m)return `<div class="envrow warn"><span>Model check</span><span class="v">No model cell</span><small>NOAA's NYOFS surface grid (about 300 by 390 m) has no water cell within 0.35 nmi. Narrow channels like this are where the model is weakest, so no supporting arrows are drawn.</small></div>`;
+  const mv=modelAt(m.i,T);if(!mv)return `<div class="envrow"><span>Model check</span><span class="v">Out of range</span><small>The model run does not cover this time.</small></div>`;
+  const agree=c&&c.type!=='slack'&&mv.kt>=0.25?angDiff(mv.dir,c.dir):null;
+  return `<div class="envrow${agree!=null&&agree>35?' warn':''}"><span>Model check · NYOFS ${m.d.toFixed(2)} nmi away</span><span class="v">${mv.kt.toFixed(1)} kt ${card(mv.dir)}</span><small>${agree==null?'Too slack to compare direction.':agree<=35?`Agrees with the station within ${Math.round(agree)}°, so supporting arrows can show the model's flow around this arrow.`:`Differs from the station by ${Math.round(agree)}°. Supporting arrows are hidden here.`} Model surface currents at 4.5 m depth, issued ${esc(String(MOD.meta.issue).slice(0,16).replace('T',' '))} UTC.</small></div>`}
+function modelHereRow(p,T){if(!MOD||!p)return '';const m=modelNear(p,0.3);if(!m)return `<div class="envrow"><span>Model current here</span><span class="v">Not resolved</span><small>NOAA's NYOFS model grid has no water cell within 0.3 nmi of this spot.</small></div>`;
+  const mv=modelAt(m.i,T);return mv?`<div class="envrow"><span>Model current here</span><span class="v">${mv.kt.toFixed(1)} kt ${card(mv.dir)}</span><small>NOAA NYOFS model cell ${m.d.toFixed(2)} nmi away, about 300 m across. Regional guidance, not local truth.</small></div>`:''}
+function drawSups(){
+  const el=document.getElementById('sups'),fe=document.getElementById('field');if(!el)return;
+  if(!MOD||!LS.cur||mapEl.dataset.z==='1'){el.innerHTML='';if(fe)fe.innerHTML='';return}
+  const T=mapT(),r=box(),out=[],taken=curEls.filter(c=>!c.el.classList.contains('off')).map(c=>[c.el._x,c.el._y]);
+  const svg=(dir,col)=>`<svg viewBox="0 0 24 24" style="rotate:${dir.toFixed(0)}deg"><path d="M12 21V8M12 3l-5.5 7h11z" stroke="${col}" stroke-width="2.6" fill="${col}" stroke-linejoin="round"/></svg>`;
+  for(const ce of curEls){if(ce.el.classList.contains('off'))continue;const c=curNow(ce.s,T);if(!c||c.type==='slack')continue;
+    const sx=ce.el._x,sy=ce.el._y;if(sx<-60||sy<-60||sx>r.width+60||sy>r.height+60)continue;
+    const cand=[];for(let i=0;i<MOD.cells.length;i++){const m=MOD.cells[i],x=V.x+m.x*V.k,y=V.y+m.y*V.k,dpx=Math.hypot(x-sx,y-sy);if(dpx<40||dpx>120)continue;
+      const dn=nm(ce.s,m);if(dn>0.7)continue;const mv=modelAt(i,T);if(!mv||mv.kt<0.25||angDiff(mv.dir,c.dir)>35)continue;cand.push({x,y,dir:mv.dir,dpx})}
+    cand.sort((a,b)=>a.dpx-b.dpx);let n=0;
+    for(const k of cand){if(n>=3)break;if(taken.some(t=>Math.hypot(t[0]-k.x,t[1]-k.y)<34))continue;taken.push([k.x,k.y]);n++;out.push(`<i style="transform:translate(${k.x.toFixed(0)}px,${k.y.toFixed(0)}px)">${svg(k.dir,c.type==='flood'?'#1258b8':'#0f7f74')}</i>`)}}
+  el.innerHTML=out.join('');
+  if(fe){if(!PROTO.field){fe.innerHTML='';return}const fo=[];for(let i=0;i<MOD.cells.length&&fo.length<900;i++){const m=MOD.cells[i],x=V.x+m.x*V.k,y=V.y+m.y*V.k;if(x<0||y<0||x>r.width||y>r.height)continue;const mv=modelAt(i,T);if(!mv||mv.kt<0.1)continue;fo.push(`<i style="transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px)">${svg(mv.dir,'#7d8ea0')}</i>`)}fe.innerHTML=fo.join('')}
+}
+/* ---- wind widget, upper right ---- */
+function renderWind(n,al){const b=$('#windw');if(!b)return;if(n.kt==null){b.hidden=true;return}b.hidden=false;
+  b.innerHTML=`<b>${arrowFor(n.from)}${n.kt} kt ${n.from!=null?card(n.from):''}</b><small>${n.gust?`Gusts ${n.gust} kt`:'No gusts reported'}${al?' · alert':''}</small>`;
+  b.setAttribute('aria-label',`Wind ${n.kt} knots${n.from!=null?' from '+card(n.from):''}${n.gust?`, gusts ${n.gust} knots`:''}${al?`, ${al} weather alert${al>1?'s':''}`:''}. Open harbor conditions`)}
+$('#windw').onclick=()=>{$('#wx').click()};
+/* ---- GPS recenter: moves the map to you; never changes the anchor, time or layers ---- */
+var ME=null;
+$('#gps').onclick=()=>{const b=$('#gps');if(!navigator.geolocation){b.setAttribute('aria-label','Location not available on this device');return}
+  navigator.geolocation.getCurrentPosition(pos=>{const lat=pos.coords.latitude,lon=pos.coords.longitude,[x,y]=proj(lat,lon);ME={x,y};$('#me').hidden=false;apply();
+    if(x<-L.w*.2||y<-L.h*.2||x>L.w*1.2||y>L.h*1.2){b.setAttribute('aria-label','You are outside this map');return}
+    const r=box(),bot=r.height-(innerWidth<900?visH(snap):0);flyTo(x,y,Math.max(V.k,fitK*4),r.width/2,70+(bot-70)/2)},
+    ()=>b.setAttribute('aria-label','Location permission denied. Show my location (GPS)'),{enableHighAccuracy:true,timeout:10000})};
+/* ---- place cards ---- */
+function cardFor(kind,id){
+  if(kind==='site'){const s=byId[id];if(!s)return null;const f=factsOf(s).slice(0,3);const isA=ANCHOR&&ANCHOR.kind==='launch'&&ANCHOR.id===id;
+    return {x:s.x,y:s.y,el:(pins.find(p=>p.s.id===id)||{}).el,c:s.kind==='launch'?'#1258b8':'#9a7400',type:kindName(s.kind),name:s.name,meta:`${s.waterway} · ${s.borough}`,
+      body:f.map(x=>x[1]).join(' · '),warn:s.kind==='landing'?['amb','Rest stop or emergency haul-out. No street access in general.']:null,
+      acts:`${isA?'':`<button class="btn pri" data-pa="plan">Plan from here</button>`}<button class="btn" data-pa="cond">View conditions here</button><button class="btn" data-pa="det">Details</button>`,pt:{lat:s.lat,lon:s.lon,x:s.x,y:s.y,name:s.name,site:s}}}
+  const p=poiById[id];if(!p)return null;const ct=CTYPE[p.L.id]||[p.L.name,'nav'];
+  const warn=p.L.test?['test','Test placeholder, not a real location.']:p.L.id==='zone'?['red','Security zone: do not enter.']:ct[1]==='hazard'?['amb',p.L.desc]:null;
+  return {x:p.x,y:p.y,el:(poiEls.find(o=>o.p.id===id)||{}).el,c:p.L.color,glyph:glyphOf(p),type:ct[0],name:p.name,meta:p.where+' · location approximate',body:p.info||p.L.note||'',warn,
+    acts:`<button class="btn" data-pa="cond">View conditions here</button>${(p.info||'').length>110?'<button class="btn" data-pa="more" aria-expanded="false">More</button>':''}`,pt:{lat:p.lat,lon:p.lon,x:p.x,y:p.y,name:p.name,where:p.where}}}
+function openCard(kind,id,fromList){
+  const d=cardFor(kind,id);if(!d)return;if(kind==='poi'&&!LS[poiById[id].L.id]){LS[poiById[id].L.id]=true;renderLayers()}
+  CARDP={kind,id,d};sel=kind==='site'?id:null;
+  pins.forEach(p=>p.el.setAttribute('aria-current',kind==='site'&&p.s.id===id));poiEls.forEach(o=>o.el.setAttribute('aria-current',kind==='poi'&&o.p.id===id));
+  pcard.innerHTML=`<p class="pk">${d.glyph?`<i class="sw2" style="--c:${d.c}"><svg viewBox="0 0 24 24" aria-hidden="true">${d.glyph}</svg></i>`:`<i class="mk ${kind==='site'?byId[id].kind:''}" aria-hidden="true"></i>`}${esc(d.type)}</p>
+  <h2 id="pc-t" tabindex="-1">${esc(d.name)}</h2><p class="pm">${esc(d.meta)}</p>${d.warn?`<p class="pw ${d.warn[0]}">${esc(d.warn[1])}</p>`:''}${d.body?`<p class="pb" id="pcb">${esc(d.body)}</p>`:''}
+  <div class="pa">${d.acts}</div><button class="x" id="pcx" aria-label="Close ${esc(d.name)}">&times;</button><span class="tail" aria-hidden="true" hidden></span>`;
+  pcard.hidden=false;pcard.classList.toggle('marker',PROTO.card==='marker');exp.classList.add('carding');setSnap(snap);
+  $('#pcx').onclick=()=>closeCard();
+  pcard.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{const a=b.dataset.pa;
+    if(a==='plan'){closeCard(true);setAnchor({kind:'launch',id});if(location.hash!=='#explore')history.replaceState(null,'','#explore')}
+    else if(a==='cond'){ENV={type:'place',p:d.pt};curEls.forEach(c=>c.el.setAttribute('aria-current','false'));closeCard(true);if(location.hash!=='#explore')history.replaceState(null,'','#explore');if(snap==='peek')setSnap('half');renderEnv();drawStrip();positionCurs();renderAnchorUI();$('#sh-t').focus({preventScroll:true})}
+    else if(a==='det')openDetails(id);
+    else if(a==='more'){const pb=$('#pcb');const o=pb.classList.toggle('open');b.setAttribute('aria-expanded',o);b.textContent=o?'Less':'More'}});
+  if(fromList&&V.k<fitK*3){const r=box(),bot=r.height-(innerWidth<900?visH(snap):0);flyTo(d.x,d.y,fitK*4.5,r.width/2,70+(bot-260)/2)}else ensureVisible(d.x,d.y);
+  placeCard();renderAnchorUI();$('#pc-t').focus({preventScroll:true});
+}
+function placeCard(){if(!CARDP||pcard.hidden)return;const d=CARDP.d,t=pcard.querySelector('.tail');
+  if(PROTO.card!=='marker'){pcard.style.left=pcard.style.top=pcard.style.bottom='';t.hidden=true;
+    /* not enough free map above the sheet: let the card overlap the top of the sheet rather than run under the header */
+    if(innerWidth<900){const r=pcard.getBoundingClientRect(),e=exp.getBoundingClientRect();if(r.top<e.top+70)pcard.style.bottom=Math.max(8,e.height-70-r.height)+'px'}return}
+  const r=box(),x=V.x+d.x*V.k,y=V.y+d.y*V.k,w=pcard.offsetWidth,h=pcard.offsetHeight,bot=r.height-(innerWidth<900?visH(snap):0);
+  const above=y-h-28>64,top=above?y-h-26:Math.min(y+26,bot-h-8),left=Math.max(12,Math.min(r.width-w-12,x-w/2));
+  pcard.style.left=left+'px';pcard.style.top=top+'px';t.hidden=false;t.className='tail '+(above?'down':'up');t.style.left=Math.max(16,Math.min(w-16,x-left))+'px'}
+function closeCard(silent){if(!CARDP)return;const d=CARDP.d;CARDP=null;sel=null;pcard.hidden=true;exp.classList.remove('carding');setSnap(snap);apply();
+  pins.forEach(p=>p.el.setAttribute('aria-current','false'));poiEls.forEach(o=>o.el.setAttribute('aria-current','false'));
+  if(!silent){if(/^#(site|poi)-/.test(location.hash))history.replaceState(null,'','#explore');if(d.el){rovEl=d.el;fixRov();d.el.focus({preventScroll:true})}}renderAnchorUI()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pcard.hidden&&fs.hidden&&ls.hidden&&wsheet.hidden&&$('#dsheet').hidden){e.preventDefault();closeCard()}});
+/* ---- prototype test switches (in the Layers panel) ---- */
+function renderProto(){const el=$('#proto');if(!el)return;
+  const grp=(k,label,opts)=>`<h4 style="margin:14px 0 6px">${label}</h4><div class="opts pt" role="radiogroup" aria-label="${label}">${opts.map(([v,t])=>`<button class="chip" role="radio" aria-checked="${PROTO[k]===v}" aria-pressed="${PROTO[k]===v}" data-proto="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  el.innerHTML=`<h3>Prototype tests</h3><p class="src" style="margin:0">Switch between interaction alternatives. Saved on this device.</p>
+  ${grp('ret','Return to the planning anchor',[['label','On the anchor label'],['float','Floating button'],['sheet','In the sheet']])}
+  ${grp('card','Place card position',[['dock','In free map space'],['marker','Anchored to the marker']])}
+  ${grp('vctx','Scrubber readout follows',[['anchor','Selection or anchor'],['center','Map center']])}
+  <h4 style="margin:14px 0 6px">Spatial model</h4><button class="lrow" role="switch" aria-checked="${PROTO.field}" data-proto="field"><span><b>Show NYOFS model field</b> <small>${MOD?`Every model cell, about 300 m apart · run ${esc(String(MOD.meta.issue).slice(0,16).replace('T',' '))} UTC`:MODERR?'Model data unavailable':'Loading model data'}</small></span><span class="tg" aria-hidden="true"></span></button>`}
+$('#proto').addEventListener('click',e=>{const b=e.target.closest('[data-proto]');if(!b)return;const k=b.dataset.proto;
+  PROTO[k]=k==='field'?!PROTO.field:b.dataset.v;saveProto();renderProto();renderAnchorUI();positionCurs();tKey='';drawStrip();
+  if(CARDP){pcard.classList.toggle('marker',PROTO.card==='marker');placeCard()}if(ENV.type==='station')openCur(ENV.id);else if(ENV.type==='place')renderEnv();
+  const f=$(`[data-proto="${k}"]${k==='field'?'':`[data-v="${PROTO[k]}"]`}`);if(f)f.focus()});
 
 /* routing */
+let lastTab=null;
 function route(){
   const h=location.hash.slice(1)||'explore',site=h.startsWith('site-')?h.slice(5):null,poi=h.startsWith('poi-')?h.slice(4):null,cur=h.startsWith('cur-')?h.slice(4):null,tab=site||poi||cur?'explore':(['explore','sites','saved','safety'].includes(h)?h:'explore');
+  const fromList=lastTab&&lastTab!=='explore';lastTab=tab;
   for(const t of ['explore','sites','saved','safety'])$('#v-'+t).hidden=t!==tab;
   $$('.tabs a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('#top').hidden=!(tab==='explore'||tab==='sites');
   if(tab==='saved')renderSaved();
-  if(tab==='explore'){if(!V.k||V.k===1)fit();site?openSite(site):poi?openPoi(poi):cur?(CST?openCur(cur):(location.hash='explore')):closeSheet()}
+  if(tab==='explore'){if(!V.k||V.k===1)fit();if(sheet.hidden){renderEnv();setSnap('peek')}
+    if(site)openCard('site',site,fromList);else if(poi)openCard('poi',poi,fromList);
+    else if(cur){if(CST)selectStation(cur);else ensureCST().then(()=>selectStation(cur)).catch(()=>{})}
+    else closeCard(true)}
+  renderAnchorUI();
 }
 addEventListener('hashchange',route);
 new ResizeObserver(()=>{if(!$('#v-explore').hidden&&V.k===1)fit()}).observe(mapEl);
 let lastW=0;new ResizeObserver(en=>{const w=en[0].contentRect.width;if(lastW&&Math.abs(w-lastW)>80&&!$('#v-explore').hidden)fit();lastW=w}).observe(document.body);
-syncF();renderLayers();refresh();fit();route();
+syncF();renderLayers();refresh();fit();drawRoute();route();loadModel();
+/* test hook: only when opened from a local file (automated tests), never on the hosted site */
+if(location.protocol==='file:')window.__ev=c=>eval(c);
 }
 </script>
 </body>
