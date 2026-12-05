@@ -143,6 +143,14 @@ main{position:relative;overflow:hidden;grid-row:2}.tabs{grid-row:3}.top[hidden]{
 .callout.y{border-left-color:var(--landing)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:0}dt{color:var(--mute)}dd{margin:0}
 .near{list-style:none;margin:0;padding:0}
+.wxs{list-style:none;margin:0;padding:0 14px;background:var(--bg2);border-radius:16px}
+.wxs>li{border-bottom:1px solid var(--line)}.wxs>li:last-child{border-bottom:0}
+.wxs .wr{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,44%);grid-template-areas:"h h" "v c";align-items:center;gap:2px 12px;padding:12px 0;color:var(--ink);text-decoration:none}
+.wxs a.wr{cursor:pointer}
+.wxs .wh{grid-area:h;display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.wxs .wh span:last-child{text-transform:none;letter-spacing:0;font-weight:400;white-space:nowrap}
+.wxs .wv{grid-area:v}.wxs .wv b{display:flex;align-items:center;gap:4px;font:700 26px/1.1 "Barlow Semi Condensed",sans-serif}.wxs .wv small{display:block;font-size:14px;color:var(--ink);margin-top:2px}
+.wxs svg{grid-area:c;width:100%;height:44px;display:block}.wxs .sp{fill:none;stroke-width:2}.wxs .zl{stroke:var(--line)}
 .near a,.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);padding:4px 2px}
 .near small,.row small{display:block;color:var(--mute);font-size:13px}
 .num{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;text-align:right}
@@ -886,7 +894,7 @@ async function loadCur(s){
     const j=await noaa(p),cp=(j.current_predictions&&j.current_predictions.cp)||[];
     d=cp.map(e=>{let v=+e.Velocity_Major;const ty=String(e.Type||'').toLowerCase();if(ty==='ebb'&&v>0)v=-v;if(ty==='flood'&&v<0)v=-v;if(ty==='slack')v=0;return {t:gmt(e.Time),v,ty,fd:+e.meanFloodDir,ed:+e.meanEbbDir}}).filter(e=>!isNaN(e.t)&&!isNaN(e.v)).sort((a,b)=>a.t-b.t);
     sset(k,d)}catch(e){d=[]}}
-  CEV[s.id]=d;CPEND.delete(s.id);renderCurs();renderEnvCond();if(ENV.type==='station'&&ENV.id===s.id)openCur(s.id);if(!wsheet.hidden)renderWxSheet()}
+  CEV[s.id]=d;CPEND.delete(s.id);renderCurs();renderEnvCond();if(ENV.type==='station'&&ENV.id===s.id)openCur(s.id);else renderNearWx();if(!wsheet.hidden)renderWxSheet()}
 let cq=[],cActive=0;
 function pumpCur(){while(cActive<4&&cq.length){const s=cq.shift();if(CEV[s.id]||CPEND.has(s.id))continue;cActive++;loadCur(s).finally(()=>{cActive--;pumpCur()})}}
 function queueCurLoads(){if(!LS.cur||!CST)return;const r=box(),m=80,cx=r.width/2,cy=r.height/2;
@@ -945,11 +953,39 @@ function curveSVG(s,T){
 }
 document.addEventListener('click',e=>{const sv=e.target.closest('.ccurve svg');if(!sv)return;const r=sv.getBoundingClientRect(),W=+sv.dataset.w,L=+sv.dataset.l,R=+sv.dataset.r,x=(e.clientX-r.left)/r.width*W;
   const t=+sv.dataset.t0+Math.min(1,Math.max(0,(x-L)/(W-L-R)))*(+sv.dataset.t1-+sv.dataset.t0);stopPlay();if(t<=Date.now()){setSim(0);return}tBase=q15();setSim(Math.round((t-tBase)/(15*60e3)))});
+/* nearest NOAA water data stations to a selected current station: other current stations and tide stations, at the map time */
+let NWX=null;
+const bearing=(a,b)=>{const r=Math.PI/180,y=Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r);return (Math.atan2(y,x)/r+360)%360};
+function spark(f,T,col,zero){const W=160,H=44,n=48,t0=T-12*3600e3,t1=T+12*3600e3,pts=[];
+  for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,v=f(t);if(v!=null)pts.push([i/n*W,v])}if(pts.length<8)return '';
+  let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));if(zero){const m=Math.max(Math.abs(lo),Math.abs(hi),.5);lo=-m;hi=m}if(hi-lo<.1)hi=lo+.1;
+  const Y=v=>(H-4-(v-lo)/(hi-lo)*(H-8)).toFixed(1),d='M'+pts.map(p=>p[0].toFixed(1)+' '+Y(p[1])).join('L'),v=f(T);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${zero?`<line class="zl" x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}"/>`:''}<path d="${d}L${W} ${H}L0 ${H}Z" fill="${col}" opacity=".15"/><path class="sp" d="${d}" stroke="${col}" vector-effect="non-scaling-stroke"/>${v!=null?`<circle cx="${W/2}" cy="${Y(v)}" r="3.5" fill="${col}" stroke="var(--bg2)" stroke-width="1.5"/>`:''}</svg>`}
+const curSigned=(st,t)=>{const c=curNow(st,t);return c?(c.type==='ebb'?-c.kt:c.type==='slack'?0:c.kt):null};
+function nearWxHTML(s,T){
+  const where=o=>`${nm(s,o).toFixed(1)} nmi ${card(bearing(s,o))}`,at=simT==null?'now':fmtT(new Date(T));
+  const cur=(CST||[]).filter(o=>o.id!==s.id).map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,2);
+  const tide=NWX&&NWX.id===s.id?NWX.ts:[];
+  const rows=[...tide.map(([o,d])=>({o,d,k:'t'})),...cur.map(([o,d])=>({o,d,k:'c'}))].sort((a,b)=>a.d-b.d).map(({o,k})=>{
+    if(k==='t'){const ev=TEV[o.id],td=ev&&tideAt(ev,T),nx=td?td.next:[],hi=nx.find(e=>e.type==='H'),lw=nx.find(e=>e.type==='L');
+      return `<li><div class="wr" aria-label="Tide station ${esc(o.name)}, ${where(o)}${td?`: ${td.h.toFixed(1)} feet, ${td.rising?'rising':'falling'}`:''}"><span class="wh"><span>Tide · ${esc(o.name)}</span><span>${where(o)}</span></span>
+      <span class="wv"><b>${td?td.h.toFixed(1)+' ft':ev?'No data':'Loading'}</b>${td?`<small>${td.rising?'Rising':'Falling'}</small><small>${hi?`<span aria-label="next high">↑</span> ${fmtT(new Date(hi.t))}`:''}${lw?`&ensp;<span aria-label="next low">↓</span> ${fmtT(new Date(lw.t))}`:''}</small>`:''}</span>${ev?spark(t=>{const x=tideAt(ev,t);return x&&x.h},T,'#1f7a99',false):''}</div></li>`}
+    const c=curNow(o,T);
+    return `<li><a class="wr" href="#cur-${esc(o.id)}" aria-label="Current station ${esc(o.name)}, ${where(o)}${c?`: ${c.type==='slack'?'slack':`${c.type} ${c.kt.toFixed(1)} knots toward ${card(c.dir)}`}`:''}"><span class="wh"><span>Current · ${esc(o.name)}</span><span>${where(o)}</span></span>
+      <span class="wv"><b style="${c?`color:${curCol(c)}`:''}">${c?(c.type==='slack'?'Slack':`${arrowCur(c.dir)}${c.kt.toFixed(1)} kt`):CEV[o.id]?'No data':'Loading'}</b>${c?`<small>${c.type==='slack'?'Turning':`${c.type==='flood'?'Flood':'Ebb'} toward ${card(c.dir)}`}</small>${c.nextSlack?`<small>Slack ${fmtT(new Date(c.nextSlack))}</small>`:''}`:''}</span>${CEV[o.id]?spark(t=>curSigned(o,t),T,'#1258b8',true):''}</a></li>`}).join('');
+  return `<h3>Nearest water data stations <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">NOAA predictions, ${at}</span></h3>
+  ${rows?`<ul class="wxs">${rows}</ul><p class="wsrc">Distance and direction from this station. Curves show 12 hours either side; the dot marks ${at==='now'?'now':'the map time'}. Tide heights are feet above MLLW. Tap a current station to inspect it.</p>`:`<p class="wsrc">Finding nearby stations.</p>`}`}
+function renderNearWx(){const el=$('#nearwx');if(!el||ENV.type!=='station')return;const s=CST&&CST.find(x=>x.id===ENV.id);if(s)el.innerHTML=nearWxHTML(s,mapT())}
+async function fillNearWx(s){
+  if(!NWX||NWX.id!==s.id)NWX={id:s.id,ts:[]};
+  for(const [o] of (CST||[]).filter(o=>o.id!==s.id).map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,2))if(!CEV[o.id]&&!CPEND.has(o.id))cq.push(o);pumpCur();
+  try{await ensureTST();if(!NWX||NWX.id!==s.id)return;NWX.ts=TST.map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).filter((x,i)=>i===0||x[1]<=6).slice(0,3);renderNearWx();
+    await Promise.all(NWX.ts.map(([o])=>loadTideAt(o.id).catch(()=>{TEV[o.id]=[]})));renderNearWx()}catch(e){}}
 function openCur(id){
   const s=CST&&CST.find(x=>x.id===id);if(!s){location.hash='explore';return}
   if(!LS.cur){LS.cur=true;renderLayers()}
   curEls.forEach(c=>c.el.setAttribute('aria-current',c.s.id===id));const keep=$('#sb')?$('#sb').scrollTop:0,same=sheet.dataset.env==='station:'+id;
-  const T=mapT(),c=curNow(s,T),near=S.map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+  const T=mapT(),c=curNow(s,T);fillNearWx(s);
   if(!CEV[id]&&!CPEND.has(id)){cq.unshift(s);pumpCur()}
   sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
   <div id="shtop">${backLink()}<div class="sh-head"><span class="kb"><span class="sw" style="--c:#1258b8;width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${G.cur}</svg></span>Tidal current <i class="ctx ctxi">Inspecting</i></span><button class="x" id="close" aria-label="Close current details and return to ${esc(anchorName())}">&times;</button></div>
@@ -959,7 +995,7 @@ function openCur(id){
   ${c?`<h3>${simT==null?'Coming up':'After '+fmtT(new Date(T))}</h3><ul class="near">${c.next.map(e=>`<li><span class="row" style="grid-template-columns:5.5em minmax(0,1fr) auto"><span class="num" style="text-align:left">${fmtT(new Date(e.t))}</span><span>${e.ty==='slack'?'Slack':e.ty==='flood'?'Max flood':'Max ebb'}</span><span class="num">${e.ty==='slack'?'':Math.abs(e.v).toFixed(1)+' kt'}</span></span></li>`).join('')}</ul>`:''}
   <div id="modelchk">${modelCheckRow(s,T)}</div>
   <p class="callout">Arrows point where the water flows. Speeds are NOAA predictions, not live measurements; wind and rain change real conditions.</p>
-  <h3>Nearest Water Trail sites <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
+  <div id="nearwx">${nearWxHTML(s,T)}</div>
   <p class="src">Source: NOAA Tides and Currents. Not for navigation.</p></div>`;
   sheet.dataset.env='station:'+id;sheet.hidden=false;wireSheet();if(same&&$('#sb'))$('#sb').scrollTop=keep;
 }
