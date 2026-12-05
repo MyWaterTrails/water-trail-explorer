@@ -97,7 +97,7 @@ main{position:relative;overflow:hidden;grid-row:2}.tabs{grid-row:3}.top[hidden]{
 .pin i{display:block;width:16px;height:16px;border-radius:50%;background:var(--launch);box-shadow:0 0 0 2.5px var(--ring),0 1px 5px rgba(0,0,0,.35);transition:scale .15s}
 .pin.landing i{width:11px;height:11px;border-radius:2px;background:var(--landing);rotate:45deg;box-shadow:0 0 0 2px #3b2f00,0 1px 5px rgba(0,0,0,.3)}
 .pin:hover i,.pin[aria-current=true] i{scale:1.45}
-.pin[aria-current=true]{z-index:2}.pin[aria-current=true]::after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid var(--ink)}
+.pin[aria-current=true]{z-index:2}.pin[aria-current=true]::after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid var(--sel)}
 .pin span{display:none;position:absolute;left:36px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:1px 6px;border-radius:6px;white-space:nowrap}
 #map[data-z="3"] .pin:not(.nolab) span{display:block}
 .pin[hidden],.pin.clu{display:none}
@@ -178,7 +178,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 .poi{pointer-events:auto;position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
 .poi i,.sw{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--c);box-shadow:0 0 0 2px var(--ring),0 1px 4px rgba(0,0,0,.35);transition:scale .15s}
 .poi svg,.sw svg{width:16px;height:16px}
-.poi:hover i,.poi[aria-current=true] i{scale:1.3}.poi[aria-current=true] i{box-shadow:0 0 0 2px var(--ring),0 0 0 5px var(--ink)}
+.poi:hover i,.poi[aria-current=true] i{scale:1.3}.poi[aria-current=true] i{box-shadow:0 0 0 2px var(--ring),0 0 0 5px var(--sel)}
 .zone{fill:#b3121f;fill-opacity:.16;stroke:#b3121f;stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
 #map.nosites #pins,#map.nosites #clus{display:none}
 #map[data-z="1"] .poi i{width:11px;height:11px;border-radius:3px;box-shadow:0 0 0 1.5px var(--ring)}#map[data-z="1"] .poi svg{display:none}
@@ -205,6 +205,16 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 .wac.wa2{background:light-dark(#fde8ea,#3a1216);border-left-color:#c2333f}.wac b{display:block;font-size:16px;margin-bottom:2px}.wac ul{margin:6px 0 0;padding-left:18px}.wac p{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .crow .wtag{color:#9a5b00;font-weight:700}.crow .wtag.wa2{color:#b3262f}
 .cur[aria-current=true]::after{content:"";position:absolute;inset:4px;border-radius:50%;border:3px solid var(--ink)}
+:root{--sel:light-dark(#c2410c,#fb923c)}
+#map[data-sel=halo] .cur[aria-current=true]::after{inset:0;border:2px solid var(--sel);background:color-mix(in srgb,var(--sel) 14%,transparent)}
+#map[data-sel=halo] .cur[aria-current=true] span{background:var(--bg);box-shadow:0 0 0 2px var(--sel)}
+#map[data-sel=fill] .cur[aria-current=true]::after{display:none}
+#map[data-sel=fill] .cur[aria-current=true] svg path{stroke:var(--sel);fill:var(--sel)}
+#map[data-sel=fill] .cur[aria-current=true] span{background:var(--sel);color:light-dark(#fff,#1c0a00)}
+.ctx{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-style:normal;font-weight:700;line-height:18px}
+.ctx.ctxi{background:light-dark(#fdeadf,#3a1d0e);color:light-dark(#9a3412,#fdba74)}.ctx.ctxa{background:light-dark(#e3edf4,#16323f);color:light-dark(#1f4f6b,#a9d2ea)}
+#lead{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible}#lead[hidden]{display:none}
+#lead line{stroke:var(--sel);stroke-width:2;stroke-dasharray:4 4}#lead circle{fill:var(--sel)}
 .crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .crow small{grid-column:1/-1;color:var(--mute);font-size:13px}.crow .cv{display:flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
 .tide{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}.tide .big2{font:700 30px/1 "Barlow Semi Condensed",sans-serif}
@@ -289,6 +299,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
     <button class="windw" id="windw" hidden aria-haspopup="dialog" aria-expanded="false"></button>
     <button class="fret" id="fret" hidden></button>
     <div class="pcard" id="pcard" role="dialog" aria-labelledby="pc-t" hidden></div>
+    <svg id="lead" aria-hidden="true" hidden><line/><circle r="3"/></svg>
     <button class="wx" id="wx" hidden aria-haspopup="dialog" aria-expanded="false"></button>
     <p class="attr" id="attr"></p>
     <div class="tbar" id="tbar" hidden role="group" aria-label="Current arrows time">
@@ -941,7 +952,7 @@ function openCur(id){
   const T=mapT(),c=curNow(s,T),near=S.map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
   if(!CEV[id]&&!CPEND.has(id)){cq.unshift(s);pumpCur()}
   sheet.innerHTML=`<div class="grab"><button class="handle" id="hdl" aria-controls="sb"></button></div><div class="sb" id="sb">
-  <div id="shtop">${backLink()}<div class="sh-head"><span class="kb"><span class="sw" style="--c:#1258b8;width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${G.cur}</svg></span>Tidal current · selected arrow</span><button class="x" id="close" aria-label="Close current details and return to ${esc(anchorName())}">&times;</button></div>
+  <div id="shtop">${backLink()}<div class="sh-head"><span class="kb"><span class="sw" style="--c:#1258b8;width:20px;height:20px;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px">${G.cur}</svg></span>Tidal current <i class="ctx ctxi">Inspecting</i></span><button class="x" id="close" aria-label="Close current details and return to ${esc(anchorName())}">&times;</button></div>
   <h2 id="sh-t" tabindex="-1">${esc(s.name)}</h2><p class="meta">NOAA ${s.type==='S'?'subordinate (offset) ':''}current station ${esc(s.id)}${s.depth!=null?` · ${s.depth} ft bin`:''}</p>
   <ul class="facts" aria-label="Current at ${simT==null?'now':fmtT(new Date(T))}">${simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:''}${c?`<li style="color:${curCol(c)}">${c.type==='slack'?(simT==null?'Slack now':'Slack'):`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt toward ${card(c.dir)}`}</li>${c.nextSlack?`<li>Next slack ${fmtT(new Date(c.nextSlack))}</li>`:''}${(w=>w?`<li style="color:${w.lvl===2?'#b3262f':'#9a5b00'}">${wacTxt(w)}</li>`:'')(wac(s,T))}`:`<li>Loading prediction</li>`}</ul></div>
   ${c?`<div class="ccurve">${curveSVG(s,T)}</div>${wacBox(s,simT==null?Date.now():T)}`:''}
@@ -1140,9 +1151,10 @@ $('#dsheet').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagati
 
 /* ===== Explore model: Explore = Area + Time. The sheet always holds environmental context;
    place markers open a card over the map; the planning anchor persists through inspection. ===== */
-var PROTO={ret:'label',card:'dock',vctx:'anchor',field:false};
+var PROTO={ret:'label',card:'dock',vctx:'anchor',sel:'halo',field:false};
 try{Object.assign(PROTO,JSON.parse(localStorage.getItem('wte-proto')||'{}'))}catch(e){}
-{const q=new URLSearchParams(location.search);for(const k of ['ret','card','vctx'])if(q.get(k))PROTO[k]=q.get(k);if(q.get('field'))PROTO.field=q.get('field')==='1'}
+{const q=new URLSearchParams(location.search);for(const k of ['ret','card','vctx','sel'])if(q.get(k))PROTO[k]=q.get(k);if(q.get('field'))PROTO.field=q.get('field')==='1'}
+mapEl.dataset.sel=PROTO.sel;
 const saveProto=()=>{try{localStorage.setItem('wte-proto',JSON.stringify(PROTO))}catch(e){}};
 const SAMPLE_ROUTE={kind:'route',id:'sample',name:'Pier 4 to Pier 26',from:'pier-4-beach',to:'pier-26-kayak-dock',
   pts:[[40.6967,-73.9991],[40.6990,-74.0040],[40.6984,-74.0110],[40.6992,-74.0200],[40.7060,-74.0218],[40.7150,-74.0192],[40.7216,-74.0150]]};
@@ -1174,7 +1186,7 @@ function renderAnchorUI(){
   fr.hidden=!(PROTO.ret==='float'&&away);if(!fr.hidden){const h=BACK+esc(retLabel());if(fr.innerHTML!==h)fr.innerHTML=h}
 }
 $('#fret').onclick=()=>returnToAnchor();
-let ancT=0;const renderAnchorUISoon=()=>{if(ancT)return;ancT=requestAnimationFrame(()=>{ancT=0;renderAnchorUI();if(CARDP&&PROTO.card==='marker')placeCard()})};
+let ancT=0;const renderAnchorUISoon=()=>{if(ancT)return;ancT=requestAnimationFrame(()=>{ancT=0;renderAnchorUI();if(CARDP){if(PROTO.card==='marker')placeCard();else drawLead()}})};
 function returnToAnchor(){
   if(!ANCHOR)return;closeCard(true);ENV={type:'anchor'};curEls.forEach(c=>c.el.setAttribute('aria-current','false'));
   if(location.hash&&location.hash!=='#explore')history.replaceState(null,'','#explore');
@@ -1211,8 +1223,8 @@ function renderEnv(){
   if(ENV.type==='station'){openCur(ENV.id);return}
   const p=envTarget();if(!p){sheet.innerHTML='<div class="sb" id="sb"><div id="shtop"><h2 id="sh-t" tabindex="-1">Choose a launch</h2><p class="meta">Pick a site on the map to plan from.</p></div></div>';sheet.hidden=false;wireSheet();return}
   const route=ENV.type==='anchor'&&ANCHOR&&ANCHOR.kind==='route',place=ENV.type==='place';
-  const head=place?`<span class="kb">Conditions here · inspecting</span><button class="x" id="close" aria-label="Close and return to ${esc(anchorName())}">&times;</button>`
-    :`<span class="kb">${FLAG}${route?'Your route':'Your launch'}</span>`;
+  const head=place?`<span class="kb">Conditions here <i class="ctx ctxi">Inspecting</i></span><button class="x" id="close" aria-label="Close and return to ${esc(anchorName())}">&times;</button>`
+    :`<span class="kb">${FLAG}${route?'Your route':'Your launch'} <i class="ctx ctxa">Planning anchor</i></span>`;
   const meta=route?`Starts at ${esc(byId[ANCHOR.from].name)}, ends at ${esc(byId[ANCHOR.to].name)} · sample route, not a recommended course`:p.site?`${esc(p.site.waterway)} · ${esc(p.site.borough)}`:esc(p.where||'');
   const acts=place?`<div class="acts"><button class="btn" id="mkanchor">${p.site?'Plan from here':'Back'}</button></div>`
     :`<div class="acts">${route?`<button class="btn" id="tolaunch">Use launch only</button>`:`<button class="btn" id="toroute">Try sample route</button>`}<button class="btn" id="anchdet">Launch details</button></div>`;
@@ -1342,11 +1354,27 @@ function openCard(kind,id,fromList){
 function placeCard(){if(!CARDP||pcard.hidden)return;const d=CARDP.d,t=pcard.querySelector('.tail');
   if(PROTO.card!=='marker'){pcard.style.left=pcard.style.top=pcard.style.bottom='';t.hidden=true;
     /* not enough free map above the sheet: let the card overlap the top of the sheet rather than run under the header */
-    if(innerWidth<900){const r=pcard.getBoundingClientRect(),e=exp.getBoundingClientRect();if(r.top<e.top+70)pcard.style.bottom=Math.max(8,e.height-70-r.height)+'px'}return}
+    if(innerWidth<900){const r=pcard.getBoundingClientRect(),e=exp.getBoundingClientRect();if(r.top<e.top+70)pcard.style.bottom=Math.max(8,e.height-70-r.height)+'px';
+      /* keep the selected marker visible: if the docked card would cover it, move the card up under the map controls; if it still covers it, pan the map a little */
+      const m=mapEl.getBoundingClientRect(),my=m.top+V.y+d.y*V.k,c=pcard.getBoundingClientRect();
+      if(my>c.top-22&&my<c.bottom+22){const ctl=[$('#anc'),$('#lbtn')].filter(x=>x&&!x.hidden&&x.offsetParent).reduce((t,x)=>Math.max(t,x.getBoundingClientRect().bottom),m.top+60);
+        pcard.style.top=Math.round(ctl+8-e.top)+'px';pcard.style.bottom='auto';const c2=pcard.getBoundingClientRect(),bot=m.top+box().height-visH(snap);
+        if(my>c2.top-22&&my<c2.bottom+22){const want=Math.min(c2.bottom+64,bot-24);if(want>=c2.bottom+36){V.y+=want-my;apply()}}}}
+    drawLead();return}
   const r=box(),x=V.x+d.x*V.k,y=V.y+d.y*V.k,w=pcard.offsetWidth,h=pcard.offsetHeight,bot=r.height-(innerWidth<900?visH(snap):0);
   const above=y-h-28>64,top=above?y-h-26:Math.min(y+26,bot-h-8),left=Math.max(12,Math.min(r.width-w-12,x-w/2));
-  pcard.style.left=left+'px';pcard.style.top=top+'px';t.hidden=false;t.className='tail '+(above?'down':'up');t.style.left=Math.max(16,Math.min(w-16,x-left))+'px'}
-function closeCard(silent){if(!CARDP)return;const d=CARDP.d;CARDP=null;sel=null;pcard.hidden=true;exp.classList.remove('carding');setSnap(snap);apply();
+  pcard.style.left=left+'px';pcard.style.top=top+'px';drawLead();t.hidden=false;t.className='tail '+(above?'down':'up');t.style.left=Math.max(16,Math.min(w-16,x-left))+'px'}
+/* free-space card: a dashed leader line ties the card to its marker so the map underneath stays readable */
+function drawLead(){const ld=$('#lead');if(!ld)return;
+  if(!CARDP||pcard.hidden||PROTO.card==='marker'){ld.hidden=true;return}
+  const o=ld.getBoundingClientRect(),m=mapEl.getBoundingClientRect(),c=pcard.getBoundingClientRect(),d=CARDP.d;
+  const mx=m.left-o.left+V.x+d.x*V.k,my=m.top-o.top+V.y+d.y*V.k,cl=c.left-o.left,cr=c.right-o.left,ct=c.top-o.top,cb=c.bottom-o.top;
+  const r=box(),bot=m.top-o.top+r.height-(innerWidth<900?visH(snap):0);
+  const below=my-18>cb+8,above=my+18<ct-8;
+  if(mx<m.left-o.left||mx>m.right-o.left||my<m.top-o.top||my>bot||(!below&&!above)){ld.hidden=true;return}
+  const sx=Math.max(cl+16,Math.min(cr-16,mx)),sy=below?cb:ct,ey=below?my-18:my+18;
+  const L=ld.querySelector('line'),C=ld.querySelector('circle');L.setAttribute('x1',sx);L.setAttribute('y1',sy);L.setAttribute('x2',mx);L.setAttribute('y2',ey);C.setAttribute('cx',sx);C.setAttribute('cy',sy);ld.hidden=false}
+function closeCard(silent){if(!CARDP)return;const d=CARDP.d;CARDP=null;sel=null;pcard.hidden=true;drawLead();exp.classList.remove('carding');setSnap(snap);apply();
   pins.forEach(p=>p.el.setAttribute('aria-current','false'));poiEls.forEach(o=>o.el.setAttribute('aria-current','false'));
   if(!silent){if(/^#(site|poi)-/.test(location.hash))history.replaceState(null,'','#explore');if(d.el){rovEl=d.el;fixRov();d.el.focus({preventScroll:true})}}renderAnchorUI()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pcard.hidden&&fs.hidden&&ls.hidden&&wsheet.hidden&&$('#dsheet').hidden){e.preventDefault();closeCard()}});
@@ -1355,12 +1383,13 @@ function renderProto(){const el=$('#proto');if(!el)return;
   const grp=(k,label,opts)=>`<h4 style="margin:14px 0 6px">${label}</h4><div class="opts pt" role="radiogroup" aria-label="${label}">${opts.map(([v,t])=>`<button class="chip" role="radio" aria-checked="${PROTO[k]===v}" aria-pressed="${PROTO[k]===v}" data-proto="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
   el.innerHTML=`<h3>Prototype tests</h3><p class="src" style="margin:0">Switch between interaction alternatives. Saved on this device.</p>
   ${grp('ret','Return to the planning anchor',[['label','On the anchor label'],['float','Floating button'],['sheet','In the sheet']])}
+  ${grp('sel','Selected arrow',[['halo','Halo'],['fill','Filled label'],['ring','Ring']])}
   ${grp('card','Place card position',[['dock','In free map space'],['marker','Anchored to the marker']])}
   ${grp('vctx','Scrubber readout follows',[['anchor','Selection or anchor'],['center','Map center']])}
   <h4 style="margin:14px 0 6px">Spatial model</h4><button class="lrow" role="switch" aria-checked="${PROTO.field}" data-proto="field"><span><b>Show NYOFS model field</b> <small>${MOD?`Every model cell, about 300 m apart · run ${esc(String(MOD.meta.issue).slice(0,16).replace('T',' '))} UTC`:MODERR?'Model data unavailable':'Loading model data'}</small></span><span class="tg" aria-hidden="true"></span></button>`}
 $('#proto').addEventListener('click',e=>{const b=e.target.closest('[data-proto]');if(!b)return;const k=b.dataset.proto;
-  PROTO[k]=k==='field'?!PROTO.field:b.dataset.v;saveProto();renderProto();renderAnchorUI();positionCurs();tKey='';drawStrip();
-  if(CARDP){pcard.classList.toggle('marker',PROTO.card==='marker');placeCard()}if(ENV.type==='station')openCur(ENV.id);else if(ENV.type==='place')renderEnv();
+  PROTO[k]=k==='field'?!PROTO.field:b.dataset.v;saveProto();mapEl.dataset.sel=PROTO.sel;renderProto();renderAnchorUI();positionCurs();tKey='';drawStrip();
+  if(CARDP){pcard.classList.toggle('marker',PROTO.card==='marker');placeCard()}else drawLead();if(ENV.type==='station')openCur(ENV.id);else if(ENV.type==='place')renderEnv();
   const f=$(`[data-proto="${k}"]${k==='field'?'':`[data-v="${PROTO[k]}"]`}`);if(f)f.focus()});
 
 /* routing */
