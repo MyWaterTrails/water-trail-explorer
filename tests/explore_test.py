@@ -72,6 +72,12 @@ async def main():
         ok('selected arrow marked', await ev("document.querySelector('.cur[data-cur=NYH1927]').getAttribute('aria-current')") == 'true')
         ok('arrow and speed label are one button', await ev("!!document.querySelector('.cur[data-cur=NYH1927] span')"))
         await pg.screenshot(path='tests/out/ex_02_arrow_half.png')
+        ok('selected arrow uses the halo treatment by default', await ev("document.getElementById('map').dataset.sel") == 'halo')
+        ok('station sheet says Inspecting', 'Inspecting' in await pg.text_content('#sheet .sh-head'))
+        await ev("PROTO.sel='fill';mapEl.dataset.sel='fill'"); await pg.wait_for_timeout(150)
+        ok('filled label treatment colors the speed label', await ev("getComputedStyle(document.querySelector('.cur[data-cur=NYH1927] span')).color") in ('rgb(255, 255, 255)',))
+        await pg.screenshot(path='tests/out/ex_02b_arrow_fill.png')
+        await ev("PROTO.sel='halo';mapEl.dataset.sel='halo'")
 
         # 3. already expanded: content swaps in place, height kept
         await ev("setSnap('full')"); await pg.wait_for_timeout(450); h0 = await ev("document.getElementById('sheet').offsetHeight")
@@ -131,7 +137,12 @@ async def main():
         d = await ev("(()=>{const r=document.getElementById('pcard').getBoundingClientRect(),m=document.querySelector('.poi[aria-current=true]').getBoundingClientRect();const mx=m.x+m.width/2,my=m.y+m.height/2;return Math.min(Math.abs(r.bottom-my),Math.abs(r.top-my))})()")
         ok('marker-anchored card sits next to its marker', d < 72, f'{d:.0f}px')
         await pg.screenshot(path='tests/out/ex_08_card_marker.png')
-        await ev("PROTO.card='dock'"); await pg.click('#pcx')
+        await ev("PROTO.card='dock';pcard.classList.remove('marker');placeCard()"); await pg.wait_for_timeout(200)
+        ld = await ev("(()=>{const l=document.getElementById('lead');if(l.hidden)return null;const L=l.querySelector('line'),m=document.querySelector('.poi[aria-current=true]').getBoundingClientRect(),o=l.getBoundingClientRect();return Math.abs(+L.getAttribute('x2')-(m.x+m.width/2-o.x))})()")
+        ok('free-space card has a leader line to its marker', ld is not None and ld < 3, str(ld))
+        await pg.screenshot(path='tests/out/ex_08b_card_leader.png')
+        await pg.click('#pcx')
+        ok('leader line goes away with the card', await ev("document.getElementById('lead').hidden"))
 
         # 9. supporting arrows from the model, only where it agrees with the station
         await ev("const s=CST.find(x=>x.id==='NYH1927');const r=box();V.k=fitK*6;V.x=r.width/2-s.x*V.k;V.y=r.height*0.35-s.y*V.k;apply()"); await pg.wait_for_timeout(600)
