@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Water Trail Explorer</title>
+<title>My Water Trails Explorer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -209,6 +209,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 .cur.wa::before{content:"";position:absolute;inset:3px;border-radius:50%;background:rgba(242,159,5,.30);border:2.5px solid #c27a00}
 .cur.wa2::before{background:rgba(194,51,63,.22);border-color:#c2333f}
 .tref .wa{color:#9a5b00;font-weight:700}.tref .wa2{color:#b3262f}
+.howc{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--bg2)}.howc summary{cursor:pointer;font-weight:700;min-height:28px;display:flex;align-items:center}.howc p{margin:8px 0 2px;font-size:15px;line-height:1.45}
 .wac{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:light-dark(#fff4dc,#3a2a0a);border-left:5px solid #c27a00;font-size:15px}
 .wac.wa2{background:light-dark(#fde8ea,#3a1216);border-left-color:#c2333f}.wac b{display:block;font-size:16px;margin-bottom:2px}.wac ul{margin:6px 0 0;padding-left:18px}.wac p{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .crow .wtag{color:#9a5b00;font-weight:700}.crow .wtag.wa2{color:#b3262f}
@@ -284,12 +285,12 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 <body>
 <div class="app">
 <header class="top" id="top">
-  <h1 class="sr">Water Trail Explorer</h1>
+  <h1 class="sr">My Water Trails Explorer</h1>
   <div class="hbar">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1258b8"/><path d="M5 20c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5 3 2.5 6 2.5M5 26c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5 3 2.5 6 2.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M9 15 25 7" stroke="#f4bd12" stroke-width="3" stroke-linecap="round"/></svg>
     <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       <label class="sr" for="q">Search sites, waterways or boroughs</label>
-      <input id="q" type="search" placeholder="Search 83 paddling sites" autocomplete="off"></div>
+      <input id="q" type="search" placeholder="Search paddling sites" autocomplete="off"></div>
     <button class="fbtn" id="fbtn" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.5" stroke="currentColor" stroke-width="2.2" fill="none"/><circle cx="10" cy="17" r="2.5" stroke="currentColor" stroke-width="2.2" fill="none"/></svg><span>Filters</span><span class="badge" id="fcount" hidden></span></button>
   </div>
   <div class="active" id="active" hidden></div>
@@ -324,24 +325,24 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
   <section class="view" id="v-saved" hidden><div class="list" id="saved"></div></section>
   <section class="view" id="v-safety" hidden><div class="doc">
     <h2>Know before you go</h2>
-    <p class="lead">New York Harbor is a demanding place for human-powered boats: strong tides and currents, fast commercial traffic and plenty of other hazards. If you are new to harbor paddling, go with experienced partners or train with a community boathouse or a professional guide.</p>
+    <p class="lead">New York Harbor has strong tides and currents, fast commercial traffic and other navigational hazards. Community boathouses and professional guides offer instruction and group paddles.</p>
     <section class="blk card" aria-labelledby="h-map">
       <h3 id="h-map">Reading the map</h3>
       <ul class="key">
-        <li><span class="ic"><i class="mk"></i></span><span><b>Launch site.</b> A recognized Water Trail launch where you can get on and off the water from the street.</span></li>
-        <li><span class="ic"><i class="mk landing"></i></span><span><b>Landing.</b> A rest stop or emergency haul-out. Not officially part of the Water Trail, and access to or from the street is generally not permitted.</span></li>
+        <li><span class="ic"><i class="mk"></i></span><span><b>Launch site.</b> A designated launch where you can get on and off the water from the street.</span></li>
+        <li><span class="ic"><i class="mk landing"></i></span><span><b>Landing.</b> A place to land that is not a designated launch. Read each site's description for tide and access conditions.</span></li>
         <li><span class="ic"><i class="mkc">3</i></span><span><b>Group.</b> Several sites close together. Tap to zoom in.</span></li>
-        <li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".6"/></svg></span><span><b>Layers.</b> Hazards, boat traffic, security zones and more. Turn them on with the Layers button on the map.</span></li>
+        <li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".6"/></svg></span><span><b>Layers.</b> Boat traffic, security zones, water movement and more. Turn them on with the Layers button on the map.</span></li>
       </ul>
       <h4>Sites by waterway</h4>
       <ul class="counts" id="bars"></ul>
     </section>
     <section class="blk" aria-labelledby="h-permit"><h3 id="h-permit">Permits</h3>
-      <p>Launching at Water Trail sites in NYC parks requires a NYC Parks permit (listed at $15 on the 2023 map). Sites run by other agencies and clubs set their own rules, so check with the site manager before you paddle. <a href="https://www.nycgovparks.org/facilities/kayak/rules" target="_blank" rel="noopener">NYC Parks kayak rules</a></p></section>
-    <section class="blk" aria-labelledby="h-tide"><h3 id="h-tide">Plan around the tide</h3>
-      <p>Many sites change character with the tide. Some turn to mudflat at low water, others disappear at high water. Each site's "Things to know" flags what the map notes say. Check predicted tides and currents before you go: <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA Tides and Currents</a></p></section>
+      <p>Launching from NYC Parks launch sites requires a NYC Parks permit (listed at $15 on the 2023 map). Sites run by other agencies and clubs set their own rules; each site lists its manager. <a href="https://www.nycgovparks.org/facilities/kayak/rules" target="_blank" rel="noopener">NYC Parks kayak rules</a></p></section>
+    <section class="blk" aria-labelledby="h-tide"><h3 id="h-tide">Tides at the sites</h3>
+      <p>Many sites change with the tide. Some become mudflat at low water; others narrow or disappear at high water. Each site's description says what the source map notes. Tide and current predictions: <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA Tides and Currents</a></p></section>
     <section class="blk" aria-labelledby="h-data"><h3 id="h-data">About this data</h3>
-      <p>All 83 sites come from the 2023 NYC Water Trail map (a Google Earth KML). Access types and "Things to know" are generated from each site's description and may miss details. Map layers come from the New York Harbor Kayakers Guide 2026, with approximate positions. Distances are straight lines over the water, not paddling routes. Photos are illustrated placeholders until the map's original photos are available. This is an unofficial prototype, not a NYC Parks product.</p></section>
+      <p>Launch and landing sites come from NYC Parks' 2023 NYC Water Trail map (a Google Earth KML), with corrections marked "Updated by My Water Trails". Access types and a few site notes are generated from each site's description and may miss details. Map layers come from the New York Harbor Kayakers Guide 2025, a work in progress that is not for navigation; positions are approximate. Distances are straight lines over the water, not paddling routes. Photos are illustrated placeholders until the map's original photos are available. This is an unofficial prototype, not a NYC Parks product.</p></section>
   </div></section>
 </main>
 <nav class="tabs" aria-label="Main">
@@ -361,7 +362,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
   <div class="lg"><h3>Base map</h3><div class="opts" role="radiogroup" aria-label="Base map" id="basemaps"></div></div>
   <div id="lgroups"></div>
   <div class="lg" id="proto"></div>
-  <p class="src">Layers other than Water Trail sites come from the New York Harbor Kayakers Guide 2026. Their map positions are approximate.</p>
+  <p class="src">Layers other than launch and landing sites and tidal currents come from the New York Harbor Kayakers Guide 2025, a work in progress that is not for navigation and may be incomplete. Map positions are approximate.</p>
   <div class="fa"><button class="btn" id="lreset">Reset</button><button class="btn pri" id="ldone">Done</button></div>
 </div>
 <div class="fsheet" id="dsheet" role="dialog" aria-modal="true" aria-labelledby="dt" hidden>
@@ -385,14 +386,20 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
   </div>
   <h3>Waterway</h3>
   <div class="opts" role="group" aria-label="Waterway" id="wwopts"></div>
-  <div class="fa"><button class="btn" data-clear>Clear all</button><button class="btn pri" id="fapply">Show 83 sites</button></div>
+  <div class="fa"><button class="btn" data-clear>Clear all</button><button class="btn pri" id="fapply">Show sites</button></div>
 </div>
 </div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 {
 const DATA=JSON.parse(document.getElementById('data').textContent);
+DATA.sites=DATA.sites.filter(s=>s.id!=='oyster-island');/* scenic point only, not a place to land: shown in the Scenic points layer */
 const L=DATA.land,S=DATA.sites,byId=Object.fromEntries(S.map(s=>[s.id,s]));
+/* corrections maintained by My Water Trails. The 2023 Water Trail map (KML) and the Kayakers Guide are left as published; these entries replace outdated details in the app only. */
+const MWT='My Water Trails';
+const CORR={'pier-4-beach':{desc:'Sandy beach just north of One Fifteen Marina. Home of The Kayak Foundation.'}};
+for(const [id,c] of Object.entries(CORR))if(byId[id])Object.assign(byId[id],c,{corr:MWT});
+document.getElementById('q').placeholder=`Search ${S.length} paddling sites`;
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -444,7 +451,7 @@ function wireGallery(){
 }
 const thumbs={};const thumb=s=>thumbs[s.id]||(thumbs[s.id]=art(s,0));
 
-/* layers: points of interest from the New York Harbor Kayakers Guide 2026 (copy-left).
+/* layers: points of interest from the New York Harbor Kayakers Guide 2025 (copy-left).
    Locations are placed from the guide's descriptions and are approximate. */
 const G={
 home:'<path d="M4 11 12 4l8 7v9H4z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 20v-5h4v5" stroke="#fff" stroke-width="2.2" fill="none"/>',
@@ -460,11 +467,14 @@ choke:'<path d="M3 5c6 2 6 5 9 5s3-3 9-5M3 19c6-2 6-5 9-5s3 3 9 5" stroke="#fff"
 wave:'<path d="M2 15c3 0 3-6 6-6s3 6 6 6 3-6 6-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M4 19h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
 shield:'<path d="M12 3 4 6v6c0 4.5 3.4 7.6 8 9 4.6-1.4 8-4.5 8-9V6z" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 8v5M12 16v.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
 rain:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#fff"/>',
+view:'<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff"/>',
 cur:'<path d="M12 21V7M12 3l-6 7h12z" stroke="#fff" stroke-width="2.4" fill="#fff" stroke-linejoin="round"/>'
 };
-const GUIDE='New York Harbor Kayakers Guide 2026';
+const GUIDE='New York Harbor Kayakers Guide 2025';
 const LAYERS=[
-{id:'sites',group:'Paddling',name:'Water Trail sites',color:'#1258b8',glyph:null,on:true,desc:'Launches and landings from the 2023 NYC Water Trail map'},
+{id:'sites',group:'Paddling',name:'Launch and landing sites',color:'#1258b8',glyph:null,on:true,desc:'Source: 2023 NYC Water Trail map (NYC Parks)'},
+{id:'scenic',group:'Paddling',name:'Scenic points',color:'#55606b',glyph:'view',on:true,desc:'Points of interest seen from the water. Not places to land.',items:[
+['Oyster Island',40.684846,-74.048713,'Upper Bay','Vestigial island and sand bar. It emerges only on extreme low tides, a couple of times a year. A scenic point of interest, not a place to land.',{src:MWT}]]},
 {id:'boat',group:'Paddling',name:'Boathouses and programs',color:'#0f7f74',glyph:'home',on:false,desc:'Community boathouses, clubs and free kayaking programs',items:[
  ['Downtown Boathouse',40.7216,-74.0135,'Pier 26, Lower Manhattan','Free kayaking program'],
  ['Village Community Boathouse',40.7281,-74.0139,'Pier 40, Hudson River','Community rowing'],
@@ -473,7 +483,8 @@ const LAYERS=[
  ['Inwood Canoe Club',40.8701,-73.9318,'Inwood, northern Manhattan','Paddling club'],
  ['Harlem River Community Rowing',40.8566,-73.9216,'Peter Jay Sharp Boathouse, Harlem River','Community rowing'],
  ['Columbia University Rowing',40.8744,-73.9178,'West 218th Street, Harlem River','University rowing'],
- ['Brooklyn Bridge Park Boathouse',40.6968,-73.9989,'Brooklyn Bridge Park','Free kayaking program'],
+ ['Brooklyn Bridge Park Boathouse',40.699963,-73.997871,'Pier 2 kayak dock, Brooklyn Bridge Park','Public kayak programs. Pier 2 is open for these programs only; Pier 4 Beach is the designated launch.',{src:MWT}],
+['The Kayak Foundation',40.696713,-73.999053,'Pier 4 Beach, Brooklyn Bridge Park','Kayak and stand-up paddleboard instruction, youth, kayak polo and community paddling programs. kayakfoundation.org',{src:MWT}],
  ['Red Hook Boaters',40.6788,-74.0181,'Valentino Park, Red Hook','Free kayaking program'],
  ['Gowanus Dredgers Canoe Club',40.6745,-74.0002,'Gowanus Canal, Brooklyn','Free kayaking program'],
  ['North Brooklyn Boat Club',40.7388,-73.9529,'Newtown Creek, Greenpoint','Community boathouse'],
@@ -485,12 +496,12 @@ const LAYERS=[
  ['Kayak Staten Island',40.5027,-74.2546,'Conference House Park, Staten Island','Free kayaking program'],
  ['Hoboken Cove Community Boathouse',40.7531,-74.0237,'Maxwell House Cove, North Hoboken','Free kayaking program; Ke Aloha Outrigger also paddles here'],
  ['Touring Kayak Club',40.8475,-73.7868,'City Island, Bronx','Paddling club']]},
-{id:'ferry',group:'Boat traffic',name:'Ferry terminals',color:'#2f4b7c',glyph:'ferry',on:true,desc:'Frequent arrivals and departures, and large wakes',note:'There are more than 2,000 wake-producing boat trips on the harbor every business day, most of them ferries. Older mono-hull ferries make the largest wakes, especially when speeding up.',items:[
+{id:'ferry',group:'Boat traffic',name:'Ferry terminals',color:'#2f4b7c',glyph:'ferry',on:true,desc:'Arrivals and departures per hour, approximate. Older single-hull ferries make larger wakes than newer catamarans.',note:'There are more than 2,000 wake-producing boat trips on the harbor every business day, most of them ferries. Older mono-hull ferries make the largest wakes, especially when speeding up.',items:[
  ['West 39th Street Ferry Terminal',40.7606,-74.0036,'Hudson River, Midtown','Arrivals and departures per hour: weekday 8am 34, noon 18, 5pm 36; weekend noon 18'],
  ['World Financial Center Ferry Terminal',40.7134,-74.0188,'Battery Park City, Hudson River','Arrivals and departures per hour: weekday 8am 38, noon 20, 5pm 38; weekend noon 8'],
  ['Wall Street Ferry Terminal',40.7031,-74.0079,'Pier 11, East River','Arrivals and departures per hour: weekday 8am 36, noon 10, 5pm 42; weekend noon 2'],
  ['Whitehall Terminal',40.7009,-74.0129,'Staten Island Ferry, Lower Manhattan','Arrivals and departures per hour: weekday 8am 8, noon 4, 5pm 8; weekend noon 4'],
- ['Hoboken Terminal',40.7354,-74.0281,'Hoboken, Hudson River','Busy commuter ferry terminal']]},
+ ['Hoboken Terminal',40.7354,-74.0281,'Hoboken, Hudson River','Ferry terminal']]},
 {id:'tour',group:'Boat traffic',name:'Tour and party boats',color:'#6a4c93',glyph:'tour',on:false,desc:'Tourist and party boat terminals',items:[
  ['Pier 82',40.7624,-74.0012,'West 42nd Street, Hudson River',''],['Chelsea Piers',40.7478,-74.0096,'Pier 64 area, Hudson River',''],
  ['Pier 40',40.7292,-74.0124,'Houston Street, Hudson River',''],['World Trade Center',40.7148,-74.0172,'North Cove, Hudson River',''],
@@ -507,28 +518,20 @@ const LAYERS=[
 {id:'zone',group:'Rules and restrictions',name:'Security zones',color:'#b3121f',glyph:'shield',on:true,desc:'Areas paddlers must not enter',note:'All waters within 25 yards of a dock or pier where a barge, ferry or other commercial vessel is operating are also a security zone. Extra zones, up to full closure of the East River, apply during special events.',items:[
  ['Liberty Island security zone',40.6892,-74.0447,'Upper Bay','All waters within 150 yards of Liberty Island are a security zone. Do not enter.',{r:310}],
  ['Ellis Island security zone',40.6993,-74.0398,'Upper Bay','All waters within 150 yards of Ellis Island are a security zone. Do not enter.',{r:330}],
- ['Ellis Island Bridge',40.6991,-74.0362,'Between Ellis Island and Liberty State Park','Human-powered boats of 25 feet or less may pass under on weekends and federal holidays, Memorial Day weekend to October 1, from one hour after sunrise to one hour before sunset. Call US Park Police at 212-363-3260 or VHF channel 13 first, use the marked route and do not stop.']]},
-{id:'eddy',group:'Hazards',name:'Eddies and standing waves',color:'#c2333f',glyph:'eddy',on:true,desc:'Swirling water whose strength depends on the tide',items:[
- ['Hog Back eddy',40.7797,-73.9338,'Hell Gate, south of Randalls Island','Eddy during the northbound tide'],
+ ['Ellis Island Bridge',40.6991,-74.0362,'Between Ellis Island and Liberty State Park','Human-powered vessels of 25 feet or less may transit underneath on weekends only, to include Federally Observed Holidays on a Friday or Monday, from Memorial Day weekend through October 1, between one hour after sunrise and one hour before sunset. Contact the US Park Police Command Center at 212-363-3260 or VHF CH 13 before entering the zone. Transit only on the designated route marked with lights and signage, and do not stop or loiter. Source: Kayakers Guide 2025 (33 CFR 165).']]},
+{id:'eddy',group:'Water movement',name:'Tidal eddies and standing wave',color:'#1d6f8c',glyph:'eddy',on:true,desc:'Swirling water and reverse current where the flow passes an obstacle. Location and strength depend on the time of the tide.',items:[
+ ['Hog Back eddy',40.7797,-73.9338,'Hell Gate, south of Randalls Island','Hell Gate area, during the flood (northbound) current'],
  ['Gracie Mansion eddy',40.7762,-73.9409,'East River at Carl Schurz Park','Hell Gate area eddy; location and strength depend on the tide'],
  ['Roosevelt Island north tip eddy',40.7722,-73.9398,'East River','Hell Gate area eddy; location and strength depend on the tide'],
  ['The Spider',40.7005,-74.0185,'Off the Battery','A swirl where the Hudson and East River flows meet, within 1.5 to 2 hours before and after the current changes'],
  ['Standing wave',40.7572,-73.9588,'59th Street Bridge, west channel','Forms at certain times of the tide. To avoid it, take the channel on the east side of Roosevelt Island',{g:'wave'}]]},
-{id:'choke',group:'Hazards',name:'Tide choke points',color:'#c2333f',glyph:'choke',on:true,desc:'Places you can only pass with the tide',items:[
+{id:'choke',group:'Water movement',name:'Choke points',color:'#1d6f8c',glyph:'choke',on:true,desc:'Places you can only pass with the tide',items:[
  ['Southern tip of Manhattan',40.6998,-74.0155,'The Battery','Can only be passed on the tide'],
  ['Hell Gate',40.7787,-73.9327,'East River','Can only be passed on the tide; most of the East River is also tide-dependent'],
  ['East River',40.7238,-73.9680,'Midtown to the Battery','Most of the East River can only be passed on the tide']]},
-{id:'bridge',group:'Hazards',name:'Low bridges',color:'#c25b12',glyph:'bridge',on:false,desc:'Bridges you may not fit under at high tide',items:[
- ['Spuyten Duyvil rail bridge',40.8779,-73.9258,'Harlem River at the Hudson','Too low at high tide for kayakers. Swings open for boats except when a train is passing; about 30 trains a day in summer, schedule not posted'],
- ['Carroll Street Bridge',40.6786,-73.9886,'Gowanus Canal','Low bridge']]},
-{id:'pile',group:'Hazards',name:'Pile fields',color:'#c25b12',glyph:'pile',on:false,desc:'Old piles that can tip or trap a kayak',note:'Sharp shellfish, underwater hazards, and a strainer on an outgoing tide. Look for current running through the piles and keep well away from the upstream side.',items:[
- ['Pile field, 110th Street',40.7928,-73.9345,'East Harlem shore','Pile field; keep well away from the upstream side'],
- ['Pile field, Hoboken south end',40.7337,-74.0268,'Hoboken, Hudson River','Pile field; keep well away from the upstream side']]},
-{id:'fish',group:'Hazards',name:'Fishing piers',color:'#c25b12',glyph:'fish',on:false,desc:'Keep more than 100 feet away; lines are hard to see',items:[
- ['Harlem Piers',40.8176,-73.9618,'West 125th Street, Hudson River',''],['Pier I, Riverside Park',40.7803,-73.9908,'West 70th Street, Hudson River',''],
- ['Pier 40, south side',40.7283,-74.0123,'Houston Street, Hudson River',''],['Pier A, Hoboken',40.7366,-74.0268,'Near Hoboken train station',''],
- ['Castle Point',40.7446,-74.0244,'Hoboken, Hudson River',''],['East 18th Street',40.7318,-73.9738,'FDR Drive, East River',''],
- ['East 107th Street',40.7893,-73.9378,'FDR Drive, East River',''],['Valentino Pier',40.6785,-74.0186,'Red Hook, Buttermilk Channel','']]},
+{id:'pile',group:'Hazards',name:'Pile fields',color:'#c25b12',glyph:'pile',on:false,desc:'Sharp objects and underwater hazards that can tip a boat; acts as a strainer on an outgoing tide',note:'Sharp shellfish, underwater hazards, and a strainer on an outgoing tide. Look for current running through the piles and keep well away from the upstream side.',items:[
+ ['Pile field, Harlem River, 110th Street',40.7928,-73.9345,'Harlem River, 110th Street','Look for current heading through the piles. Keep well away from the upstream side.'],
+ ['Pile field, Hoboken south end',40.7337,-74.0268,'Hoboken, Hudson River','Look for current heading through the piles. Keep well away from the upstream side.']]},
 {id:'cur',group:'Water conditions',name:'Tidal currents',color:'#1258b8',glyph:'cur',on:true,live:true,desc:'NOAA predictions; arrows point where the water flows'},
 {id:'rain',group:'Water quality',name:'Rain advisory areas',color:'#7a5c12',glyph:'rain',on:false,desc:'Where sewer overflows follow small amounts of rain',note:'After heavy rain, combined sewers can overflow untreated wastewater into the harbor. These waterbodies get advisories after the rainfall shown.',items:[
  ['Newtown Creek',40.7370,-73.9400,'Brooklyn and Queens','Advisory after 0.10 in of rain in 12 hours, 0.20 in 24 hours, 0.80 in 36 hours, 1.30 in 48 hours'],
@@ -558,7 +561,7 @@ const LGROUP={cur:'Environmental conditions',sites:'Places & access',boat:'Place
 for(const l of LAYERS)l.group=LGROUP[l.id]||l.group;
 const GORDER=['Environmental conditions','Places & access','Marine navigation','Hazards & restrictions'];
 const MINZ={boat:2,rest:2,tour:2,ship:2,air:2,bridge:2,rain:2,pile:3,fish:3};
-const CTYPE={boat:['Boathouse','place'],rest:['Rest Afloat','place'],ferry:['Ferry terminal','nav'],tour:['Tour boat terminal','nav'],ship:['Cruise terminal','nav'],air:['Seaplane or heliport','nav'],zone:['Security zone','restrict'],eddy:['Physical hazard','hazard'],choke:['Physical hazard','hazard'],bridge:['Physical hazard','hazard'],pile:['Physical hazard','hazard'],fish:['Hazard','hazard'],rain:['Water quality','hazard']};
+const CTYPE={scenic:['Scenic point','place'],boat:['Boathouse','place'],rest:['Rest Afloat','place'],ferry:['Ferry terminal','nav'],tour:['Tour boat terminal','nav'],ship:['Cruise terminal','nav'],air:['Seaplane or heliport','nav'],zone:['Security zone','restrict'],eddy:['Water movement','water'],choke:['Water movement','water'],pile:['Hazard','hazard'],rain:['Water quality','hazard']};
 const RESTROOMS=new Set(['dyckman-street-beach','gansevoort-peninsula','pier-26-kayak-dock','halletts-cove-beach','dumbo-cove-main-street-beach','pier-101']);
 
 let LS={},poiEls=[],curEls=[];
@@ -994,7 +997,7 @@ function openCur(id){
   ${c?`<div class="ccurve">${curveSVG(s,T)}</div>${wacBox(s,simT==null?Date.now():T)}`:''}
   ${c?`<h3>${simT==null?'Coming up':'After '+fmtT(new Date(T))}</h3><ul class="near">${c.next.map(e=>`<li><span class="row" style="grid-template-columns:5.5em minmax(0,1fr) auto"><span class="num" style="text-align:left">${fmtT(new Date(e.t))}</span><span>${e.ty==='slack'?'Slack':e.ty==='flood'?'Max flood':'Max ebb'}</span><span class="num">${e.ty==='slack'?'':Math.abs(e.v).toFixed(1)+' kt'}</span></span></li>`).join('')}</ul>`:''}
   <div id="modelchk">${modelCheckRow(s,T)}</div>
-  <p class="callout">Arrows point where the water flows. Speeds are NOAA predictions, not live measurements; wind and rain change real conditions.</p>
+  <p class="callout">Arrows show current direction. Speeds are NOAA predictions, not measurements.</p>
   <div id="nearwx">${nearWxHTML(s,T)}</div>
   <p class="src">Source: NOAA Tides and Currents. Not for navigation.</p></div>`;
   sheet.dataset.env='station:'+id;sheet.hidden=false;wireSheet();if(same&&$('#sb'))$('#sb').scrollTop=keep;
@@ -1016,23 +1019,13 @@ $('#tlabel').onclick=()=>{stopPlay();setSim(0)};
 $('#tplay').onclick=()=>{if(tPlay){stopPlay();return}if(+$('#trange').value>=96)setSim(0);if(!tBase)tBase=q15();
   $('#tplay').setAttribute('aria-label','Pause');$('#tplay').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/></svg>';
   tPlay=setInterval(()=>{const v=+$('#trange').value+1;setSim(v);if(v>=96)stopPlay()},reduce?900:380)};
-/* wind against current: when wind blows against a moving current the waves get steep, short and choppy */
-const WAC_KT=10,WAC_STRONG=15,WAC_CUR=0.8;
+/* Wind against current is no longer flagged (paddler feedback, Dec 2026): wave conditions depend on many factors this app does not model.
+   The functions stay as no-ops so existing callers render nothing; a general explanation is offered instead. */
 function windAt(t){if(Math.abs(t-Date.now())<45*60e3){const n=nowVals();if(n.kt!=null&&n.from!=null)return {kt:n.kt,from:n.from,now:1}}
   const w=(WXD&&WXD.wind)||[];let b=null;for(const p of w){if(p.t<=t)b=p;else break}return b&&t-b.t<2*3600e3?b:null}
-function wac(s,t){const c=curNow(s,t);if(!c||c.type==='slack'||c.kt<WAC_CUR)return null;const w=windAt(t);if(!w||w.kt<WAC_KT)return null;
-  const diff=Math.abs((((w.from+180)-c.dir)%360+540)%360-180);if(diff<120)return null;
-  return {lvl:w.kt>=WAC_STRONG&&c.kt>=1.5?2:1,w,c}}
-function wacWin(s,t0,t1){const out=[];let cur=null;for(let t=t0;t<=t1;t+=15*60e3){const a=wac(s,t);
-    if(a&&cur&&t-cur.b<=15*60e3){cur.b=t;cur.lvl=Math.max(cur.lvl,a.lvl);cur.kt=Math.max(cur.kt,a.w.kt);cur.ck=Math.max(cur.ck,a.c.kt)}
-    else if(a){cur={a:t,b:t,lvl:a.lvl,kt:a.w.kt,ck:a.c.kt,from:a.w.from,type:a.c.type};out.push(cur)}}
-  return out}
-const wacTxt=a=>`${a.lvl===2?'Strong wind':'Wind'} against current`;
-function wacBox(s,T){const t0=simT==null?q15():T,wins=wacWin(s,t0,t0+24*3600e3);if(!wins.length){return (WXD&&WXD.wind&&WXD.wind.length)?`<p class="wsrc" style="margin-top:10px">No wind against current expected here in the next 24 hours.</p>`:''}
-  const lvl=Math.max(...wins.map(w=>w.lvl)),fx=t=>fmtT(new Date(t));
-  return `<div class="wac${lvl===2?' wa2':''}" role="note"><b>${lvl===2?'Strong wind':'Wind'} against current</b>Expect steep, short, choppy waves at these times.
-  <ul>${wins.slice(0,4).map(w=>`<li>${w.a<=Date.now()+15*60e3&&simT==null?'Now':fx(w.a)} to ${fx(w.b+15*60e3)}: wind from ${card(w.from)} up to ${w.kt} kt against the ${w.type} (up to ${w.ck.toFixed(1)} kt)</li>`).join('')}</ul>
-  <p>Flagged when wind of ${WAC_KT} kt or more blows against a current of about 1 kt or more. Wind is the NWS forecast for the harbor, so local wind can differ.</p></div>`}
+const wac=()=>null,wacWin=()=>[],wacTxt=()=>'';
+const HOWC=`<details class="howc"><summary>How conditions interact</summary><p>Conditions on the water depend on several factors acting together: wind speed, direction and duration; current speed and direction; fetch, the stretch of open water the wind blows across; ocean swell entering the harbor; water depth and shoreline shape; boat traffic and wakes; and waves reflected off bulkheads and seawalls (clapotis). Wind blowing against the current is one of these factors. How they combine varies by place and time, and this app does not predict it.</p></details>`;
+function wacBox(){return HOWC}
 /* scrubber strip: drag anywhere to move through the day; shows the reference station's flood and ebb, slack, and night */
 function sunEv(t0,t1,lat=40.7,lon=-74){const r=Math.PI/180,out=[],J0=Math.floor(t0/864e5+2440587.5-2451545);
   for(let n=J0-1;n<=J0+3;n++){const Js=n-lon/360,M=(357.5291+0.98560028*Js)%360,C=1.9148*Math.sin(M*r)+0.02*Math.sin(2*M*r)+0.0003*Math.sin(3*M*r),la=(M+C+282.9372)%360,
@@ -1045,21 +1038,11 @@ function pickRef(){if(ENV.type==='station'){const s=CST&&CST.find(s=>s.id===ENV.
   const cx=mapEl.clientWidth/2,cy=mapEl.clientHeight/2;let b=null,bd=1e9;for(const c of curEls){if(!CEV[c.s.id])continue;const d=Math.hypot(c.el._x-cx,c.el._y-cy);if(d<bd){bd=d;b=c.s}}return b}
 function drawStrip(){if($('#tbar').hidden)return;const st=$('#tstrip'),W=st.clientWidth,H=50;if(!W)return;
   const ref=pickRef(),t0=tBase||q15(),t1=t0+24*3600e3;let key=(ref&&ref.id)+'|'+t0+'|'+W;tRef=ref;
-  const c=ref&&curNow(ref,mapT()),wa=ref&&wac(ref,mapT());$('#tref').innerHTML=ref?`<b>${c?c.type==='slack'?'Slack':(c.type==='flood'?'Flood ':'Ebb ')+c.kt.toFixed(1)+' kt':''}</b><span${wa?` class="wa${wa.lvl===2?' wa2':''}"`:''}>${wa?wacTxt(wa)+' · ':''}${esc(ref.name.split(',')[0])}</span>`:'';
-  key+='|'+(WXD&&WXD.at)+'|'+(CO.wind&&CO.wind.t);
+  const c=ref&&curNow(ref,mapT()),wa=ref&&wac(ref,mapT());$('#tref').innerHTML=ref?`<b>${c?c.type==='slack'?'Slack':(c.type==='flood'?'Flood ':'Ebb ')+c.kt.toFixed(1)+' kt':''}</b><span>${esc(ref.name.split(',')[0])}</span>`:'';
+  key+='|'+(WXD&&WXD.at)+'|'+(CO.wind&&CO.wind.t)+'|'+(simT==null?'now':simT);
   if(key===tKey)return;tKey=key;const X=t=>(t-t0)/(t1-t0)*W,mid=17,amp=13;let g='';
-  const night=(a,b)=>`<rect class="nt" x="${X(a).toFixed(1)}" y="0" width="${(X(b)-X(a)).toFixed(1)}" height="34" fill="var(--ink)" opacity=".08"/>`;
-  const sun=sunEv(t0,t1),prev=sun.filter(e=>e.t<=t0).pop();let dark=prev&&!prev.up?t0:null;
-  for(const e of sun){if(e.t<=t0||e.t>=t1)continue;if(e.up&&dark!=null){g+=night(dark,e.t);dark=null}else if(!e.up)dark=e.t}
-  if(dark!=null)g+=night(dark,t1);
-  if(ref){const ev=CEV[ref.id],pts=[];for(let t=t0;t<=t1;t+=10*60e3){const br=bracket(ev,t);if(br)pts.push([t,cosI(br[0],br[1],t)])}
-    const mx=Math.max(0.5,...pts.map(p=>Math.abs(p[1])));if(pts.length>2){const ln=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+(mid-p[1]/mx*amp).toFixed(1)).join(''),ar=ln+`L${X(pts[pts.length-1][0]).toFixed(1)} ${mid}L${X(pts[0][0]).toFixed(1)} ${mid}Z`;
-      g+=`<clipPath id="tsf"><rect width="${W}" height="${mid}"/></clipPath><clipPath id="tse"><rect y="${mid}" width="${W}" height="${H}"/></clipPath>
-      <path d="${ar}" fill="#1258b8" opacity=".35" clip-path="url(#tsf)"/><path d="${ar}" fill="#0f7f74" opacity=".35" clip-path="url(#tse)"/>
-      <path d="${ln}" fill="none" stroke="#1258b8" stroke-width="1.6" clip-path="url(#tsf)"/><path d="${ln}" fill="none" stroke="#0f7f74" stroke-width="1.6" clip-path="url(#tse)"/>`}
-    g+=ev.filter(e=>e.ty==='slack'&&e.t>=t0&&e.t<=t1).map(e=>`<circle cx="${X(e.t).toFixed(1)}" cy="${mid}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>`).join('');
-    g+=wacWin(ref,t0,t1).map(w=>`<rect class="wab" x="${X(w.a).toFixed(1)}" y="0" width="${Math.max(3,X(w.b+15*60e3)-X(w.a)).toFixed(1)}" height="5" rx="2" fill="${w.lvl===2?'#c2333f':'#e19500'}"/>`).join('')}
-  g+=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--mute)" stroke-width="1" opacity=".5"/>`;
+  /* plain time track: the current curve lives in the station sheet, not on the slider */
+  g+=`<line x1="2" x2="${W-2}" y1="${mid}" y2="${mid}" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/><line x1="2" x2="${Math.max(2,X(mapT())).toFixed(1)}" y1="${mid}" y2="${mid}" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>`;
   const d=new Date(t0);d.setMinutes(0,0,0);d.setHours(Math.ceil(d.getHours()/3)*3);
   for(let t=+d;t<t1;t+=3*3600e3){const x=X(t),h=new Date(t).getHours();if(x<4)continue;g+=`<line x1="${x}" x2="${x}" y1="34" y2="${h%6?37:39}" stroke="var(--mute)"/>`;if(!(h%6)&&x>14&&x<W-14)g+=`<text class="ax" x="${x}" y="49" text-anchor="middle">${h===0?new Date(t).toLocaleDateString([],{weekday:'short'}):new Date(t).toLocaleTimeString([],{hour:'numeric'})}</text>`}
   $('#tsvg').innerHTML=g}
@@ -1164,13 +1147,13 @@ function siteBody(s){
   <button class="btn" id="cp">Copy coordinates</button></div>
   <div class="sitecond" id="sitecond"></div>
   ${gallery(s)}
-  <p class="desc" style="margin-top:16px">${esc(s.desc)}</p>
+  <p class="desc" style="margin-top:16px">${esc(s.desc)}</p>${s.corr?`<p class="src">Updated by ${esc(s.corr)}</p>`:''}
   ${more.length?`<h3>Things to know</h3><ul class="notes">${more.map(n=>`<li class="k-${n.k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n.k]}</svg><span style="color:var(--ink)">${esc(n.t)}</span></li>`).join('')}</ul>`:''}
-  ${s.kind==='landing'?`<p class="callout y">Rest stop or emergency haul-out only. Not part of the official Water Trail; access to or from the street is generally not permitted.</p>`:''}
+  
   ${s.nycParks?`<p class="callout">NYC Parks site: a NYC Parks kayak permit is required to launch here. <a href="https://www.nycgovparks.org/facilities/kayak/rules" target="_blank" rel="noopener">Permit rules</a></p>`:''}
   ${s.owner||s.mgr?`<h3>Who runs it</h3><dl>${s.owner?`<dt>Landowner</dt><dd>${esc(s.owner)}</dd>`:''}${s.mgr&&s.mgr!==s.owner?`<dt>Site manager</dt><dd>${esc(s.mgr)}</dd>`:''}</dl>`:''}
   <h3>Nearby <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">straight-line distance</span></h3><ul class="near">${near.map(([o,d])=>`<li><a href="#site-${o.id}"><i class="mk ${o.kind}" aria-hidden="true"></i><span>${esc(o.name)}<small>${kindName(o.kind)} · ${esc(o.waterway)}</small></span><span class="num">${d.toFixed(1)} nmi</span></a></li>`).join('')}</ul>
-  <p class="src">${coord}. From the 2023 NYC Water Trail map. Distances are straight lines, not routes. Conditions change; confirm with the site manager before you paddle.</p></div>`};
+  <p class="src">${coord}. Source: 2023 NYC Water Trail map (NYC Parks). Distances are straight lines, not routes. Conditions change; confirm with the site manager before you paddle.</p></div>`};
 }
 function openDetails(id){
   const s=byId[id];if(!s)return;const b=siteBody(s);
@@ -1299,11 +1282,11 @@ function renderEnvCond(){
     rows+=`<div class="envrow${far?' warn':''}"><span>Current${EC.route?' at the start':''}</span><span class="v" style="color:${c?curCol(c):'inherit'}">${c?sline(c):'Loading'}</span>
     <small>Nearest NOAA station: <a href="#cur-${esc(cs.st.id)}">${esc(cs.st.name)}</a>, ${cs.d.toFixed(1)} nmi away. ${far?'It may not represent this spot: currents change quickly around piers, coves and points.':'Conditions right at the shore can differ, especially near piers and in coves.'}</small>
     ${EC.alt.length?`<small class="altst">Compare: ${EC.alt.map(x=>`<a href="#cur-${esc(x.st.id)}">${esc(x.st.name)} · ${x.d.toFixed(1)} nmi</a>`).join('')}</small>`:''}${wa?`<small>${wacTxt(wa)}: expect steep chop.</small>`:''}</div>`}
-  else rows+=`<div class="envrow"><span>Current</span><span class="v">${EC.cErr?'Unavailable':EC.done?'No station':'Loading'}</span><small>${EC.cErr?'Current predictions unavailable right now.':EC.done?'No NOAA current station within 2 nmi. Do not assume conditions from a distant station.':'Finding NOAA current stations'}</small></div>`;
+  else rows+=`<div class="envrow"><span>Current</span><span class="v">${EC.cErr?'Unavailable':EC.done?'No station':'Loading'}</span><small>${EC.cErr?'Current predictions unavailable right now.':EC.done?'No NOAA current station within 2 nmi.':'Finding NOAA current stations'}</small></div>`;
   rows+=modelHereRow(EC.p,T);
   if(ts)rows+=`<div class="envrow"><span>Tide</span><span class="v">${td?`${td.rising?'Rising':'Falling'} ${td.h.toFixed(1)} ft`:'Loading'}</span><small>${td?td.next.map(e=>`${e.type==='H'?'High':'Low'} ${fmtT(new Date(e.t))}`).join(' · ')+' · ':''}NOAA ${esc(ts.st.name)}, ${ts.d.toFixed(1)} nmi</small></div>`;
   if(w)rows+=`<div class="envrow"><span>Wind</span><span class="v">${arrowFor(w.from)}${w.kt} kt ${card(w.from)}</span><small>${w.now?(n.gust?`Gusts ${n.gust} kt · `:'')+'measured':'NWS hourly forecast'} · harbor-wide, local wind can differ</small></div>`;
-  if(CO.temp)rows+=`<div class="envrow"><span>Water temperature</span><span class="v">${CO.temp.f}°F</span><small>${CO.temp.f<60?'Cold water: dress for immersion. ':''}NOAA at the Battery</small></div>`;
+  if(CO.temp)rows+=`<div class="envrow"><span>Water temperature</span><span class="v">${CO.temp.f}°F</span><small>NOAA at the Battery</small></div>`;
   el.innerHTML=`<h3>Conditions <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">${at}</span></h3>`+rows;
   const f=$('#envfacts');if(f)f.innerHTML=(c?`<li style="color:${curCol(c)}">${sline(c)}</li>`:'')+(td?`<li>Tide ${td.rising?'rising':'falling'}</li>`:'')+(w?`<li>Wind ${w.kt} kt ${card(w.from)}</li>`:'')+(simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:'');
 }
@@ -1364,11 +1347,11 @@ $('#gps').onclick=()=>{const b=$('#gps');if(!navigator.geolocation){b.setAttribu
 function cardFor(kind,id){
   if(kind==='site'){const s=byId[id];if(!s)return null;const f=factsOf(s).slice(0,3);const isA=ANCHOR&&ANCHOR.kind==='launch'&&ANCHOR.id===id;
     return {x:s.x,y:s.y,el:(pins.find(p=>p.s.id===id)||{}).el,c:s.kind==='launch'?'#1258b8':'#9a7400',type:kindName(s.kind),name:s.name,meta:`${s.waterway} · ${s.borough}`,
-      body:f.map(x=>x[1]).join(' · '),warn:s.kind==='landing'?['amb','Rest stop or emergency haul-out. No street access in general.']:null,
+      body:f.map(x=>x[1]).join(' · '),warn:null,
       acts:`${isA?'':`<button class="btn pri" data-pa="plan">Plan from here</button>`}<button class="btn" data-pa="cond">View conditions here</button><button class="btn" data-pa="det">Details</button>`,pt:{lat:s.lat,lon:s.lon,x:s.x,y:s.y,name:s.name,site:s}}}
   const p=poiById[id];if(!p)return null;const ct=CTYPE[p.L.id]||[p.L.name,'nav'];
   const warn=p.L.test?['test','Test placeholder, not a real location.']:p.L.id==='zone'?['red','Security zone: do not enter.']:ct[1]==='hazard'?['amb',p.L.desc]:null;
-  return {x:p.x,y:p.y,el:(poiEls.find(o=>o.p.id===id)||{}).el,c:p.L.color,glyph:glyphOf(p),type:ct[0],name:p.name,meta:p.where+' · location approximate',body:p.info||p.L.note||'',warn,
+  return {x:p.x,y:p.y,el:(poiEls.find(o=>o.p.id===id)||{}).el,c:p.L.color,glyph:glyphOf(p),type:ct[0],name:p.name,meta:p.where+(p.opt.src?' · updated by '+p.opt.src:' · location approximate'),body:p.info||p.L.note||'',warn,
     acts:`<button class="btn" data-pa="cond">View conditions here</button>${(p.info||'').length>110?'<button class="btn" data-pa="more" aria-expanded="false">More</button>':''}`,pt:{lat:p.lat,lon:p.lon,x:p.x,y:p.y,name:p.name,where:p.where}}}
 function openCard(kind,id,fromList){
   const d=cardFor(kind,id);if(!d)return;if(kind==='poi'&&!LS[poiById[id].L.id]){LS[poiById[id].L.id]=true;renderLayers()}

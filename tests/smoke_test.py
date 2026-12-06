@@ -12,7 +12,7 @@ async def main():
     print('pois on',await pg.eval_on_selector_all('.poi','e=>e.length'),'badge',await pg.text_content('#lcount'))
     await pg.screenshot(path='l1.png')
     await pg.click('#lbtn'); await pg.wait_for_timeout(300); await pg.screenshot(path='l2.png')
-    for lid in ['boat','tour','fish','rain']: await pg.click(f'[data-layer={lid}]')
+    for lid in ['boat','tour','rain']: await pg.click(f'[data-layer={lid}]')
     print('after toggles',await pg.eval_on_selector_all('.poi','e=>e.length'),await pg.text_content('#lcount'))
     await pg.click('#ldone'); await pg.wait_for_timeout(200)
     await pg.goto(BASE+'#poi-ferry-wall-street-ferry-terminal'); await pg.wait_for_timeout(900)

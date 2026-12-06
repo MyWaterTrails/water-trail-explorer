@@ -73,17 +73,18 @@ for i,s in enumerate(sites):
   if has(d,'steps','stairs'): acc.append('Steps')
   s['access']=list(dict.fromkeys(acc)) or ['Shore']
   t=[]
-  if has(d,'mud','muck'): t.append(('tide','Mud at low tide') if 'low tide' in d else ('warn','Muddy shoreline'))
-  if has(d,'high tide') and 'narrow' in d or 'best at high tide' in d or ('passage' in d and 'high tide' in d): t.append(('tide','High tide works best'))
-  if has(d,'low tide') and has(d,'suitable for landing at low','low tide beach','emerges','mid- to low tide','at low or mid','low and mid'): t.append(('tide','Low or mid tide only'))
-  if 'all tides' in d: t.append(('ok','Usable at all tides'))
-  if has(d,'rock'): t.append(('warn','Rocky footing'))
-  if has(d,'wake'): t.append(('warn','Watch for wakes'))
-  if has(d,'slippery','difficult','poor condition','steep'): t.append(('warn','Tricky launch surface'))
+  # tide and hazard notes are no longer generated (some contradicted the KML descriptions); paddlers read the source description instead
+  # if has(d,'mud','muck'): t.append(('tide','Mud at low tide') if 'low tide' in d else ('warn','Muddy shoreline'))
+  # if has(d,'high tide') and 'narrow' in d or 'best at high tide' in d or ('passage' in d and 'high tide' in d): t.append(('tide','High tide works best'))
+  # if has(d,'low tide') and has(d,'suitable for landing at low','low tide beach','emerges','mid- to low tide','at low or mid','low and mid'): t.append(('tide','Low or mid tide only'))
+  # if 'all tides' in d: t.append(('ok','Usable at all tides'))
+  # if has(d,'rock'): t.append(('warn','Rocky footing'))
+  # if has(d,'wake'): t.append(('warn','Watch for wakes'))
+  # if has(d,'slippery','difficult','poor condition','steep'): t.append(('warn','Tricky launch surface'))
   if has(d,'no upland','no access to/from upland','upland access is not','locked gate','upland access requires','gate atop gangway'): t.append(('info','No street access'))
   if has(d,'parking'): t.append(('info','Parking nearby'))
   if has(d,'program','events','boathouse','canoe club','tours','instruction','rowing crews'): t.append(('ok','Community programs'))
-  if has(d,'boom','weir','oyster restoration','commercial'): t.append(('warn','Obstructions nearby'))
+  # if has(d,'boom','weir','oyster restoration','commercial'): t.append(('warn','Obstructions nearby'))
   s['notes']=[{'k':k,'t':v} for k,v in dict.fromkeys(t)]
   s['nycParks']=bool(s['owner'] and 'NYC Parks' in s['owner'])
   s['x'],s['y']=[round(v,1) for v in P(s['lon'],s['lat'])]

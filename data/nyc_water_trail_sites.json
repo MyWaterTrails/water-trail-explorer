@@ -134,12 +134,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "Low or mid tide only"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 765.3,
   "y": 1058.1
@@ -210,10 +205,6 @@
    "Beach"
   ],
   "notes": [
-   {
-    "k": "tide",
-    "t": "Low or mid tide only"
-   },
    {
     "k": "info",
     "t": "No street access"
@@ -317,20 +308,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   },
-   {
-    "k": "warn",
-    "t": "Watch for wakes"
-   },
-   {
-    "k": "warn",
-    "t": "Tricky launch surface"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 842.7,
   "y": 867.9
@@ -401,12 +379,7 @@
    "Beach",
    "Ramp"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 924.1,
   "y": 799.0
@@ -428,14 +401,6 @@
    "Ramp"
   ],
   "notes": [
-   {
-    "k": "warn",
-    "t": "Muddy shoreline"
-   },
-   {
-    "k": "ok",
-    "t": "Usable at all tides"
-   },
    {
     "k": "info",
     "t": "No street access"
@@ -513,10 +478,6 @@
   ],
   "notes": [
    {
-    "k": "warn",
-    "t": "Rocky footing"
-   },
-   {
     "k": "ok",
     "t": "Community programs"
    }
@@ -540,16 +501,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "High tide works best"
-   },
-   {
-    "k": "warn",
-    "t": "Watch for wakes"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 1028.1,
   "y": 517.8
@@ -569,20 +521,7 @@
   "access": [
    "Shore"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "Mud at low tide"
-   },
-   {
-    "k": "tide",
-    "t": "High tide works best"
-   },
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 1032.2,
   "y": 493.1
@@ -622,16 +561,7 @@
   "access": [
    "Ramp"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "Mud at low tide"
-   },
-   {
-    "k": "warn",
-    "t": "Tricky launch surface"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1203.8,
   "y": 459.8
@@ -651,12 +581,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1172.6,
   "y": 432.5
@@ -698,12 +623,7 @@
    "Beach",
    "Steps"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "Mud at low tide"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1255.9,
   "y": 527.1
@@ -816,16 +736,7 @@
   "access": [
    "Steps"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Tricky launch surface"
-   },
-   {
-    "k": "warn",
-    "t": "Obstructions nearby"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1150.6,
   "y": 406.4
@@ -846,12 +757,7 @@
    "Beach",
    "Ramp"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1137.1,
   "y": 478.4
@@ -873,16 +779,8 @@
   ],
   "notes": [
    {
-    "k": "tide",
-    "t": "Mud at low tide"
-   },
-   {
     "k": "ok",
     "t": "Community programs"
-   },
-   {
-    "k": "warn",
-    "t": "Obstructions nearby"
    }
   ],
   "nycParks": false,
@@ -949,12 +847,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "Low or mid tide only"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 971.7,
   "y": 322.8
@@ -974,12 +867,7 @@
   "access": [
    "Ramp"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Tricky launch surface"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 833.5,
   "y": 603.2
@@ -1151,10 +1039,6 @@
   ],
   "notes": [
    {
-    "k": "ok",
-    "t": "Usable at all tides"
-   },
-   {
     "k": "info",
     "t": "No street access"
    }
@@ -1178,12 +1062,7 @@
   "access": [
    "Steps"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Tricky launch surface"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 970.3,
   "y": 742.6
@@ -1230,10 +1109,6 @@
   ],
   "notes": [
    {
-    "k": "warn",
-    "t": "Rocky footing"
-   },
-   {
     "k": "info",
     "t": "No street access"
    }
@@ -1257,12 +1132,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "Low or mid tide only"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 673.7,
   "y": 943.4
@@ -1302,12 +1172,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 1154.1,
   "y": 1152.8
@@ -1378,10 +1243,6 @@
   ],
   "notes": [
    {
-    "k": "warn",
-    "t": "Rocky footing"
-   },
-   {
     "k": "info",
     "t": "Parking nearby"
    }
@@ -1425,12 +1286,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Muddy shoreline"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1491.1,
   "y": 1277.3
@@ -1450,12 +1306,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1357.9,
   "y": 1304.9
@@ -1475,12 +1326,7 @@
   "access": [
    "Shore"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1098.6,
   "y": 1221.6
@@ -1500,12 +1346,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Rocky footing"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 633.0,
   "y": 1209.2
@@ -1610,12 +1451,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Muddy shoreline"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 286.0,
   "y": 1353.3
@@ -1750,12 +1586,7 @@
   "access": [
    "Steps"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Tricky launch surface"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1053.4,
   "y": 269.2
@@ -1835,12 +1666,7 @@
   "access": [
    "Dock"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Obstructions nearby"
-   }
-  ],
+  "notes": [],
   "nycParks": true,
   "x": 1156.6,
   "y": 376.2
@@ -1860,12 +1686,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Muddy shoreline"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 1289.1,
   "y": 646.3
@@ -2004,12 +1825,7 @@
   "access": [
    "Shore"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "High tide works best"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 1037.2,
   "y": 808.2
@@ -2029,12 +1845,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "warn",
-    "t": "Muddy shoreline"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 1011.7,
   "y": 542.0
@@ -2054,12 +1865,7 @@
   "access": [
    "Beach"
   ],
-  "notes": [
-   {
-    "k": "tide",
-    "t": "Mud at low tide"
-   }
-  ],
+  "notes": [],
   "nycParks": false,
   "x": 1030.4,
   "y": 203.4
