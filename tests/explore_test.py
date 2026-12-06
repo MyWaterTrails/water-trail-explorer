@@ -75,10 +75,16 @@ async def main():
         await ev("setSnap('full')"); await pg.wait_for_timeout(1200)
         await ev("document.getElementById('nearwx').scrollIntoView()"); await pg.wait_for_timeout(200)
         nw = await pg.text_content('#nearwx')
-        ok('station sheet lists nearest water data stations, not Water Trail sites', 'Nearest water data stations' in nw and 'Water Trail sites' not in (await pg.text_content('#sheet')) and 'ft' in nw and 'kt' in nw and 'nmi' in nw, nw[:160])
+        ok('station sheet lists nearest water data stations, not Water Trail sites', 'Nearest water data stations' in nw and 'Water Trail sites' not in (await pg.text_content('#sheet')) and 'ft' in nw and 'Current' in nw and 'nmi' in nw, nw[:160])
         ok('water data rows have curves', await ev("document.querySelectorAll('#nearwx .wxs svg').length") >= 3)
         await pg.screenshot(path='tests/out/ex_02c_water_stations.png')
+        ok('slider has no current chart or wind-against-current marks', await ev("document.querySelectorAll('#tstrip svg path, #tstrip .wab, #tstrip .nt').length") == 0)
         await ev("setSnap('half')"); await pg.wait_for_timeout(450)
+        corr = await ev("[byId['pier-4-beach'].desc, byId['pier-4-beach'].corr, poiById['boat-the-kayak-foundation']&&poiById['boat-the-kayak-foundation'].where, poiById['boat-brooklyn-bridge-park-boathouse'].where]")
+        ok('Pier 4 and Pier 2 corrections applied', 'The Kayak Foundation' in corr[0] and 'Boathouse' not in corr[0] and corr[1]=='My Water Trails' and corr[2].startswith('Pier 4 Beach') and corr[3].startswith('Pier 2'), str(corr))
+        b1 = await ev("[S.some(x=>x.id==='oyster-island'), !!poiById['scenic-oyster-island'], LAYERS.some(l=>l.id==='bridge'||l.id==='fish'), document.title, typeof wac==='function'&&wac()===null]")
+        ok('Oyster Island is a scenic point, not a site; low bridges and fishing piers removed; app renamed', b1==[False,True,False,'My Water Trails Explorer',True], str(b1))
+        ok('no Water Trail wording in visible app text except source credits', all('Water Trail map' in seg or 'My Water Trails' in seg for seg in (await ev("[...document.body.innerText.matchAll(/.{0,20}Water Trail.{0,12}/g)].map(m=>m[0])"))), '')
         ok('selected arrow uses the halo treatment by default', await ev("document.getElementById('map').dataset.sel") == 'halo')
         ok('station sheet says Inspecting', 'Inspecting' in await pg.text_content('#sheet .sh-head'))
         await ev("PROTO.sel='fill';mapEl.dataset.sel='fill'"); await pg.wait_for_timeout(150)
@@ -119,7 +125,7 @@ async def main():
         await ev("selectStation('NYH1927')"); await pg.wait_for_timeout(300)
         cases = [('site-pier-26-kayak-dock', 'Launch'), ('site-pier-2-kayak-dock', 'Landing'), ('poi-ferry-wall-street-ferry-terminal', 'Ferry terminal'),
                  ('poi-rest-rest-afloat-test-point-a', 'Rest Afloat'), ('poi-boat-brooklyn-bridge-park-boathouse', 'Boathouse'),
-                 ('poi-pile-' , 'Physical hazard'), ('poi-zone-', 'Security zone')]
+                 ('poi-pile-' , 'Hazard'), ('poi-eddy-', 'Water movement'), ('poi-scenic-oyster-island', 'Scenic point'), ('poi-zone-', 'Security zone')]
         for h, want in cases:
             if h.endswith('-'):
                 h = 'poi-' + await ev(f"POIS.find(p=>p.id.startsWith('{h[4:]}')).id")

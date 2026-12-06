@@ -70,7 +70,7 @@ python3 tests/make_weather_fixtures.py && python3 tests/map_weather_test.py up
 ## Data sources and credits
 
 - **Sites:** NY Water Trail Map, NYC Dept of Parks and Recreation Water Trail.
-- **Map layers:** NY Kayakers Guide 2026. Positions were placed from the guide's descriptions and are approximate.
+- **Map layers:** New York Harbor Kayakers Guide 2025 (not for navigation). Positions were placed from the guide's descriptions and are approximate.
 - **Shoreline (Simple map):** NYC borough boundaries (water-clipped) and US county outlines, simplified.
 - **Map tiles:** Esri World Light and Dark Gray Canvas (Water); Esri World Imagery (Satellite). All need no key and allow light use with attribution; a real launch should move to a paid or self-hosted tile provider.
 - **Tides, currents, harbor wind and water temperature:** NOAA Tides and Currents API (api.tidesandcurrents.noaa.gov), public domain, no key. Current speed between NOAA's predicted slack and peak times is estimated with a smooth curve. Predictions, not for navigation.
