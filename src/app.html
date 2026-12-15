@@ -190,7 +190,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margi
 .poi svg,.sw svg{width:16px;height:16px}
 .poi:hover i,.poi[aria-current=true] i{scale:1.3}.poi[aria-current=true] i{box-shadow:0 0 0 2px var(--ring),0 0 0 5px var(--sel)}
 .zone{fill:#b3121f;fill-opacity:.16;stroke:#b3121f;stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
-#map.nosites #pins,#map.nosites #clus{display:none}
+#map.nosites #clus{display:none}
 #map[data-z="1"] .poi i{width:11px;height:11px;border-radius:3px;box-shadow:0 0 0 1.5px var(--ring)}#map[data-z="1"] .poi svg{display:none}
 .sw.site{background:none;box-shadow:none}.sw.site .mk{width:16px;height:16px}
 .lg h3{font-size:15px;color:var(--mute);margin:18px 0 2px}
@@ -613,8 +613,8 @@ tide:'<path d="M4 10c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2M4 16c2.7 0 2.7-2 
 };
 const GUIDE='New York Harbor Kayakers Guide 2025';
 const LAYERS=[
-{id:'launch',group:'Paddling',name:'Launches',color:'#1258b8',glyph:null,site:'launch',on:true,desc:'Known public put-ins. Source: 2023 NYC Parks paddling map'},
-{id:'landing',group:'Paddling',name:'Landings',color:'#f4bd12',glyph:null,site:'landing',on:true,desc:'Known places to land, no condition stated in the source'},
+{id:'launch',group:'Paddling',name:'Launches',color:'#1258b8',glyph:null,site:'launch',on:false,desc:'Known public put-ins. Source: 2023 NYC Parks paddling map'},
+{id:'landing',group:'Paddling',name:'Landings',color:'#f4bd12',glyph:null,site:'landing',on:false,desc:'Known places to land, no condition stated in the source'},
 {id:'pullin',group:'Paddling',name:'Pull-ins',color:'#f4bd12',glyph:null,site:'pullin',on:false,desc:'Possible places to get out under a stated condition (tide, mud, steps)'},
 {id:'scenic',group:'Paddling',name:'Scenic points',color:'#55606b',glyph:'view',on:false,desc:'Points of interest seen from the water. Not places to land.',items:[
 ['Oyster Island',40.684846,-74.048713,'Upper Bay','Vestigial island and sand bar. It emerges only on extreme low tides, a couple of times a year. A scenic point of interest, not a place to land.',{src:MWT}]]},
@@ -873,7 +873,9 @@ $('#pins').addEventListener('click',e=>{const b=e.target.closest('.pin');if(b){r
 /* filters */
 const anySites=()=>!!(LS.launch||LS.landing||LS.pullin);
 function refresh(){
-  const vis=S.filter(s=>match(s)&&LS[s.kind]!==false);
+  /* Launch, landing and pull-in layers are off by default in Explore (owner decision, Dec 15); the data stays loaded for
+     planning and for choosing a point of departure or landing. The planning reference always shows. */
+  const vis=S.filter(s=>match(s)&&(LS[s.kind]!==false||(ANCHOR&&ANCHOR.id===s.id)));
   for(const p of pins)p.el.hidden=!vis.includes(p.s);
   fver++;if(fitK!==1)apply();
   $('#count').textContent=vis.length===S.length?`${S.length} sites`:`${vis.length} of ${S.length} sites`;
@@ -911,7 +913,7 @@ const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const POIS=[],poiById={};
 for(const L of LAYERS)for(const it of (L.items||[])){const [name,lat,lon,where,info,opt]=it,[x,y]=proj(lat,lon),p={id:L.id+'-'+slug(name),L,name,lat,lon,where,info,opt:opt||{},x,y};POIS.push(p);poiById[p.id]=p}
 const defaults=()=>Object.fromEntries(LAYERS.map(l=>[l.id,l.on]));
-LS=defaults();try{Object.assign(LS,JSON.parse(localStorage.getItem('wte-layers2')||'{}'))}catch(e){}
+LS=defaults();try{Object.assign(LS,JSON.parse(localStorage.getItem('wte-layers3')||'{}'))}catch(e){}
 world.insertAdjacentHTML('beforeend','<g id="zones">'+POIS.filter(p=>p.opt.r).map(p=>`<circle class="zone" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.opt.r/MPU).toFixed(1)}"/>`).join('')+'</g>');
 const glyphOf=p=>G[p.opt.g||p.L.glyph];
 function renderLayers(){
@@ -924,7 +926,7 @@ function renderLayers(){
   $('#lgroups').innerHTML=GORDER.map(g=>`<div class="lg"><h3>${esc(g)}</h3>${LAYERS.filter(l=>l.group===g).map(l=>{const c=l.live?'Live':l.items?l.items.length:l.site?S.filter(s=>s.kind===l.site).length:S.length;
     return `<button class="lrow" role="switch" aria-checked="${!!LS[l.id]}" data-layer="${l.id}"><span class="sw${l.glyph?'':' site'}" style="--c:${l.color}">${l.glyph?`<svg viewBox="0 0 24 24" aria-hidden="true">${G[l.glyph]}</svg>`:`<i class="mk ${l.site||''}"></i>`}</span><span><b>${esc(l.name)}</b> <small>${c} · ${esc(l.desc)}</small></span><span class="tg" aria-hidden="true"></span></button>`}).join('')}</div>`).join('');
   $('#lgroups').insertAdjacentHTML('afterbegin','<p class="mwt-legend">Current arrows: NOAA current stations, labeled Flood or Ebb with speed (light blue Flood, aqua Ebb). Gray ring with arms: Slack at a published event time. White square: event times only. Tide stations: NOAA Tide Height points. Spatial currents: gray NOAA harbor model vectors, an area forecast. No safety rating.</p>');
-  try{localStorage.setItem('wte-layers2',JSON.stringify(LS))}catch(e){}
+  try{localStorage.setItem('wte-layers3',JSON.stringify(LS))}catch(e){}
   rovDirty=true;apply();if(typeof renderCurs==='function'){renderCurs();queueCurLoads();showTbar()}
   if(CARDP&&CARDP.kind==='poi'){const o=poiEls.find(o=>o.p.id===CARDP.id);if(o)o.el.setAttribute('aria-current','true')}renderProto()
 }
@@ -1485,7 +1487,7 @@ const BACK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><
 function anchorName(){if(!ANCHOR)return 'the map';if(ANCHOR.kind==='route')return 'route';const a=byId[ANCHOR.id];return a?a.name:'your launch'}
 function anchorPt(){if(!ANCHOR)return null;if(ANCHOR.kind==='launch'){const a=byId[ANCHOR.id];return a&&{lat:a.lat,lon:a.lon,x:a.x,y:a.y,name:a.name,site:a}}
   const a=byId[ANCHOR.from];return a&&{lat:a.lat,lon:a.lon,x:a.x,y:a.y,name:a.name,site:a}}
-function setAnchor(a){ANCHOR=a;try{localStorage.setItem('wte-anchor',JSON.stringify(a))}catch(e){}drawRoute();ENV={type:'anchor'};curEls.forEach(c=>c.el.setAttribute('aria-current','false'));renderEnv();renderAnchorUI();drawStrip()}
+function setAnchor(a){ANCHOR=a;try{localStorage.setItem('wte-anchor',JSON.stringify(a))}catch(e){}refresh();drawRoute();ENV={type:'anchor'};curEls.forEach(c=>c.el.setAttribute('aria-current','false'));renderEnv();renderAnchorUI();drawStrip()}
 function drawRoute(){let g=document.getElementById('routeg');if(!g){world.insertAdjacentHTML('beforeend','<g id="routeg"></g>');g=document.getElementById('routeg')}
   if(!ANCHOR||ANCHOR.kind!=='route'){g.innerHTML='';return}const d='M'+ANCHOR.pts.map(p=>proj(p[0],p[1]).map(v=>v.toFixed(1)).join(' ')).join('L');
   g.innerHTML=`<path class="routec" d="${d}" stroke-width="${(7/Math.max(V.k,1e-6)).toFixed(3)}"/><path class="route" d="${d}" stroke-width="${(3.5/Math.max(V.k,1e-6)).toFixed(3)}"/>`}
