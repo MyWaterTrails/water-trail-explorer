@@ -1,7 +1,8 @@
-// The dock: location header with Return to Reference, the time row (time, Now, Next slack, date, desktop Play),
+// The dock: location header (Return to Reference lives on the map controls and the Expanded header, not here), the time row (time, Now, Next slack, date, desktop Play),
 // the hourly scrubber with published Slack marks, and the four readings (Current, Wind, Tide Height, Weather).
 import { S, set, loc, isAway, viewT, dayHours, dayStart, primaryStation, pred, tidalOnly } from '../store.js';
 import { currentReading, tideReading, wxReading } from '../reading.js';
+import { slackName } from '../data/noaa.js';
 import { I, wxIcon } from '../icons.js';
 import { $, esc, timeLabel, hourLabel, dateLabel, card, clamp, HOUR, weekday } from '../util.js';
 
@@ -11,7 +12,7 @@ const dash = '—';
 export function initDock(actions) {
   const d = $('#dock');
   d.innerHTML = `
-  <div class="locrow"><div class="nm"><h1 id="loc-name"></h1><p id="loc-sub"></p></div><button class="retbtn" id="d-ret" data-state="at" aria-disabled="true">${I.ret}</button></div>
+  <div class="locrow"><div class="nm"><h1 id="loc-name"></h1><p id="loc-sub"></p></div></div>
   <div class="timerow"><output id="t-label" class="num" aria-live="polite"></output>
     <button class="pill" id="t-now">Now</button><button class="pill slack" id="t-slack" hidden></button><span class="grow"></span>
     <button class="pill" id="play" aria-label="Play through the day">${I.play}</button>
@@ -23,7 +24,6 @@ export function initDock(actions) {
     <button class="reading" data-go="current"></button><button class="reading" data-go="wind"></button>
     <button class="reading" data-go="tide"></button><button class="reading" data-go="weather"></button></div>
   <p class="srcnote partial-only" id="srcnote"></p>`;
-  $('#d-ret').onclick = () => { if (isAway()) actions.returnToRef(); };
   $('#t-now').onclick = () => { stopPlay(); set({ t: null, exact: false, day: 0 }); };
   $('#t-slack').onclick = (e) => { const t = +e.currentTarget.dataset.t; if (t) actions.inspectEvent(t); };
   $('#t-date').onclick = () => actions.openDate();
@@ -54,9 +54,6 @@ function stopPlay() { clearInterval(playTimer); playTimer = null; const p = $('#
 export function renderDock() {
   const p = loc(), T = viewT(), hrs = dayHours();
   $('#loc-name').textContent = p.name; $('#loc-sub').textContent = p.sub || '';
-  const ret = $('#d-ret'), away = isAway();
-  ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
-  ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
   // time row
   const now = S.t == null && S.day === 0;
   $('#t-label').textContent = (S.exact ? 'Slack ' : '') + timeLabel(T);
@@ -74,11 +71,11 @@ export function renderDock() {
   // published Slack marks for the primary station, within the scrubber's span
   const st = primaryStation(p), pr = st && pred(st);
   const slacks = pr && n > 1 ? pr.events.filter((e) => e.ty === 'slack' && e.t >= hrs[0] && e.t <= hrs[n - 1]) : [];
-  const evs = $('#scrub .evs'), html = slacks.map((e) => `<button class="ev" data-t="${e.t}" style="left:${((e.t - hrs[0]) / (hrs[n - 1] - hrs[0])) * 100}%" aria-label="Show published slack at ${timeLabel(e.t)}, ${esc(st.name)}"></button>`).join('');
+  const evs = $('#scrub .evs'), html = slacks.map((e) => `<button class="ev" data-t="${e.t}" style="left:${((e.t - hrs[0]) / (hrs[n - 1] - hrs[0])) * 100}%" aria-label="Show published ${slackName(pr.events, e)} at ${timeLabel(e.t)}, ${esc(st.name)}"></button>`).join('');
   if (evs.innerHTML !== html) evs.innerHTML = html;
   const nx = pr ? pr.events.find((e) => e.ty === 'slack' && e.t > (S.exact ? T : T + 60e3) && e.t < hrs[n - 1] + 12 * HOUR) : null;
   const chip = $('#t-slack');
-  if (nx) { chip.hidden = false; chip.dataset.t = nx.t; chip.innerHTML = `<i class="sl" aria-hidden="true"></i>${S.exact ? '' : '<span class="wide">Next slack</span><span class="narrow">Slack</span> '}<b class="num">${timeLabel(nx.t)}</b>`; chip.setAttribute('aria-label', `Show next published slack, ${timeLabel(nx.t)} ${weekday(nx.t)}, ${st.name}`); }
+  if (nx) { chip.hidden = false; chip.dataset.t = nx.t; chip.innerHTML = `<i class="sl" aria-hidden="true"></i>${S.exact ? '' : `<span class="wide">Next slack</span><span class="narrow">Slack</span><span class="full">${slackName(pr.events, nx)}</span> `}<b class="num">${timeLabel(nx.t)}</b>`; chip.setAttribute('aria-label', `Show next published ${slackName(pr.events, nx)}, ${timeLabel(nx.t)} ${weekday(nx.t)}, ${st.name}`); }
   else chip.hidden = true;
   // ticks every 3 or 6 hours
   const tk = []; if (n > 1) { const step = n > 12 ? 6 : 3; for (const t of hrs) { const hh = new Date(t).getUTCHours(); if (t === hrs[0] || (Math.round((t - dayStart()) / HOUR) % step === 0)) tk.push(`<span style="left:${((t - hrs[0]) / (hrs[n - 1] - hrs[0])) * 100}%">${t === hrs[0] && S.day === 0 ? 'Now' : hourLabel(t)}</span>`); } }
@@ -93,7 +90,7 @@ function renderReadings(T) {
   const c = cr.primary;
   if (c) {
     const sp = (c.kt < 0.05 ? '&lt;0.1' : c.kt.toFixed(1));
-    const ph = c.type === 'slack' ? '<b>Slack</b>' : c.type ? `<b>${c.type === 'flood' ? 'Flood' : 'Ebb'}</b> · ${card(c.dir)}` : `Toward ${card(c.dir)} · model`;
+    const ph = c.type === 'slack' ? slackName(cr.pred && cr.pred.events, c.event).replace(/^Slack/, '<b>Slack</b>') : c.type ? `<b>${c.type === 'flood' ? 'Flood' : 'Ebb'}</b> · ${card(c.dir)}` : `Toward ${card(c.dir)} · model`;
     put('current', 'Current', I.current, c.type === 'slack' ? '0 <small>kt</small>' : `${c.estimated ? '≈ ' : ''}${sp} <small>kt</small>`, ph);
   } else put('current', 'Current', I.current, dash, cr.loading ? 'Loading' : cr.station && cr.station.type === 'S' ? 'Event times only' : 'No prediction');
   // Wind

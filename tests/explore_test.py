@@ -64,6 +64,11 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} chip inspects exact published slack', await S('t') == SLACK_MS and await S('exact'), str(await S('t')))
     lab = (await pg.text_content('#t-label')).strip()
     ok(f'{tag} time label says Slack', lab.startswith('Slack'), lab)
+    exp_name = await ev(f"(()=>{{const ev=Object.values(window.__mwt.S.cev).find(a=>a.some(e=>e.t==={SLACK_MS}))||[];const i=ev.findIndex(e=>e.t==={SLACK_MS});const nx=ev.slice(i+1).find(e=>e.ty==='flood'||e.ty==='ebb');return nx?'Slack before '+(nx.ty==='flood'?'Flood':'Ebb'):'Slack'}})()")
+    cline = (await pg.text_content('#readings [data-go=current] .c') or '').strip()
+    ok(f'{tag} Current reading names the slack ({exp_name})', cline == exp_name, cline)
+    if w >= 900: ok(f'{tag} desktop chip uses the full slack name', 'Slack before' in chip, chip)
+    else: ok(f'{tag} phone chip keeps the short Slack name', 'before' not in (await ev("document.getElementById('t-slack').innerText")), chip)
     row2 = await ev("(()=>{const r=document.querySelector('.timerow');return [...r.children].filter(e=>!e.hidden&&e.offsetParent).filter(e=>e.getBoundingClientRect().right>r.getBoundingClientRect().right+1).map(e=>e.id)})()")
     ok(f'{tag} time row fits while showing a Slack event', not row2, str(row2))
     sl = await ev("document.querySelectorAll('.mk.cur:not(.off) .slack').length")
@@ -78,6 +83,12 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} return active away', st.startswith('away|Return to Pier 4 Beach'), st)
     ret_d = await ev("document.querySelector('#c-ret path').getAttribute('d')"); route_d = await ev("document.querySelector('#nav [data-tab=route] path').getAttribute('d')")
     ok(f'{tag} return uses the v13 navigation arrow', ret_d == 'M27 5L5 14L14 18L18 27Z', ret_d)
+    ok(f'{tag} no Return button in the partial sheet', await ev("document.querySelectorAll('#dock .retbtn').length") == 0)
+    if w < 900:
+        await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(700)
+        xs = await ev("(()=>{const b=document.getElementById('x-ret');return b?b.dataset.state+'|'+b.querySelector('path').getAttribute('d'):'missing'})()")
+        ok(f'{tag} expanded sheet has an active Return with the v13 arrow', xs == 'away|M27 5L5 14L14 18L18 27Z', xs)
+        await setS("{sheet:'partial'}"); await pg.wait_for_timeout(700)
     await pg.click('#c-ret'); await pg.wait_for_timeout(400)
     ok(f'{tag} return restores reference', await S('focus') is None)
 
@@ -138,6 +149,8 @@ async def checks(p, w, h, dpr):
     # list mode and event inspection lowers the sheet
     await pg.click('[data-group=tidal][data-mode=list]'); await pg.wait_for_timeout(500)
     rows = await ev("document.querySelectorAll('#g-tidal .evlist tbody tr').length")
+    names = await ev("[...document.querySelectorAll('#g-tidal .evlist .slackr .lab span')].map(x=>x.textContent)")
+    ok(f'{tag} event list names each slack before Flood or Ebb', names and all(n in ('Slack before Flood','Slack before Ebb') for n in names), str(names))
     ok(f'{tag} tidal list has events', rows > 4, str(rows))
     await pg.screenshot(path=f'tests/out/t_list_{w}.png')
     btn = pg.locator(f'#g-tidal [data-event="{SLACK_MS}"]').first
@@ -211,6 +224,18 @@ async def data_states(p):
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(800)
     await pg.screenshot(path='tests/out/t_dark_exp.png')
     ok('dark scheme: no page errors', not errs); await b.close()
+    # Dark is the app theme for testing, whatever the phone's system setting is
+    b, ctx, pg, errs = await open_page(p, 393, 852, 3, 'up', 'light')
+    bg = await pg.evaluate("getComputedStyle(document.getElementById('sheet')).backgroundColor")
+    ok('dark theme applies with a light system setting', bg == 'rgb(11, 34, 48)', bg)
+    await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(700)
+    vis = await pg.evaluate("[...document.querySelectorAll('.sheet-acts button')].filter(x=>!x.hidden).map(x=>x.textContent)")
+    ok('map state shows the Conditions label only', vis == ['Conditions'], str(vis))
+    await pg.click('#to-part'); await pg.wait_for_timeout(700)
+    ok('Conditions label raises the sheet to Partial', await pg.evaluate("window.__mwt.S.sheet") == 'partial')
+    vis = await pg.evaluate("[...document.querySelectorAll('.sheet-acts button')].filter(x=>!x.hidden).map(x=>x.textContent)")
+    ok('partial state shows Full map and Details', vis == ['Full map', 'Details ›'], str(vis))
+    ok('dark default: no page errors', not errs); await b.close()
 
 
 async def main():

@@ -132,3 +132,15 @@ export async function waterTemp(stationIds) {
   }
   return null;
 }
+
+// NOAA Tidal Current Tables naming: a slack is "before Flood" or "before Ebb" according to the
+// published maximum that follows it (or, failing that, the opposite of the one before it).
+// Never inferred from tide height. Plain "Slack" when neither neighbour is in the published data.
+export function slackPhase(events, e) {
+  if (!e || e.ty !== 'slack' || !events) return null;
+  const nx = events.find((x) => x.t > e.t && (x.ty === 'flood' || x.ty === 'ebb'));
+  if (nx) return nx.ty;
+  let pv = null; for (const x of events) { if (x.t >= e.t) break; if (x.ty === 'flood' || x.ty === 'ebb') pv = x; }
+  return pv ? (pv.ty === 'flood' ? 'ebb' : 'flood') : null;
+}
+export function slackName(events, e) { const ph = slackPhase(events, e); return ph ? `Slack before ${ph === 'flood' ? 'Flood' : 'Ebb'}` : 'Slack'; }
