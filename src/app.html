@@ -322,6 +322,42 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
 .thead::before{background:#B8F35D;border:1px solid #507043}.thead{background:transparent}
 @media(max-width:899px){#tplay{display:none}.tbar{bottom:var(--sh,0px)}.attr{bottom:calc(var(--sh,0px) + var(--tb,0px) + 4px);font-size:10px}}
 @media(min-width:900px){.tbar{left:auto;right:68px;width:420px;bottom:28px}}
+
+/* December 15 Explore dock integration. The original time control remains one DOM node. */
+.mwt-primary{display:none}.mwt-forecast{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+.mwt-forecast h3{margin:8px 0}.mwt-forecast dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.mwt-forecast dl div{background:var(--bg2);border-radius:10px;padding:10px}.mwt-forecast dt{font-size:12px;color:var(--mute)}.mwt-forecast dd{margin:4px 0 0;font-weight:600;font-size:16px}
+.mwt-fullmap{display:none}
+@media(max-width:899px){
+ .sheet{background:var(--bg2);border-radius:18px 18px 0 0}
+ .sheet .grab{height:36px;padding:0;align-items:center}.sheet .handle{height:36px}
+ .sheet[data-snap=peek] .sb{display:none}
+ .sheet[data-snap=half] .sb{padding:0 12px 8px;overflow:auto}
+ .sheet[data-snap=half] #shtop{position:relative;min-height:44px;padding:0 36px 0 2px}
+ .sheet[data-snap=half] #shtop h2{font-size:19px;line-height:1.2;margin:0 0 2px}
+ .sheet[data-snap=half] #shtop .meta{font-size:11px;margin:0;line-height:1.35}
+ .sheet[data-snap=half] #shtop .sh-head{position:absolute;right:0;top:0}
+ .sheet[data-snap=half] #shtop .sh-head .kb,.sheet[data-snap=half] #shtop .facts,.sheet[data-snap=half] #shtop .sback{display:none}
+ .sheet[data-snap=half] .sb>*:not(#shtop):not(#tbar):not(.mwt-primary):not(.mwt-dock-actions){display:none}
+ .sheet .tbar{position:relative;inset:auto;width:100%;padding:2px 12px 3px;border:0;border-radius:0;box-shadow:none;background:transparent;z-index:auto}
+ .sheet .tbar .tref{font-size:11px}.sheet .tbar .tref b{font-size:12px}.sheet .tbar .tref span{font-size:10px}
+ .sheet .tbar .tl{min-height:44px}
+ .sheet[data-snap=half] .mwt-primary{display:block;margin:0 -2px;border-top:1px solid var(--line);padding-top:7px}
+ .mwt-primary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mwt-primary-grid button{padding:2px 4px 5px;min-height:70px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-right:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+ .mwt-primary-grid button:last-child{border-right:0}.mwt-primary-grid .p-label{font-size:11px;font-weight:500;color:var(--mute)}
+ .mwt-primary-grid .p-value{font-size:18px;font-weight:650;line-height:1.15;white-space:nowrap;letter-spacing:-.02em}
+ .mwt-primary-grid .p-value small{font-size:10px;font-weight:500;letter-spacing:0}
+ .mwt-primary-grid .p-value.na{font-size:14px}.mwt-primary-grid .p-context{font-size:10px;line-height:1.3;color:var(--mute);overflow-wrap:anywhere}
+ .mwt-primary-note{font-size:10px;line-height:1.3;color:var(--mute);margin:4px 3px 0}
+ .mwt-dock-actions{display:flex;justify-content:space-between;gap:8px;margin-top:4px}.mwt-dock-actions button,.mwt-fullmap{min-height:44px;padding:0 10px;border:0;background:transparent;color:var(--ink);font-size:12px;font-weight:600;cursor:pointer}
+ .sheet[data-snap=full] .mwt-dock-actions,.sheet[data-snap=peek] .mwt-dock-actions{display:none}
+ .sheet[data-snap=full] .mwt-fullmap{display:inline-flex;align-items:center;gap:4px}
+ .sheet[data-snap=full] .grab{height:44px;justify-content:space-between;padding:0 12px}
+ .sheet[data-snap=full] .sb{padding-top:8px}
+ #v-explore.carding .sheet .tbar{display:block}
+}
+@media(min-width:900px){.mwt-dock-actions{display:none}}
 </style>
 </head>
 <body>
@@ -870,18 +906,18 @@ const fmtH=d=>d.toLocaleTimeString([],{hour:'numeric'});
 async function getJSON(u){const r=await fetch(u,{headers:{Accept:'application/geo+json'}});if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
 let WXD=null,wxTimer=null;
 async function loadWx(force){
-  try{if(!force){const c=JSON.parse(sessionStorage.getItem('wte-wx')||'null');if(c&&Date.now()-c.at<10*60e3){WXD=c;renderWx();return}}}catch(e){}
+  try{if(!force){const c=JSON.parse(sessionStorage.getItem('mwt-wx2')||'null');if(c&&Date.now()-c.at<10*60e3){WXD=c;renderWx();return}}}catch(e){}
   try{
     const pt=await getJSON(`https://api.weather.gov/points/${WXC.lat},${WXC.lon}`);
     const obsP=(async()=>{for(const [id,nm] of WXC.stations){try{const o=(await getJSON(`https://api.weather.gov/stations/${id}/observations/latest`)).properties;if(o&&o.temperature&&o.temperature.value!=null)return {...o,_id:id,_nm:nm}}catch(e){}}return null})();
     const [hr,obs,a1,a2]=await Promise.allSettled([getJSON(pt.properties.forecastHourly),obsP,getJSON(`https://api.weather.gov/alerts/active?point=${WXC.lat},${WXC.lon}`),getJSON(`https://api.weather.gov/alerts/active?point=${WXC.water[0]},${WXC.water[1]}`)]);
     const alerts={};for(const a of [a1,a2])if(a.status==='fulfilled')for(const f of (a.value.features||[])){const p=f.properties||{};alerts[p.id||f.id]={event:p.event,headline:p.headline,ends:p.ends||p.expires,severity:p.severity}}
-    const periods=hr.status==='fulfilled'?(hr.value.properties.periods||[]).slice(0,8).map(p=>({t:p.startTime,temp:p.temperature,unit:p.temperatureUnit,ws:p.windSpeed,wd:p.windDirection,sf:p.shortForecast,day:p.isDaytime,rain:p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value})):[];
+    const periods=hr.status==='fulfilled'?(hr.value.properties.periods||[]).slice(0,48).map(p=>({t:p.startTime,end:p.endTime,temp:p.temperature,unit:p.temperatureUnit,ws:p.windSpeed,wd:p.windDirection,sf:p.shortForecast,day:p.isDaytime,rain:p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value})):[];
     const wind=hr.status==='fulfilled'?(hr.value.properties.periods||[]).slice(0,48).map(p=>({t:Date.parse(p.startTime),kt:mphText2kt(p.windSpeed),from:cardDeg(p.windDirection)})).filter(p=>p.kt!=null&&p.from!=null):[];
     const o=obs.status==='fulfilled'?obs.value:null;
     if(!o&&!periods.length)throw new Error('no data');
     WXD={at:Date.now(),obs:o&&{id:o._id,nm:o._nm,time:o.timestamp,c:o.temperature.value,ws:o.windSpeed&&o.windSpeed.value,wg:o.windGust&&o.windGust.value,wd:o.windDirection&&o.windDirection.value,text:o.textDescription},periods,wind,alerts:Object.values(alerts),office:pt.properties.forecastOffice};
-    try{sessionStorage.setItem('wte-wx',JSON.stringify(WXD))}catch(e){}
+    try{sessionStorage.setItem('mwt-wx2',JSON.stringify(WXD))}catch(e){}
     renderWx();
   }catch(e){if(!WXD&&!CO.wind&&!CO.tide)$('#wx').hidden=true}
   clearTimeout(wxTimer);wxTimer=setTimeout(()=>loadWx(true),15*60e3);
@@ -902,7 +938,7 @@ function renderWx(){
   b.innerHTML=`<svg class="c" viewBox="0 0 24 24" aria-hidden="true">${WXI[condIcon(n.text,n.night)]}</svg><span class="t">${n.tF!=null?n.tF+'°':''}</span>${n.kt!=null?`<span class="wv">${arrowFor(n.from)}${n.from!=null?card(n.from)+' ':''}${n.kt} kt</span>`:''}${al?`<span class="wx-alert" aria-hidden="true">!</span>`:''}`;
   b.setAttribute('aria-label',`Weather: ${n.tF!=null?n.tF+' degrees, ':''}${esc(n.text)}${n.kt!=null?`, wind ${n.from!=null?'from '+card(n.from)+' ':''}${n.kt} knots`:''}${n.gust?`, gusts ${n.gust} knots`:''}${al?`, ${al} active alert${al>1?'s':''}`:''}. Open harbor conditions`);
   if(!$('#wsheet').hidden)renderWxSheet();
-  tKey='';renderCurs();if(!sheet.hidden&&sel&&sel.startsWith('cur:'))openCur(sel.slice(4))
+  tKey='';renderCurs();renderPrimary();if(!sheet.hidden&&sel&&sel.startsWith('cur:'))openCur(sel.slice(4))
 }
 function renderWxSheet(){
   const n=nowVals(),W=n.W,td=tideNow(),H=(t,x)=>`<h3 style="font-size:18px;margin:22px 0 4px">${t}${x?` <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">${x}</span>`:''}</h3>`;
@@ -1109,7 +1145,7 @@ function nearWxHTML(s,T){
       <span class="wv"><b style="${c?`color:${curCol(c)}`:''}">${c?(c.type==='slack'?'Slack':`${arrowCur(c.dir)}${c.kt.toFixed(1)} kt`):CEV[o.id]?'No data':'Loading'}</b>${c?`<small>${c.type==='slack'?'Turning':`${c.type==='flood'?'Flood':'Ebb'} toward ${card(c.dir)}`}</small>${c.nextSlack?`<small>Slack ${fmtT(new Date(c.nextSlack))}</small>`:''}`:''}</span>${CEV[o.id]?spark(t=>curSigned(o,t),T,'#1258b8',true):''}</a></li>`}).join('');
   return `<h3>Nearest water data stations <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">NOAA predictions, ${at}</span></h3>
   ${rows?`<ul class="wxs">${rows}</ul><p class="wsrc">Distance and direction from this station. Curves show 12 hours either side; the dot marks ${at==='now'?'now':'the map time'}. Tide heights are feet above MLLW. Tap a current station to inspect it.</p>`:`<p class="wsrc">Finding nearby stations.</p>`}`}
-function renderNearWx(){const el=$('#nearwx');if(!el||ENV.type!=='station')return;const s=CST&&CST.find(x=>x.id===ENV.id);if(s)el.innerHTML=nearWxHTML(s,mapT())}
+function renderNearWx(){const el=$('#nearwx');if(!el||ENV.type!=='station')return;const s=CST&&CST.find(x=>x.id===ENV.id);if(s)el.innerHTML=nearWxHTML(s,mapT());renderPrimary()}
 async function fillNearWx(s){
   if(!NWX||NWX.id!==s.id)NWX={id:s.id,ts:[]};
   for(const [o] of (CST||[]).filter(o=>o.id!==s.id).map(o=>[o,nm(s,o)]).sort((a,b)=>a[1]-b[1]).slice(0,2))if(!CEV[o.id]&&!CPEND.has(o.id))cq.push(o);pumpCur();
@@ -1136,7 +1172,7 @@ function openCur(id){
 /* time slider: scrub current arrows from now through the next 24 hours */
 let simT=null,tBase=0,tPlay=null,simRaf=0;const mapT=()=>simT==null?Date.now():simT;
 const q15=()=>{const d=new Date();d.setMinutes(innerWidth<900?0:Math.floor(d.getMinutes()/15)*15,0,0);return +d};
-function showTbar(){$('#tbar').hidden=false;tKey='';drawStrip()}
+function showTbar(){mwtTimeDock.hidden=false;tKey='';drawStrip()}
 function setSim(v){const r=$('#trange');v=Math.max(0,Math.min(96,innerWidth<900?Math.round(v/4)*4:v|0));r.value=v;
   if(v===0){simT=null}else{if(!tBase)tBase=q15();simT=tBase+v*15*60e3}
   const lab=simT==null?'Now':new Date(simT).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
@@ -1256,11 +1292,21 @@ function factsOf(s){const has=t=>s.notes.some(n=>n.t===t),tide=s.notes.filter(n=
 FI.wc='<path d="M7 4v16M17 4v16M7 12h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
 FI.pin='<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="9.5" r="2.5" stroke="currentColor" stroke-width="2" fill="none"/>';
 const SHOWN=new Set(['No street access','Parking nearby']);
-const exp=$('#v-explore');let snap='half',supClick=false;
-const visH=n=>{const H=exp.clientHeight,t=$('#shtop');return n==='full'?H-8:n==='half'?Math.round(H*.46):Math.min(Math.round(H*.5),Math.max(150,(t?t.offsetHeight:120)+40))};
-function setSnap(n){snap=n;sheet.dataset.snap=n;if(innerWidth>=900){sheet.style.removeProperty('--h');exp.style.setProperty('--sh','0px')}else{sheet.style.setProperty('--h',visH(n)+'px');exp.style.setProperty('--sh',visH(n)+'px')}
+const exp=$('#v-explore'),mwtTimeDock=$('#tbar');let snap='half',supClick=false;
+const visH=n=>{const H=exp.clientHeight;return n==='full'?H-8:n==='half'?Math.min(H-100,310):132};
+function placeTimeDock(n){
+ if(innerWidth>=900||n==='full'){if(mwtTimeDock.parentElement!==exp)exp.insertBefore(mwtTimeDock,sheet);return}
+ const sb=$('#sb'),top=$('#shtop'),grab=sheet.querySelector('.grab');
+ if(n==='peek'&&grab){if(grab.nextElementSibling!==mwtTimeDock)grab.after(mwtTimeDock)}
+ else if(n==='half'&&sb&&top){if(top.nextElementSibling!==mwtTimeDock)top.after(mwtTimeDock)}
+ else if(mwtTimeDock.parentElement!==exp)exp.insertBefore(mwtTimeDock,sheet);
+}
+
+function setSnap(n){snap=n;sheet.dataset.snap=n;placeTimeDock(n);
+  if(innerWidth>=900){sheet.style.removeProperty('--h');exp.style.setProperty('--sh','0px')}else{const h=Math.max(0,visH(n));sheet.style.setProperty('--h',h+'px');exp.style.setProperty('--sh',h+'px')}
   exp.classList.toggle('tight',innerWidth<900&&n!=='peek');
-  const tb=$('#tbar');exp.style.setProperty('--tb',innerWidth<900&&tb&&!tb.hidden&&tb.offsetHeight?(tb.offsetHeight+8)+'px':'0px');if(!pcard.hidden)placeCard();renderAnchorUI();
+  exp.style.setProperty('--tb','0px');if(!pcard.hidden)placeCard();renderAnchorUI();renderPrimary();requestAnimationFrame(()=>{tKey='';drawStrip()});
+
   const h=$('#hdl');if(h){h.setAttribute('aria-expanded',n==='full');h.setAttribute('aria-label',n==='full'?'Show less of the details':'Show all details')}}
 let dg=null;
 sheet.addEventListener('pointerdown',e=>{if(innerWidth>=900||sheet.hidden)return;if(!e.target.closest('.grab,#shtop')||e.target.closest('button:not(.handle),a'))return;if(snap==='full'&&e.target.closest('#shtop')&&$('#sb').scrollTop>0)return;
@@ -1362,10 +1408,21 @@ function returnToAnchor(){
 const backLink=()=>PROTO.ret==='sheet'&&ANCHOR?`<button class="sback" id="sback">${BACK}${esc(retLabel())}</button>`:'';
 function wireSheet(){
   const h=$('#hdl');if(h)h.onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':snap==='half'?'full':'half')};
+  const grab=sheet.querySelector('.grab'),top=$('#shtop'),sb=$('#sb');
+  if(grab&&!grab.querySelector('.mwt-fullmap')){grab.insertAdjacentHTML('beforeend','<button class="mwt-fullmap" data-mwt-snap="peek">Full map</button>');grab.insertAdjacentHTML('afterbegin','<button class="mwt-fullmap" data-mwt-reference>Return to reference</button>')}
+  if(top&&sb&&!sb.querySelector('.mwt-primary')){top.insertAdjacentHTML('afterend','<div class="mwt-primary" aria-label="Primary environmental readings"></div><div class="mwt-dock-actions"><button data-mwt-snap="peek">Full map</button><button data-mwt-snap="full">Details</button></div>');sb.insertAdjacentHTML('beforeend','<section class="mwt-forecast" id="mwt-weather-preview" aria-label="Regional weather conditions"></section>')}
+
   const c=$('#close');if(c)c.onclick=()=>{ENV={type:'anchor'};curEls.forEach(x=>x.el.setAttribute('aria-current','false'));if(location.hash!=='#explore')history.replaceState(null,'','#explore');renderEnv();drawStrip();positionCurs();renderAnchorUI();$('#sh-t')&&$('#sh-t').focus({preventScroll:true})};
   const b=$('#sback');if(b)b.onclick=returnToAnchor;
   setSnap(snap);
 }
+sheet.addEventListener('click',e=>{
+ const sn=e.target.closest('[data-mwt-snap]');if(sn){setSnap(sn.dataset.mwtSnap);return}
+ if(e.target.closest('[data-mwt-reference]')){returnToAnchor();return}
+ const b=e.target.closest('[data-mwt-primary]');if(!b)return;
+ setSnap('full');
+ requestAnimationFrame(()=>{const k=b.dataset.mwtPrimary;const target=k==='weather'||k==='wind'?$('#mwt-weather-preview'):k==='current'?($('.ccurve')||$('#envcond')||$('#shtop')):($('#nearwx')||$('#envcond')||$('#shtop'));if(target)target.scrollIntoView({block:'start',behavior:reduce?'instant':'smooth'})});
+});
 /* keep a selected feature visible with the smallest possible pan, never a zoom change */
 const tbH=()=>innerWidth<900?(parseFloat(getComputedStyle(exp).getPropertyValue('--tb'))||0):0;
 function ensureVisible(x,y){const r=box(),top=64,bot=r.height-(innerWidth<900?visH(snap):0)-tbH()-16,left=innerWidth>=900?432:16,right=r.width-16;
@@ -1383,6 +1440,7 @@ function selectStation(id){
 function envTarget(){if(ENV.type==='place')return ENV.p;return anchorPt()}
 function renderEnv(){
   if(ENV.type==='station'){openCur(ENV.id);return}
+  EC=null;
   const p=envTarget();if(!p){sheet.innerHTML='<div class="sb" id="sb"><div id="shtop"><h2 id="sh-t" tabindex="-1">Choose a launch</h2><p class="meta">Pick a site on the map to plan from.</p></div></div>';sheet.hidden=false;wireSheet();return}
   const route=ENV.type==='anchor'&&ANCHOR&&ANCHOR.kind==='route',place=ENV.type==='place';
   const head=place?`<span class="kb">Conditions here <i class="ctx ctxi">Inspecting</i></span><button class="x" id="close" aria-label="Close and return to ${esc(anchorName())}">&times;</button>`
@@ -1431,8 +1489,48 @@ function renderEnvCond(){
   if(w)rows+=`<div class="envrow"><span>Wind</span><span class="v">${arrowFor(w.from)}${w.kt} kt ${card(w.from)}</span><small>${w.now?(n.gust?`Gusts ${n.gust} kt · `:'')+'measured':'NWS hourly forecast'} · harbor-wide, local wind can differ</small></div>`;
   if(CO.temp)rows+=`<div class="envrow"><span>Water temperature</span><span class="v">${CO.temp.f}°F</span><small>NOAA at the Battery</small></div>`;
   el.innerHTML=`<h3>Conditions <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">${at}</span></h3>`+rows;
+  renderPrimary();
   const f=$('#envfacts');if(f)f.innerHTML=(c?`<li style="color:${curCol(c)}">${sline(c)}</li>`:'')+(td?`<li>Tide ${td.rising?'rising':'falling'}</li>`:'')+(w?`<li>Wind ${w.kt} kt ${card(w.from)}</li>`:'')+(simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:'');
 }
+
+/* Primary readings are source-specific. No forecast is filled with a present observation. */
+function mwtForecastAt(wx,t,now){
+ if(!wx||!Array.isArray(wx.periods)||!Number.isFinite(wx.at)||now-wx.at>3*3600e3)return null;
+ return wx.periods.find(p=>{const a=Date.parse(p.t),b=Date.parse(p.end);return Number.isFinite(a)&&Number.isFinite(b)&&a<=t&&t<b})||null;
+}
+function mwtWindValue(p){
+ if(!p||typeof p.ws!=='string')return null;
+ const m=p.ws.match(/^(\d+)(?:\s+to\s+(\d+))?\s+mph$/i);
+ if(!m)return null;
+ return {value:m[2]?m[1]+'–'+m[2]:m[1],from:cardDeg(p.wd)};
+}
+function mwtPrimaryData(t){
+ const station=ENV.type==='station'?(CST||[]).find(x=>x.id===ENV.id):EC?.cs?.st;
+ const tideStation=ENV.type==='station'?(NWX?.id===ENV.id?NWX.ts?.[0]?.[0]:null):EC?.ts?.st;
+ const c=station?curNow(station,t):null,td=tideStation?tideAt(TEV[tideStation.id],t):null;
+ const p=mwtForecastAt(WXD,t,Date.now()),wind=mwtWindValue(p);
+ const temp=p&&Number.isFinite(p.temp)&&(p.unit==='F'||p.unit==='C')?(p.unit==='C'?Math.round(p.temp*9/5+32):p.temp):null;
+ let trend='';if(c&&c.type!=='slack'){const a=curNow(station,t-30*60e3),b=curNow(station,t+30*60e3);if(a&&b&&a.type===c.type&&b.type===c.type){const delta=b.kt-a.kt;trend=Math.abs(delta)>=0.05?(delta>0?'Strengthening':'Weakening'):''}}
+ const phase=c?.type==='slack'?'Slack':c?.type==='flood'?'Flood':c?.type==='ebb'?'Ebb':'';
+ const curText=c?(c.type==='slack'?'Slack':(c.estimated?'≈ ':'')+(c.kt<0.05?'<0.1':c.kt.toFixed(1))):'—';
+ const tideText=td?'≈ '+td.h.toFixed(1):'—';
+ return {station,tideStation,p,wind,temp,items:[
+ {id:'current',label:'Current',value:curText,unit:c&&c.type!=='slack'?'kt':'',context:c?[phase,trend].filter(Boolean).join(' · '):station?'No interval value':'Unavailable',source:station?'NOAA current station: '+station.name:'No current station available'},
+ {id:'wind',label:'Wind',value:wind?wind.value:'—',unit:wind?'mph':'',context:wind&&wind.from!=null?'From '+card(wind.from)+' '+wind.from+'°':wind?'Direction unavailable':'Unavailable',source:'NWS regional hourly forecast; gusts not provided in this feed'},
+ {id:'tide',label:'Tide',value:tideText,unit:td?'ft':'',context:td?(td.rising?'Rising':'Falling'):'Unavailable',source:tideStation?'NOAA '+tideStation.name+' · MLLW · estimated between published high/low events':'No tide station available'},
+ {id:'weather',label:'Weather',value:temp!=null?temp+'°':'—',unit:temp!=null?'F':'',context:p?.sf||'Unavailable',source:'NWS regional hourly forecast'}
+ ]};
+}
+function renderPrimary(){
+ const el=sheet.querySelector('.mwt-primary'),weather=sheet.querySelector('#mwt-weather-preview');if(!el&&!weather)return;
+ const t=mapT(),d=mwtPrimaryData(t);
+ if(el){const html='<div class="mwt-primary-grid">'+d.items.map(x=>'<button data-mwt-primary="'+x.id+'" aria-label="'+esc(x.label+' '+x.value+' '+x.unit+' '+x.context+'. '+x.source)+'" title="'+esc(x.source)+'"><span class="p-label">'+x.label+'</span><span class="p-value'+(x.value==='—'?' na':'')+'">'+esc(x.value)+(x.unit?' <small>'+x.unit+'</small>':'')+'</span><span class="p-context">'+esc(x.context)+'</span></button>').join('')+'</div><p class="mwt-primary-note">NOAA station references · NWS regional forecast · ≈ estimated</p>';
+ if(el.innerHTML!==html)el.innerHTML=html;}
+ if(weather){const p=d.p,rain=p&&p.rain!=null&&Number.isFinite(p.rain)?p.rain+'%':'Unavailable';
+ const html='<h3>Weather conditions</h3><p class="src">Regional hourly forecast · '+esc(new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'}))+' ET · NWS</p><dl><div><dt>Wind</dt><dd>'+esc(d.wind?d.wind.value+' mph':'Unavailable')+'</dd><small>'+esc(d.wind?.from!=null?'From '+card(d.wind.from)+' '+d.wind.from+'°':'Direction unavailable')+'</small></div><div><dt>Air temperature</dt><dd>'+esc(d.temp!=null?d.temp+'°F':'Unavailable')+'</dd><small>'+esc(p?.sf||'')+'</small></div><div><dt>Precipitation probability</dt><dd>'+rain+'</dd></div><div><dt>Hourly accumulation / gusts</dt><dd>Unavailable</dd></div></dl><p class="src">Conditions at the forecast grid point may differ from the waterway. Forecast is not an observation.</p>';
+ if(weather.innerHTML!==html)weather.innerHTML=html;}
+}
+
 /* ---- NYOFS model (hybrid): supporting arrows only where the model agrees with the station ---- */
 const MODEL_URL='https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/model-data/nyofs.json';
 var MOD=null,MODERR=null;
