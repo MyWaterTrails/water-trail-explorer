@@ -8,7 +8,7 @@ v1.5 amendment (Google Drive).
 
 - **Map:** MapLibre GL JS 5.6.2 with the OpenFreeMap style, restyled to the MWT marine palette. Rotation is
   supported; the compass resets north. Controls top to bottom: Compass, Notifications (live NWS alert count), Layers
-  (count of layers on), Return to Reference (flag; inactive at the reference, active away).
+  (count of layers on), Return to Reference (the v13 navigation arrow, per owner decision; subdued and inactive at the reference, active away).
 - **Current arrows:** Option C geometry, labels name the phase ("Flood 1.2 kt", "Ebb ≈2.0 kt", "Slack"). Slack appears
   only at a published NOAA event time. Subordinate stations show the white Events square. Screen-space declutter keeps
   the selected station and the dock's station.
@@ -58,5 +58,5 @@ physical devices are not tested from the build environment.
 ## Open items
 
 - Place photos: none are sourced; the place overlay has no image.
-- Return icon: the corrected flag treatment is kept; confirm with the owner.
+- Return icon: v13 navigation arrow restored (owner decision). It resembles the Route tab icon by design.
 - Live verification on a phone with real network access, especially NWS wave grid coverage and the ERDDAP request.

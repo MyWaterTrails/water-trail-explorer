@@ -77,7 +77,7 @@ async def checks(p, w, h, dpr):
     st = await ev("document.getElementById('c-ret').dataset.state+'|'+document.getElementById('c-ret').getAttribute('aria-label')")
     ok(f'{tag} return active away', st.startswith('away|Return to Pier 4 Beach'), st)
     ret_d = await ev("document.querySelector('#c-ret path').getAttribute('d')"); route_d = await ev("document.querySelector('#nav [data-tab=route] path').getAttribute('d')")
-    ok(f'{tag} return icon differs from Route icon', ret_d != route_d)
+    ok(f'{tag} return uses the v13 navigation arrow', ret_d == 'M27 5L5 14L14 18L18 27Z', ret_d)
     await pg.click('#c-ret'); await pg.wait_for_timeout(400)
     ok(f'{tag} return restores reference', await S('focus') is None)
 

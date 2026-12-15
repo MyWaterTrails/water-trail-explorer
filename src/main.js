@@ -51,7 +51,7 @@ function notificationsHTML() {
 
 // ---------- map controls ----------
 $('#c-compass').innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><g id="needle"><text x="16" y="8" text-anchor="middle" font-size="9" font-weight="650" fill="currentColor">N</text><path d="M16 10 22 22 16 19 10 22Z" fill="#153D38"/><path d="M10 22 16 19 22 22 16 29Z" fill="#A6BAB7"/></g></svg>';
-$('#c-bell').innerHTML = I.bell; $('#c-layers').innerHTML = I.layers; $('#c-ret').innerHTML = I.flag;
+$('#c-bell').innerHTML = I.bell; $('#c-layers').innerHTML = I.layers; $('#c-ret').innerHTML = I.ret;
 $('#c-compass').onclick = resetNorth;
 $('#c-bell').onclick = () => go('notifications');
 $('#c-layers').onclick = () => toggleLayers();

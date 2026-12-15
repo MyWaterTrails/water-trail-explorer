@@ -11,7 +11,7 @@ const dash = '—';
 export function initDock(actions) {
   const d = $('#dock');
   d.innerHTML = `
-  <div class="locrow"><div class="nm"><h1 id="loc-name"></h1><p id="loc-sub"></p></div><button class="retbtn" id="d-ret" data-state="at" aria-disabled="true">${I.flag}</button></div>
+  <div class="locrow"><div class="nm"><h1 id="loc-name"></h1><p id="loc-sub"></p></div><button class="retbtn" id="d-ret" data-state="at" aria-disabled="true">${I.ret}</button></div>
   <div class="timerow"><output id="t-label" class="num" aria-live="polite"></output>
     <button class="pill" id="t-now">Now</button><button class="pill slack" id="t-slack" hidden></button><span class="grow"></span>
     <button class="pill" id="play" aria-label="Play through the day">${I.play}</button>
