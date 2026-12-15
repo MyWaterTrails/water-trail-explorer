@@ -64,6 +64,8 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} chip inspects exact published slack', await S('t') == SLACK_MS and await S('exact'), str(await S('t')))
     lab = (await pg.text_content('#t-label')).strip()
     ok(f'{tag} time label says Slack', lab.startswith('Slack'), lab)
+    row2 = await ev("(()=>{const r=document.querySelector('.timerow');return [...r.children].filter(e=>!e.hidden&&e.offsetParent).filter(e=>e.getBoundingClientRect().right>r.getBoundingClientRect().right+1).map(e=>e.id)})()")
+    ok(f'{tag} time row fits while showing a Slack event', not row2, str(row2))
     sl = await ev("document.querySelectorAll('.mk.cur:not(.off) .slack').length")
     ok(f'{tag} map shows Slack marker at that time', sl >= 1, str(sl))
     await pg.screenshot(path=f'tests/out/t_slack_{w}.png')

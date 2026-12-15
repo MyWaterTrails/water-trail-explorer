@@ -78,7 +78,7 @@ export function renderDock() {
   if (evs.innerHTML !== html) evs.innerHTML = html;
   const nx = pr ? pr.events.find((e) => e.ty === 'slack' && e.t > (S.exact ? T : T + 60e3) && e.t < hrs[n - 1] + 12 * HOUR) : null;
   const chip = $('#t-slack');
-  if (nx) { chip.hidden = false; chip.dataset.t = nx.t; chip.innerHTML = `<i class="sl" aria-hidden="true"></i><span class="wide">Next slack</span><span class="narrow">Slack</span> <b class="num">${timeLabel(nx.t)}</b>`; chip.setAttribute('aria-label', `Show next published slack, ${timeLabel(nx.t)} ${weekday(nx.t)}, ${st.name}`); }
+  if (nx) { chip.hidden = false; chip.dataset.t = nx.t; chip.innerHTML = `<i class="sl" aria-hidden="true"></i>${S.exact ? '' : '<span class="wide">Next slack</span><span class="narrow">Slack</span> '}<b class="num">${timeLabel(nx.t)}</b>`; chip.setAttribute('aria-label', `Show next published slack, ${timeLabel(nx.t)} ${weekday(nx.t)}, ${st.name}`); }
   else chip.hidden = true;
   // ticks every 3 or 6 hours
   const tk = []; if (n > 1) { const step = n > 12 ? 6 : 3; for (const t of hrs) { const hh = new Date(t).getUTCHours(); if (t === hrs[0] || (Math.round((t - dayStart()) / HOUR) % step === 0)) tk.push(`<span style="left:${((t - hrs[0]) / (hrs[n - 1] - hrs[0])) * 100}%">${t === hrs[0] && S.day === 0 ? 'Now' : hourLabel(t)}</span>`); } }
