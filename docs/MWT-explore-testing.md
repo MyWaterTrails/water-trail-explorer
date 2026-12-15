@@ -1,0 +1,9 @@
+# MWT Explore testing increment — December 15, 2026
+
+This branch uses the existing Water Trail Explorer application and its NOAA/NWS data pipelines. Main and model-data remain unchanged.
+
+- MapLibre GL JS 5.6.2 / OpenFreeMap Liberty vector geography; marine blue water, reduced road/POI labels. Existing Web Mercator camera drives the renderer and overlays; north-up only. Explicit unavailable state instead of automatic schematic fallback. Simple map remains a separately selected offline option.
+- Four compact controls, N / Notifications / Layers / Return to reference; 40 px visuals and 44 px targets. Explore / Route / Trip / Profile navigation; non-Explore flows are placeholders. Existing reference lists remain accessible from Profile.
+- Existing NOAA station predictions retained, with fixed arrow sizes and phase colors. Slack only at a source event (no 0.2 kt rule). Unknown bearings do not produce an arrow. Speeds between NOAA peak/slack events are interpolated estimates, marked ≈; they are not observations. Actual forecast grid vectors retain separate neutral treatment, no extrapolation beyond forecast time. Model cells are not station readings.
+- Place overlay includes existing illustrative image with explicit caption; existing action logic is preserved. Summary/source text 11 px. Mobile play hidden; mobile hourly steps on existing rolling 24-hour timeline. Calendar horizon, grouped expanded charts/lists, full three-state redesign, actual harmonic interval series, forecast freshness/units, exact Slack event inspection and native MapLibre interaction remain follow-up work. Not a completed handoff.
+- Original map-data workflows and regression tests retained. Existing raster/UI tests may need adaptation for this branch. Browser/live network verification required; no claim of readiness for navigation.
