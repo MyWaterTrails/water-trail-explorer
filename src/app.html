@@ -358,6 +358,49 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
  #v-explore.carding .sheet .tbar{display:block}
 }
 @media(min-width:900px){.mwt-dock-actions{display:none}}
+/* December 15 pre-testing corrections */
+.pin.pullin i{width:11px;height:11px;border-radius:2px;background:var(--bg2,#fff);rotate:45deg;box-shadow:inset 0 0 0 2.5px var(--landing),0 0 0 1.5px #3b2f00,0 1px 5px rgba(0,0,0,.3)}
+.mk.pullin{display:inline-block;width:10px;height:10px;border-radius:2px;background:#fff;transform:rotate(45deg);box-shadow:inset 0 0 0 2.5px var(--landing),0 0 0 1.5px #3b2f00}
+.mk.launch{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--launch);box-shadow:0 0 0 2px var(--ring)}
+#tsts{position:absolute;inset:0;pointer-events:none}
+.tst{pointer-events:auto;position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer;color:#fff}
+.tst svg{width:20px;height:20px;padding:3px;border-radius:6px;background:#306686;box-shadow:0 0 0 1.5px #fff,0 1px 4px rgba(0,0,0,.35);box-sizing:content-box}
+#map[data-z="0"] .tst{display:none}
+/* Return to Reference: flag = the planning reference. Inactive at the reference, active when away. */
+.mwt-stack #mwt-return[data-state=at]{color:#8EA1A8;cursor:default}
+.mwt-stack #mwt-return[data-state=at]::before{background:light-dark(#F7F7F2,#103043);box-shadow:0 1px 4px #132c3d26}
+.mwt-stack #mwt-return[data-state=away]{color:#B8F35D}
+.mwt-stack #mwt-return[data-state=away]::before{background:#153D38;box-shadow:0 2px 8px #132c3d55}
+.mwt-ref[data-state=at]{color:var(--mute)!important;cursor:default}.mwt-ref svg{width:16px;height:16px}
+/* explicit event inspection */
+.tslack{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);color:var(--ink);font-size:12px;cursor:pointer;white-space:nowrap}
+.tslack[hidden]{display:none}.tslack b{font-weight:650;font-variant-numeric:tabular-nums}.tslack .ts{display:none}
+@media(max-width:389px){.tslack .tn{display:none}.tslack .ts{display:inline}.tslack{padding:0 8px 0 6px;gap:4px}}
+.tslack .sl{position:relative;display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #D2D5D7;box-shadow:0 0 0 1px #183E50;margin:0 5px}
+.tslack .sl::before,.tslack .sl::after{content:"";position:absolute;top:2px;width:4px;height:2px;background:#183E50}.tslack .sl::before{left:-7px}.tslack .sl::after{right:-7px}
+
+/* explicit Flood / Ebb labels on the map */
+.cur span{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* v13 component styling: canvas sheet, indicator surface with icons, compact nav */
+@media(max-width:899px){
+ .sheet{background:var(--bg)}
+ .sheet .tbar{background:transparent}
+ .sheet[data-snap=half] .mwt-primary{border-top:0;padding-top:4px}
+ .mwt-primary-grid{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+ .mwt-primary-grid button{padding:9px 6px 8px;min-height:84px;gap:3px}
+ .mwt-primary-grid .p-label{display:flex;align-items:center;gap:3px;white-space:nowrap;font-weight:600}
+ .mwt-primary-grid .p-label svg{width:14px;height:14px;flex:none}
+ .mwt-primary-grid .p-value{font-size:17px}
+ .mwt-primary-grid .p-context{font-size:10.5px}
+ .tabs{background:var(--bg);border-top:1px solid var(--line)}
+}
+.mwt-primary-note,.mwt-legend,.pcard .pb,.src{line-height:1.45}
+.sheet h2,#sh-t{letter-spacing:-.01em}
+#v-explore .pcard .pw.amb{font-size:12px;line-height:1.45}
+/* connection status */
+#mwt-net{position:absolute;top:12px;left:12px;z-index:5;max-width:calc(100% - 76px);display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#153D38;color:#F3F7F8;font-size:12px;line-height:1.3;box-shadow:0 2px 8px #132c3d40}
+#mwt-net[hidden]{display:none}
+#mwt-net i{width:8px;height:8px;border-radius:50%;background:#FFB4A9;flex:none}
 </style>
 </head>
 <body>
@@ -380,9 +423,9 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
     <div id="map" tabindex="0" role="application" aria-label="Harbor map. Arrow keys pan, plus and minus zoom. Press Tab to reach the sites, then arrow keys to move between them." data-z="1">
       <div id="maplibre-base" aria-hidden="true"></div><div id="tiles" aria-hidden="true"></div><svg id="land" aria-hidden="true"><g id="world"></g></svg>
       <div id="labels" aria-hidden="true"></div>
-      <div id="pois"></div><div id="field" aria-hidden="true"></div><div id="sups" aria-hidden="true"></div><div id="curs"></div><div id="pins" role="group" aria-label="Sites on map"></div><div id="clus"></div><i id="me" hidden></i>
+      <div id="pois"></div><div id="field" aria-hidden="true"></div><div id="sups" aria-hidden="true"></div><div id="tsts" role="group" aria-label="Tide stations"></div><div id="curs"></div><div id="pins" role="group" aria-label="Sites on map"></div><div id="clus"></div><i id="me" hidden></i>
     </div>
-    <div id="map-status" role="status" hidden></div><div class="anc" id="anc" hidden></div>
+    <div id="map-status" role="status" hidden></div><div id="mwt-net" role="status" aria-live="polite" hidden></div><div class="anc" id="anc" hidden></div>
     <button class="windw" id="windw" hidden aria-haspopup="dialog" aria-expanded="false"></button>
     <button class="fret" id="fret" hidden></button>
     <div class="pcard" id="pcard" role="dialog" aria-labelledby="pc-t" hidden></div>
@@ -391,14 +434,14 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
     <p class="attr" id="attr"></p>
     <div class="tbar" id="tbar" hidden role="group" aria-label="Current arrows time">
       <div class="trow"><button class="tb" id="tplay" aria-label="Play through the next 24 hours"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
-      <button class="tl" id="tlabel" aria-label="Showing now">Now</button><span class="tref" id="tref" aria-live="polite"></span></div>
-      <div class="tstrip" id="tstrip"><svg id="tsvg" aria-hidden="true"></svg><input type="range" id="trange" min="0" max="96" step="1" value="0" aria-label="Time for current arrows"><i class="thead" id="thead"></i></div>
+      <button class="tl" id="tlabel" aria-label="Showing now">Now</button><button class="tslack" id="tslack" hidden></button><span class="tref" id="tref" aria-live="polite"></span></div>
+      <div class="tstrip" id="tstrip"><svg id="tsvg" aria-hidden="true"></svg><input type="range" id="trange" min="0" max="1440" step="1" value="0" aria-label="Time for current arrows"><i class="thead" id="thead"></i></div>
     </div>
     <div class="mwt-stack" aria-label="Map controls">
 <button id="mwt-north" aria-label="North up"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="7" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">N</text><path d="M12 8 17 17 12 15 7 17z" fill="currentColor"/><path d="M12 23 7 17 12 15 17 17z" fill="#A6BAB7"/></svg></button>
 <button id="mwt-notices" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="badge" id="mwt-notice-count" hidden></span></button>
     <button class="lbtn" id="lbtn" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".6"/></svg><span class="sr">Layers</span><span class="badge" id="lcount"></span></button>
-<button id="mwt-return" aria-label="Return to reference"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 4 3 11l7 2.5L12.5 21z"/></svg></button></div>
+<button id="mwt-return" aria-label="At reference" aria-disabled="true" data-state="at"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V4M7 4h10l-2.5 4L17 12H7"/></svg></button></div>
     <div class="ctrl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="gps" aria-label="Show my location (GPS)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l7 2.5L12.5 21z" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linejoin="round"/></svg></button><button id="zfit" aria-label="Show whole harbor"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button></div>
     <div class="empty" id="empty" hidden><p style="margin:0 0 10px">No sites match these filters.</p><button class="btn pri" data-clear>Clear filters</button></div>
     <aside class="sheet" id="sheet" hidden aria-labelledby="sh-t"></aside>
@@ -411,8 +454,9 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
     <section class="blk card" aria-labelledby="h-map">
       <h3 id="h-map">Reading the map</h3>
       <ul class="key">
-        <li><span class="ic"><i class="mk"></i></span><span><b>Launch site.</b> A designated launch where you can get on and off the water from the street.</span></li>
-        <li><span class="ic"><i class="mk landing"></i></span><span><b>Landing.</b> A place to land that is not a designated launch. Read each site's description for tide and access conditions.</span></li>
+        <li><span class="ic"><i class="mk"></i></span><span><b>Launch.</b> A known public put-in. A condition the source states (for example, high tide only) is shown with it.</span></li>
+        <li><span class="ic"><i class="mk landing"></i></span><span><b>Landing.</b> A known place to land. The source states no tide or access condition, which is not proof there is none.</span></li>
+        <li><span class="ic"><i class="mk pullin"></i></span><span><b>Pull-in.</b> A possible place to get out under a stated condition, such as tide, mud or steps. The condition is shown in the source's words.</span></li>
         <li><span class="ic"><i class="mkc">3</i></span><span><b>Group.</b> Several sites close together. Tap to zoom in.</span></li>
         <li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".6"/></svg></span><span><b>Layers.</b> Boat traffic, security zones, water movement and more. Turn them on with the Layers button on the map.</span></li>
       </ul>
@@ -424,17 +468,17 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
     <section class="blk" aria-labelledby="h-tide"><h3 id="h-tide">Tides at the sites</h3>
       <p>Many sites change with the tide. Some become mudflat at low water; others narrow or disappear at high water. Each site's description says what the source map notes. Tide and current predictions: <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener">NOAA Tides and Currents</a></p></section>
     <section class="blk" aria-labelledby="h-data"><h3 id="h-data">About this data</h3>
-      <p>Launch and landing sites come from NYC Parks' 2023 NYC Water Trail map (a Google Earth KML), with corrections marked "Updated by My Water Trails". Access types and a few site notes are generated from each site's description and may miss details. Map layers come from the New York Harbor Kayakers Guide 2025, a work in progress that is not for navigation; positions are approximate. Distances are straight lines over the water, not paddling routes. Photos are illustrated placeholders until the map's original photos are available. This is an unofficial prototype, not a NYC Parks product.</p></section>
+      <p>Launches, landings and pull-ins come from the 2023 NYC Parks paddling map (a Google Earth KML), with corrections marked "Updated by My Water Trails". Access types and a few site notes are generated from each site's description and may miss details. Map layers come from the New York Harbor Kayakers Guide 2025, a work in progress that is not for navigation; positions are approximate. Distances are straight lines over the water, not paddling routes. Photos are illustrated placeholders until the map's original photos are available. This is an unofficial prototype, not a NYC Parks product.</p></section>
   </div></section>
 <section class="view" id="v-route" hidden><div class="doc"><h2>Route</h2><p>Route planning is outside this Explore test.</p><a class="btn" href="#explore">Return to Explore</a></div></section>
 <section class="view" id="v-trip" hidden><div class="doc"><h2>Trip</h2><p>Trip planning is outside this Explore test.</p><a class="btn" href="#explore">Return to Explore</a></div></section>
-<section class="view" id="v-profile" hidden><div class="doc"><h2>Profile</h2><p>Profile is outside this Explore test. Existing reference lists are retained for testing.</p><p><a href="#sites">Water Trail sites</a></p><p><a href="#saved">Saved sites</a></p><p><a href="#safety">Source and safety information</a></p></div></section>
+<section class="view" id="v-settings" hidden><div class="doc"><h2>Settings</h2><p>Settings are outside this Explore test. No Settings features are approved yet.</p><h3>Profile</h3><p>Profile is a destination within Settings. Not part of this test.</p><h3>Reference lists kept for testing</h3><p><a href="#sites">Places list</a></p><p><a href="#saved">Saved places</a></p><p><a href="#safety">Source and safety information</a></p><a class="btn" href="#explore">Return to Explore</a></div></section>
 </main>
 <nav class="tabs" aria-label="Main">
 <a href="#explore" data-tab="explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Explore</a>
 <a href="#route" data-tab="route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 4 3 11l7 2.5L12.5 21z"/></svg>Route</a>
 <a href="#trip" data-tab="trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 18 6-8 5 4 7-9M16 5h5v5"/></svg>Trip</a>
-<a href="#profile" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Profile</a>
+<a href="#settings" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
 </nav>
 <div class="scrim" id="scrim" hidden></div>
 <div class="fsheet" id="wsheet" role="dialog" aria-modal="true" aria-labelledby="wt" hidden>
@@ -447,7 +491,7 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
   <div class="lg"><h3>Base map</h3><div class="opts" role="radiogroup" aria-label="Base map" id="basemaps"></div></div>
   <div id="lgroups"></div>
   <div class="lg" id="proto"></div>
-  <p class="src">Layers other than launch and landing sites and tidal currents come from the New York Harbor Kayakers Guide 2025, a work in progress that is not for navigation and may be incomplete. Map positions are approximate.</p>
+  <p class="src">Layers other than launches, landings, pull-ins and NOAA data come from the New York Harbor Kayakers Guide 2025, a work in progress that is not for navigation and may be incomplete. Map positions are approximate.</p>
   <div class="fa"><button class="btn" id="lreset">Reset</button><button class="btn pri" id="ldone">Done</button></div>
 </div>
 <div class="fsheet" id="dsheet" role="dialog" aria-modal="true" aria-labelledby="dt" hidden>
@@ -461,6 +505,7 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
     <button class="chip" data-kind="all" aria-pressed="true">All sites</button>
     <button class="chip" data-kind="launch" aria-pressed="false"><i class="mk"></i>Launches</button>
     <button class="chip" data-kind="landing" aria-pressed="false"><i class="mk landing"></i>Landings</button>
+    <button class="chip" data-kind="pullin" aria-pressed="false"><i class="mk pullin"></i>Pull-ins</button>
   </div>
   <h3>Getting on the water</h3>
   <div class="opts" role="group" aria-label="Access type">
@@ -479,7 +524,17 @@ body,h1,h2,h3{font-family:system-ui,-apple-system,sans-serif}
 {
 const DATA=JSON.parse(document.getElementById('data').textContent);
 DATA.sites=DATA.sites.filter(s=>s.id!=='oyster-island');/* scenic point only, not a place to land: shown in the Scenic points layer */
-const L=DATA.land,S=DATA.sites,byId=Object.fromEntries(S.map(s=>[s.id,s]));
+/* Map Flow marker types. Pull-in: a possible place to get out under a condition the source states (tide, mud,
+   steps). The condition is quoted from the 2023 NYC Parks description. Oyster Island is a Scenic point (not a
+   place to land) and is shown in that layer. Classification proposed for owner review; see docs. */
+const PULLIN={'bush-terminal-park-pier-5':'especially at mid- to low tide','bush-terminal-park-lagoons':'high tide','buttermilk-beach':'low tide beach',
+ 'randalls-island-beach':'at low or mid-tide; very narrow to nonexistent at high tide','swindler-cove-park-boat-landing':'very muddy at low tide',
+ 'fort-washington-park-beach':'at low tide','newtown-creek-nature-walk':'concrete steps can make for difficult and slippery landings, especially at low tide',
+ 'stuyvesant-cove-beach':'at low and mid-tide','plank-road-landing':'best at high tide','spuyten-duyvil-beach':'extremely muddy/mucky at low tide',
+ 'flushing-creek-beach':'sand and mud beach','rock-dock-landing':'sand and mud beach'};
+const SCENIC_SITES=new Set(['oyster-island']);
+const L=DATA.land,S=DATA.sites.filter(s=>!SCENIC_SITES.has(s.id)),byId=Object.fromEntries(S.map(s=>[s.id,s]));
+for(const s of S){const k=Object.keys(PULLIN).find(k=>s.id===k||s.id.startsWith(k));if(k&&s.kind==='landing'){s.kind='pullin';s.cond=PULLIN[k]}}
 /* corrections maintained by My Water Trails. The 2023 Water Trail map (KML) and the Kayakers Guide are left as published; these entries replace outdated details in the app only. */
 const MWT='My Water Trails';
 const CORR={'pier-4-beach':{desc:'Sandy beach just north of One Fifteen Marina. Home of The Kayak Foundation.'}};
@@ -496,7 +551,7 @@ S.forEach(s=>s.h=hay(s));
 const match=s=>(F.kind==='all'||s.kind===F.kind)&&(!F.acc.size||s.access.some(a=>F.acc.has(a)))&&(!F.ww||s.waterway===F.ww)&&(!F.q||F.q.split(/\s+/).every(w=>s.h.includes(w)));
 const WW=[...new Set(S.map(s=>s.waterway))].sort();
 $('#wwopts').innerHTML=`<button class="chip" data-ww="" aria-pressed="true">All waterways</button>`+WW.map(w=>`<button class="chip" data-ww="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('');
-const kindName=k=>k==='launch'?'Launch site':'Landing';
+const kindName=k=>k==='launch'?'Launch':k==='pullin'?'Pull-in':'Landing';
 const nm=(a,b)=>{const R=3440.07,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const ICON={tide:'<path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
 warn:'<path d="M12 3 22 20H2z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
@@ -553,12 +608,15 @@ wave:'<path d="M2 15c3 0 3-6 6-6s3 6 6 6 3-6 6-6" stroke="#fff" stroke-width="2.
 shield:'<path d="M12 3 4 6v6c0 4.5 3.4 7.6 8 9 4.6-1.4 8-4.5 8-9V6z" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 8v5M12 16v.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
 rain:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#fff"/>',
 view:'<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff"/>',
-cur:'<path d="M12 21V7M12 3l-6 7h12z" stroke="#fff" stroke-width="2.4" fill="#fff" stroke-linejoin="round"/>'
+cur:'<path d="M12 21V7M12 3l-6 7h12z" stroke="#fff" stroke-width="2.4" fill="#fff" stroke-linejoin="round"/>',
+tide:'<path d="M4 10c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2M4 16c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>'
 };
 const GUIDE='New York Harbor Kayakers Guide 2025';
 const LAYERS=[
-{id:'sites',group:'Paddling',name:'Launch and landing sites',color:'#1258b8',glyph:null,on:true,desc:'Source: 2023 NYC Water Trail map (NYC Parks)'},
-{id:'scenic',group:'Paddling',name:'Scenic points',color:'#55606b',glyph:'view',on:true,desc:'Points of interest seen from the water. Not places to land.',items:[
+{id:'launch',group:'Paddling',name:'Launches',color:'#1258b8',glyph:null,site:'launch',on:true,desc:'Known public put-ins. Source: 2023 NYC Parks paddling map'},
+{id:'landing',group:'Paddling',name:'Landings',color:'#f4bd12',glyph:null,site:'landing',on:true,desc:'Known places to land, no condition stated in the source'},
+{id:'pullin',group:'Paddling',name:'Pull-ins',color:'#f4bd12',glyph:null,site:'pullin',on:false,desc:'Possible places to get out under a stated condition (tide, mud, steps)'},
+{id:'scenic',group:'Paddling',name:'Scenic points',color:'#55606b',glyph:'view',on:false,desc:'Points of interest seen from the water. Not places to land.',items:[
 ['Oyster Island',40.684846,-74.048713,'Upper Bay','Vestigial island and sand bar. It emerges only on extreme low tides, a couple of times a year. A scenic point of interest, not a place to land.',{src:MWT}]]},
 {id:'boat',group:'Paddling',name:'Boathouses and programs',color:'#0f7f74',glyph:'home',on:false,desc:'Community boathouses, clubs and free kayaking programs',items:[
  ['Downtown Boathouse',40.7216,-74.0135,'Pier 26, Lower Manhattan','Free kayaking program'],
@@ -617,7 +675,9 @@ const LAYERS=[
 {id:'pile',group:'Hazards',name:'Pile fields',color:'#c25b12',glyph:'pile',on:false,desc:'Sharp objects and underwater hazards that can tip a boat; acts as a strainer on an outgoing tide',note:'Sharp shellfish, underwater hazards, and a strainer on an outgoing tide. Look for current running through the piles and keep well away from the upstream side.',items:[
  ['Pile field, Harlem River, 110th Street',40.7928,-73.9345,'Harlem River, 110th Street','Look for current heading through the piles. Keep well away from the upstream side.'],
  ['Pile field, Hoboken south end',40.7337,-74.0268,'Hoboken, Hudson River','Look for current heading through the piles. Keep well away from the upstream side.']]},
-{id:'cur',group:'Water conditions',name:'Tidal currents',color:'#1258b8',glyph:'cur',on:true,live:true,desc:'NOAA predictions; arrows point where the water flows'},
+{id:'cur',group:'Water conditions',name:'Current arrows',color:'#1258b8',glyph:'cur',on:true,live:true,desc:'NOAA current prediction stations. Arrows point where the water flows'},
+{id:'tides',group:'Water conditions',name:'Tide stations',color:'#306686',glyph:'tide',on:true,live:true,desc:'NOAA tide prediction stations. Tap for Tide Height'},
+{id:'spatial',group:'Water conditions',name:'Spatial currents',color:'#7d8f96',glyph:'cur',on:false,live:true,desc:'NOAA harbor model vectors (area forecast), not station predictions. Off by default; tapping the water still shows the model reading'},
 {id:'rain',group:'Water quality',name:'Rain advisory areas',color:'#7a5c12',glyph:'rain',on:false,desc:'Where sewer overflows follow small amounts of rain',note:'After heavy rain, combined sewers can overflow untreated wastewater into the harbor. These waterbodies get advisories after the rainfall shown.',items:[
  ['Newtown Creek',40.7370,-73.9400,'Brooklyn and Queens','Advisory after 0.10 in of rain in 12 hours, 0.20 in 24 hours, 0.80 in 36 hours, 1.30 in 48 hours'],
  ['Paerdegat Basin',40.6255,-73.9030,'Jamaica Bay, Brooklyn','Advisory after 0.10 in in 12 hours, 0.15 in 24 hours, 0.25 in 36 hours, 0.75 in 48 hours'],
@@ -642,7 +702,7 @@ LAYERS.push({id:'rest',name:'Rest Afloat',color:'#4f7a28',glyph:'rest',on:false,
  ['Rest Afloat test point A',40.6952,-74.0035,'Placeholder off Brooklyn Bridge Park','Placeholder for testing the Rest Afloat card.'],
  ['Rest Afloat test point B',40.6905,-74.0185,'Placeholder off Governors Island','Placeholder for testing the Rest Afloat card.'],
  ['Rest Afloat test point C',40.7230,-74.0175,'Placeholder off Pier 26','Placeholder for testing the Rest Afloat card.']]});
-const LGROUP={cur:'Environmental conditions',sites:'Places & access',boat:'Places & access',rest:'Places & access',ferry:'Marine navigation',tour:'Marine navigation',ship:'Marine navigation',air:'Marine navigation',zone:'Hazards & restrictions',eddy:'Hazards & restrictions',choke:'Hazards & restrictions',bridge:'Hazards & restrictions',pile:'Hazards & restrictions',fish:'Hazards & restrictions',rain:'Hazards & restrictions'};
+const LGROUP={cur:'Environmental conditions',tides:'Environmental conditions',spatial:'Environmental conditions',launch:'Places & access',landing:'Places & access',pullin:'Places & access',boat:'Places & access',rest:'Places & access',ferry:'Marine navigation',tour:'Marine navigation',ship:'Marine navigation',air:'Marine navigation',zone:'Hazards & restrictions',eddy:'Hazards & restrictions',choke:'Hazards & restrictions',bridge:'Hazards & restrictions',pile:'Hazards & restrictions',fish:'Hazards & restrictions',rain:'Hazards & restrictions'};
 for(const l of LAYERS)l.group=LGROUP[l.id]||l.group;
 const GORDER=['Environmental conditions','Places & access','Marine navigation','Hazards & restrictions'];
 const MINZ={boat:2,rest:2,tour:2,ship:2,air:2,bridge:2,rain:2,pile:3,fish:3};
@@ -728,7 +788,7 @@ $('#pins').innerHTML=S.map(s=>`<button class="pin ${s.kind}" data-id="${s.id}" a
 const pins=$$('.pin').map(el=>({el,s:byId[el.dataset.id]}));
 let V={x:0,y:0,k:1},fitK=1,sel=null;
 let rovEl=null,rovDirty=true;
-const navEls=()=>[...curEls.filter(c=>!c.el.classList.contains('off')).map(c=>c.el),...(LS.sites!==false?pins.filter(p=>!p.el.hidden&&!p.c).map(p=>p.el).concat(clusters.map(c=>c.el)):[]),...poiEls.map(o=>o.el)];
+const navEls=()=>[...curEls.filter(c=>!c.el.classList.contains('off')).map(c=>c.el),...(anySites()?pins.filter(p=>!p.el.hidden&&!p.c).map(p=>p.el).concat(clusters.map(c=>c.el)):[]),...poiEls.map(o=>o.el)];
 function fixRov(){const items=navEls();if(!items.includes(rovEl)){const r=box(),cx=r.width/2,cy=r.height/2;rovEl=items.sort((a,b)=>Math.hypot(a._x-cx,a._y-cy)-Math.hypot(b._x-cx,b._y-cy))[0]||null}
   for(const p of pins)p.el.tabIndex=p.el===rovEl?0:-1;for(const c of clusters)c.el.tabIndex=c.el===rovEl?0:-1;for(const o of poiEls)o.el.tabIndex=o.el===rovEl?0:-1;for(const c of curEls)c.el.tabIndex=c.el===rovEl?0:-1;rovDirty=false}
 const clusEl=$('#clus');let clusters=[],ckey='',fver=0;
@@ -762,6 +822,7 @@ function apply(){
   for(const p of pins){p.el._x=V.x+p.s.x*V.k;p.el._y=V.y+p.s.y*V.k;p.el.style.transform=`translate(${p.el._x}px,${p.el._y}px)`}
   for(const c of clusters){c.el._x=V.x+c.x*V.k;c.el._y=V.y+c.y*V.k;c.el.style.transform=`translate(${c.el._x}px,${c.el._y}px)`}
   positionCurs();queueCurLoadsSoon();
+  positionTideStations();
   for(const o of poiEls){o.el._x=V.x+o.p.x*V.k;o.el._y=V.y+o.p.y*V.k;o.el.style.transform=`translate(${o.el._x}px,${o.el._y}px)`}
   for(const l of labels)l.el.style.transform=`translate(${V.x+l.x*V.k}px,${V.y+l.y*V.k}px)`;
   if(typeof ME!=='undefined'&&ME){const m=document.getElementById('me');m.style.transform=`translate(${V.x+ME.x*V.k}px,${V.y+ME.y*V.k}px)`}
@@ -810,8 +871,9 @@ let retId=null;
 $('#pins').addEventListener('click',e=>{const b=e.target.closest('.pin');if(b){retId=b.dataset.id;rovEl=b;if(location.hash==='#site-'+b.dataset.id)openCard('site',b.dataset.id);else location.hash='site-'+b.dataset.id}});
 
 /* filters */
+const anySites=()=>!!(LS.launch||LS.landing||LS.pullin);
 function refresh(){
-  const vis=S.filter(match);
+  const vis=S.filter(s=>match(s)&&LS[s.kind]!==false);
   for(const p of pins)p.el.hidden=!vis.includes(p.s);
   fver++;if(fitK!==1)apply();
   $('#count').textContent=vis.length===S.length?`${S.length} sites`:`${vis.length} of ${S.length} sites`;
@@ -826,7 +888,7 @@ function syncF(){
   $$('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.kind===F.kind));
   $$('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',F.acc.has(x.dataset.acc)));
   $$('[data-ww]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.ww===F.ww));
-  const act=[];if(F.kind!=='all')act.push(['kind',F.kind==='launch'?'Launches':'Landings']);F.acc.forEach(a=>act.push(['acc:'+a,a]));if(F.ww)act.push(['ww',F.ww]);
+  const act=[];if(F.kind!=='all')act.push(['kind',F.kind==='launch'?'Launches':F.kind==='pullin'?'Pull-ins':'Landings']);F.acc.forEach(a=>act.push(['acc:'+a,a]));if(F.ww)act.push(['ww',F.ww]);
   $('#fcount').hidden=!act.length;$('#fcount').textContent=act.length;
   $('#active').hidden=!act.length;
   $('#active').innerHTML=act.map(([k,t])=>`<button data-rm="${esc(k)}" aria-label="Remove filter: ${esc(t)}">${esc(t)} &times;</button>`).join('')+(act.length>1?`<button class="lnk" data-clear>Clear all</button>`:'');
@@ -849,7 +911,7 @@ const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const POIS=[],poiById={};
 for(const L of LAYERS)for(const it of (L.items||[])){const [name,lat,lon,where,info,opt]=it,[x,y]=proj(lat,lon),p={id:L.id+'-'+slug(name),L,name,lat,lon,where,info,opt:opt||{},x,y};POIS.push(p);poiById[p.id]=p}
 const defaults=()=>Object.fromEntries(LAYERS.map(l=>[l.id,l.on]));
-LS=defaults();try{Object.assign(LS,JSON.parse(localStorage.getItem('wte-layers')||'{}'))}catch(e){}
+LS=defaults();try{Object.assign(LS,JSON.parse(localStorage.getItem('wte-layers2')||'{}'))}catch(e){}
 world.insertAdjacentHTML('beforeend','<g id="zones">'+POIS.filter(p=>p.opt.r).map(p=>`<circle class="zone" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.opt.r/MPU).toFixed(1)}"/>`).join('')+'</g>');
 const glyphOf=p=>G[p.opt.g||p.L.glyph];
 function renderLayers(){
@@ -857,12 +919,12 @@ function renderLayers(){
   $('#pois').innerHTML=on.map(p=>`<button class="poi" data-poi="${p.id}" tabindex="-1" style="--c:${p.L.color}"${MINZ[p.L.id]?` data-minz="${MINZ[p.L.id]}"`:''} aria-label="${esc(p.name)}, ${esc((CTYPE[p.L.id]||[p.L.name])[0])}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${glyphOf(p)}</svg></i></button>`).join('');
   poiEls=[...$$('#pois .poi')].map(el=>({el,p:poiById[el.dataset.poi]}));
   $('#zones').style.display=LS.zone?'':'none';
-  mapEl.classList.toggle('nosites',!LS.sites);
+  mapEl.classList.toggle('nosites',!anySites());if(typeof refresh==='function'&&pins.length)refresh();setTimeout(renderTideStations);
   const n=LAYERS.filter(l=>LS[l.id]).length;$('#lcount').textContent=n;
-  $('#lgroups').innerHTML=GORDER.map(g=>`<div class="lg"><h3>${esc(g)}</h3>${LAYERS.filter(l=>l.group===g).map(l=>{const c=l.live?'Live':l.items?l.items.length:S.length;
-    return `<button class="lrow" role="switch" aria-checked="${!!LS[l.id]}" data-layer="${l.id}"><span class="sw${l.glyph?'':' site'}" style="--c:${l.color}">${l.glyph?`<svg viewBox="0 0 24 24" aria-hidden="true">${G[l.glyph]}</svg>`:'<i class="mk"></i>'}</span><span><b>${esc(l.name)}</b> <small>${c} · ${esc(l.desc)}</small></span><span class="tg" aria-hidden="true"></span></button>`}).join('')}</div>`).join('');
-  $('#lgroups').insertAdjacentHTML('afterbegin','<p class="mwt-legend">Current stations: light blue Flood · aqua Ebb · gray ring Slack (published event) · white square Events only. Gray supporting arrows: NOAA harbor model vectors, not station predictions. No safety rating.</p>');
-  try{localStorage.setItem('wte-layers',JSON.stringify(LS))}catch(e){}
+  $('#lgroups').innerHTML=GORDER.map(g=>`<div class="lg"><h3>${esc(g)}</h3>${LAYERS.filter(l=>l.group===g).map(l=>{const c=l.live?'Live':l.items?l.items.length:l.site?S.filter(s=>s.kind===l.site).length:S.length;
+    return `<button class="lrow" role="switch" aria-checked="${!!LS[l.id]}" data-layer="${l.id}"><span class="sw${l.glyph?'':' site'}" style="--c:${l.color}">${l.glyph?`<svg viewBox="0 0 24 24" aria-hidden="true">${G[l.glyph]}</svg>`:`<i class="mk ${l.site||''}"></i>`}</span><span><b>${esc(l.name)}</b> <small>${c} · ${esc(l.desc)}</small></span><span class="tg" aria-hidden="true"></span></button>`}).join('')}</div>`).join('');
+  $('#lgroups').insertAdjacentHTML('afterbegin','<p class="mwt-legend">Current arrows: NOAA current stations, labeled Flood or Ebb with speed (light blue Flood, aqua Ebb). Gray ring with arms: Slack at a published event time. White square: event times only. Tide stations: NOAA Tide Height points. Spatial currents: gray NOAA harbor model vectors, an area forecast. No safety rating.</p>');
+  try{localStorage.setItem('wte-layers2',JSON.stringify(LS))}catch(e){}
   rovDirty=true;apply();if(typeof renderCurs==='function'){renderCurs();queueCurLoads();showTbar()}
   if(CARDP&&CARDP.kind==='poi'){const o=poiEls.find(o=>o.p.id===CARDP.id);if(o)o.el.setAttribute('aria-current','true')}renderProto()
 }
@@ -1036,7 +1098,7 @@ async function loadCur(s){
    }
  }finally{
    if(!CEV[s.id])CEV[s.id]=[];
-   CPEND.delete(s.id);renderCurs();renderEnvCond();if(ENV.type==='station'&&ENV.id===s.id)openCur(s.id);else renderNearWx();if(!wsheet.hidden)renderWxSheet();
+   CPEND.delete(s.id);renderCurs();renderSlackChip();renderEnvCond();if(ENV.type==='station'&&ENV.id===s.id)openCur(s.id);else renderNearWx();if(!wsheet.hidden)renderWxSheet();
  }
 }
 
@@ -1078,7 +1140,7 @@ function renderCurs(){
  const c=curNow(s,T);
  if(!c){if(!CEV[s.id]?.length)return '';return `<button data-kt="0" data-h="${s.type==='H'?1:0}" class="cur mwt-events" data-cur="${esc(s.id)}" tabindex="-1" aria-label="${esc(s.name)}: station events, no supported current arrow for selected time"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="#FFFFFF" stroke="#183E50" stroke-width="2"/><path d="M9 12h6" stroke="#183E50" stroke-width="2"/></svg><span aria-hidden="true">Events</span></button>`}
  const speed=(c.kt<0.05?'&lt;0.1':c.kt.toFixed(1))+' kt';
- const label=c.type==='slack'?'Slack':(c.estimated?'≈ ':'')+speed;
+ const label=c.type==='slack'?'Slack':(c.type==='flood'?'Flood ':'Ebb ')+(c.estimated?'≈':'')+speed;
  return `<button data-kt="${c.kt.toFixed(2)}" data-h="${s.type==='H'?1:0}" class="cur" data-cur="${esc(s.id)}" tabindex="-1" aria-label="Predicted current at ${esc(s.name)}: ${c.type==='slack'?'slack event':c.type+' '+(c.estimated?'approximately ':'')+c.kt.toFixed(2)+' knots toward '+card(c.dir)}">${c.type==='slack'?'<i class="sl"></i>':`<svg class="mwt-current-arrow" viewBox="0 0 30 30" style="width:30px;height:30px;rotate:${c.dir}deg" aria-hidden="true"><path d="M15 25.667V4.333M8.5 10.833L15 4.333L21.5 10.833" stroke="#183E50" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 25.667V4.333M8.5 10.833L15 4.333L21.5 10.833" stroke="${mapCurCol(c)}" stroke-width="4.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>`}<span aria-hidden="true">${label}</span></button>`
  }).join('');
  curEls=[...el.querySelectorAll('.cur')].map(b=>({el:b,s:CST.find(s=>s.id===b.dataset.cur)}));
@@ -1089,9 +1151,11 @@ function renderCurs(){
 function positionCurs(){
   /* declutter: the selected arrow wins, then harmonic (measured) stations, then stronger flow; spacing loosens as you zoom in */
   const z=mapEl.dataset.z,gap=z==='1'?58:z==='2'?46:38,placed=[];
-  const ord=[...curEls].sort((a,b)=>(b.el.getAttribute('aria-current')==='true')-(a.el.getAttribute('aria-current')==='true')||(+b.el.dataset.h)-(+a.el.dataset.h)||Number(a.el.classList.contains('mwt-events'))-Number(b.el.classList.contains('mwt-events'))||a.s.id.localeCompare(b.s.id));
+  /* the dock's reference station keeps its arrow, so an inspected Slack event is always visible on the map */
+  const fid=(typeof focusStation==='function'&&focusStation()||{}).id;
+  const ord=[...curEls].sort((a,b)=>(b.el.getAttribute('aria-current')==='true')-(a.el.getAttribute('aria-current')==='true')||(b.s.id===fid)-(a.s.id===fid)||(+b.el.dataset.h)-(+a.el.dataset.h)||Number(a.el.classList.contains('mwt-events'))-Number(b.el.classList.contains('mwt-events'))||a.s.id.localeCompare(b.s.id));
   for(const c of ord){c.el._x=V.x+c.s.x*V.k;c.el._y=V.y+c.s.y*V.k;c.el.style.transform=`translate(${c.el._x}px,${c.el._y}px)`;
-    const r=box(),underControls=c.el._x>r.width-68&&c.el._y<225;const hit=(underControls||placed.some(p=>Math.hypot(p[0]-c.el._x,p[1]-c.el._y)<gap))&&c.el.getAttribute('aria-current')!=='true';c.el.classList.toggle('off',hit);if(!hit)placed.push([c.el._x,c.el._y])}
+    const r=box(),underControls=c.el._x>r.width-68&&c.el._y<225;const hit=(underControls||placed.some(p=>Math.abs(p[0]-c.el._x)<gap*1.75&&Math.abs(p[1]-c.el._y)<gap))&&c.el.getAttribute('aria-current')!=='true';c.el.classList.toggle('off',hit);if(!hit)placed.push([c.el._x,c.el._y])}
   drawSups();
   if(!stripRaf)stripRaf=requestAnimationFrame(()=>{stripRaf=0;drawStrip()})}
 let stripRaf=0;
@@ -1138,13 +1202,13 @@ function nearWxHTML(s,T){
   const tide=NWX&&NWX.id===s.id?NWX.ts:[];
   const rows=[...tide.map(([o,d])=>({o,d,k:'t'})),...cur.map(([o,d])=>({o,d,k:'c'}))].sort((a,b)=>a.d-b.d).map(({o,k})=>{
     if(k==='t'){const ev=TEV[o.id],td=ev&&tideAt(ev,T),nx=td?td.next:[],hi=nx.find(e=>e.type==='H'),lw=nx.find(e=>e.type==='L');
-      return `<li><div class="wr" aria-label="Tide station ${esc(o.name)}, ${where(o)}${td?`: ${td.h.toFixed(1)} feet, ${td.rising?'rising':'falling'}`:''}"><span class="wh"><span>Tide · ${esc(o.name)}</span><span>${where(o)}</span></span>
+      return `<li><div class="wr" aria-label="Tide station ${esc(o.name)}, ${where(o)}${td?`: ${td.h.toFixed(1)} feet, ${td.rising?'rising':'falling'}`:''}"><span class="wh"><span>Tide Height · ${esc(o.name)}</span><span>${where(o)}</span></span>
       <span class="wv"><b>${td?td.h.toFixed(1)+' ft':ev?'No data':'Loading'}</b>${td?`<small>${td.rising?'Rising':'Falling'}</small><small>${hi?`<span aria-label="next high">↑</span> ${fmtT(new Date(hi.t))}`:''}${lw?`&ensp;<span aria-label="next low">↓</span> ${fmtT(new Date(lw.t))}`:''}</small>`:''}</span>${ev?spark(t=>{const x=tideAt(ev,t);return x&&x.h},T,'#1f7a99',false):''}</div></li>`}
     const c=curNow(o,T);
     return `<li><a class="wr" href="#cur-${esc(o.id)}" aria-label="Current station ${esc(o.name)}, ${where(o)}${c?`: ${c.type==='slack'?'slack':`${c.type} ${c.kt.toFixed(1)} knots toward ${card(c.dir)}`}`:''}"><span class="wh"><span>Current · ${esc(o.name)}</span><span>${where(o)}</span></span>
       <span class="wv"><b style="${c?`color:${curCol(c)}`:''}">${c?(c.type==='slack'?'Slack':`${arrowCur(c.dir)}${c.kt.toFixed(1)} kt`):CEV[o.id]?'No data':'Loading'}</b>${c?`<small>${c.type==='slack'?'Turning':`${c.type==='flood'?'Flood':'Ebb'} toward ${card(c.dir)}`}</small>${c.nextSlack?`<small>Slack ${fmtT(new Date(c.nextSlack))}</small>`:''}`:''}</span>${CEV[o.id]?spark(t=>curSigned(o,t),T,'#1258b8',true):''}</a></li>`}).join('');
   return `<h3>Nearest water data stations <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">NOAA predictions, ${at}</span></h3>
-  ${rows?`<ul class="wxs">${rows}</ul><p class="wsrc">Distance and direction from this station. Curves show 12 hours either side; the dot marks ${at==='now'?'now':'the map time'}. Tide heights are feet above MLLW. Tap a current station to inspect it.</p>`:`<p class="wsrc">Finding nearby stations.</p>`}`}
+  ${rows?`<ul class="wxs">${rows}</ul><p class="wsrc">Distance and direction from this station. Curves show 12 hours either side; the dot marks ${at==='now'?'now':'the map time'}. Tide Height is in feet above MLLW. Tap a current station to inspect it.</p>`:`<p class="wsrc">Finding nearby stations.</p>`}`}
 function renderNearWx(){const el=$('#nearwx');if(!el||ENV.type!=='station')return;const s=CST&&CST.find(x=>x.id===ENV.id);if(s)el.innerHTML=nearWxHTML(s,mapT());renderPrimary()}
 async function fillNearWx(s){
   if(!NWX||NWX.id!==s.id)NWX={id:s.id,ts:[]};
@@ -1173,28 +1237,51 @@ function openCur(id){
 let simT=null,tBase=0,tPlay=null,simRaf=0;const mapT=()=>simT==null?Date.now():simT;
 const q15=()=>{const d=new Date();d.setMinutes(innerWidth<900?0:Math.floor(d.getMinutes()/15)*15,0,0);return +d};
 function showTbar(){mwtTimeDock.hidden=false;tKey='';drawStrip()}
-function setSim(v){const r=$('#trange');v=Math.max(0,Math.min(96,innerWidth<900?Math.round(v/4)*4:v|0));r.value=v;
-  if(v===0){simT=null}else{if(!tBase)tBase=q15();simT=tBase+v*15*60e3}
-  const lab=simT==null?'Now':new Date(simT).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+/* Scrubber stops (minutes from tBase): hourly on mobile, 15 minutes on desktop, plus every published Slack
+   event of the station shown in the dock, so an exact Slack time is never stepped over. */
+const T_SPAN=1440;
+function focusStation(){const s=ENV.type==='station'?(CST||[]).find(x=>x.id===ENV.id):EC?.cs?.st;return s&&CEV[s.id]?s:pickRef()}
+function slackStops(){const st=focusStation();if(!st)return [];const t0=tBase||q15();
+  return (CEV[st.id]||[]).filter(e=>e.ty==='slack'&&e.t>t0&&e.t<=t0+T_SPAN*6e4).map(e=>({m:(e.t-t0)/6e4,t:e.t,st}))}
+/* Scrubbing stays hourly on mobile (15 min on desktop). Published Slack events are reached by explicit
+   event inspection: the Slack chip, a tap on a Slack mark on the strip, or an event in a station's list. */
+function scrubStops(){const step=innerWidth<900?60:15,out=[];for(let m=0;m<=T_SPAN;m+=step)out.push(m);return out}
+function nextSlack(){const from=simT==null?Date.now():simT;return slackStops().find(k=>k.t>from+30e3)||null}
+function renderSlackChip(){const b=$('#tslack');if(!b)return;const k=nextSlack(),cur=slackAtSim();
+  if(!k&&!cur){b.hidden=true;return}b.hidden=false;const k2=k||cur,t=new Date(k2.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const at=cur&&!k?true:false;b.innerHTML='<i class="sl" aria-hidden="true"></i><span class="tn">'+(at?'At slack':'Next slack')+'</span><span class="ts">Slack</span> <b>'+t+'</b>';
+  b.dataset.eventTime=k2.t;b.setAttribute('aria-label',(at?'Showing published slack at ':'Show next published slack, ')+t+', '+k2.st.name)}
+function snapStop(v){let b=0,bd=1e9;for(const m of scrubStops()){const d=Math.abs(m-v);if(d<bd){bd=d;b=m}}return b}
+function slackAtSim(){if(simT==null)return null;return slackStops().find(k=>k.t===simT)||null}
+function setSim(v,exact){const r=$('#trange');v=Math.max(0,Math.min(T_SPAN,exact?v:snapStop(v)));r.value=Math.round(v);
+  if(v===0){simT=null}else{if(!tBase)tBase=q15();simT=tBase+Math.round(v*6e4)}
+  const sk=slackAtSim(),lab0=simT==null?'Now':new Date(simT).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}),lab=sk?'Slack · '+lab0:lab0;
   const L=$('#tlabel');L.textContent=simT==null?'Now':lab.replace(/^(\w+)\s/,'$1 ');L.classList.toggle('sim',simT!=null);L.setAttribute('aria-label',simT==null?'Showing now':`Showing ${lab}. Back to now`);
   r.setAttribute('aria-valuetext',simT==null?'Now':lab);
-  if(v===0)tBase=0;$('#thead').style.left=(v/96*100)+'%';
-  if(!simRaf)simRaf=requestAnimationFrame(()=>{simRaf=0;renderCurs();if(ENV.type==='station')openCur(ENV.id);else renderEnvCond()})}
+  if(v===0)tBase=0;$('#thead').style.left=(v/T_SPAN*100)+'%';tKey='';
+  if(!simRaf)simRaf=requestAnimationFrame(()=>{simRaf=0;renderCurs();renderSlackChip();if(ENV.type==='station')openCur(ENV.id);else renderEnvCond()})}
 function inspectEvent(t){
  if(!Number.isFinite(t))return;
  stopPlay();tBase=q15();simT=t;
- const r=$('#trange'),v=Math.max(0,Math.min(96,(t-tBase)/(15*60e3))),lab=new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
- r.value=v;$('#thead').style.left=(v/96*100)+'%';
+ const r=$('#trange'),v=Math.max(0,Math.min(T_SPAN,(t-tBase)/6e4)),lab0=new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}),lab=(slackStops().some(k=>k.t===t)?'Slack · ':'')+lab0;
+ r.value=Math.round(v);$('#thead').style.left=(v/T_SPAN*100)+'%';tKey='';
  $('#tlabel').textContent=lab;$('#tlabel').classList.add('sim');$('#tlabel').setAttribute('aria-label','Showing '+lab+'. Back to now');r.setAttribute('aria-valuetext',lab);
- renderCurs();if(ENV.type==='station')openCur(ENV.id);else renderEnvCond();
+ renderCurs();renderSlackChip();if(ENV.type==='station')openCur(ENV.id);else renderEnvCond();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-event-time]');if(b)inspectEvent(Number(b.dataset.eventTime))});
+/* An event chosen in the expanded sheet lowers the sheet to Partial so the map shows the arrows at that exact time. */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-event-time]');if(!b)return;const t=Number(b.dataset.eventTime);
+  if(innerWidth<900&&snap==='full'){setSnap('half')}inspectEvent(t);if(b.id!=='tslack'){const m=$('#map');m&&m.setAttribute('data-event-shown','1')}});
 function stopPlay(){if(!tPlay)return;clearInterval(tPlay);tPlay=null;$('#tplay').setAttribute('aria-label','Play through the next 24 hours');$('#tplay').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>'}
 $('#trange').addEventListener('input',e=>{stopPlay();if(+e.target.value&&!tBase)tBase=q15();setSim(+e.target.value)});
+/* keyboard: arrows move to the previous/next stop (hour or published Slack), Home returns to now */
+$('#trange').addEventListener('keydown',e=>{const k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(k))return;
+  e.preventDefault();stopPlay();if(!tBase)tBase=q15();const cur=simT==null?0:(simT-tBase)/6e4,st=scrubStops();
+  let v=k==='Home'?0:k==='End'?T_SPAN:['ArrowRight','ArrowUp','PageUp'].includes(k)?(st.find(m=>m>cur+0.01)??T_SPAN):([...st].reverse().find(m=>m<cur-0.01)??0);
+  setSim(v,true)});
 $('#tlabel').onclick=()=>{stopPlay();setSim(0)};
-$('#tplay').onclick=()=>{if(tPlay){stopPlay();return}if(+$('#trange').value>=96)setSim(0);if(!tBase)tBase=q15();
+$('#tplay').onclick=()=>{if(tPlay){stopPlay();return}if(+$('#trange').value>=T_SPAN)setSim(0);if(!tBase)tBase=q15();
   $('#tplay').setAttribute('aria-label','Pause');$('#tplay').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/></svg>';
-  tPlay=setInterval(()=>{const v=+$('#trange').value+1;setSim(v);if(v>=96)stopPlay()},reduce?900:380)};
+  tPlay=setInterval(()=>{const cur=simT==null?0:(simT-tBase)/6e4,v=scrubStops().find(m=>m>cur+0.01)??T_SPAN;setSim(v,true);if(v>=T_SPAN)stopPlay()},reduce?900:380)};
 /* Wind against current is no longer flagged (paddler feedback, Dec 2026): wave conditions depend on many factors this app does not model.
    The functions stay as no-ops so existing callers render nothing; a general explanation is offered instead. */
 function windAt(t){if(Math.abs(t-Date.now())<45*60e3){const n=nowVals();if(n.kt!=null&&n.from!=null)return {kt:n.kt,from:n.from,now:1}}
@@ -1213,7 +1300,7 @@ function pickRef(){if(ENV.type==='station'){const s=CST&&CST.find(s=>s.id===ENV.
   if(PROTO.vctx!=='center'){const r=EC&&EC.cs&&EC.cs.st;return r&&CEV[r.id]?r:null}
   const cx=mapEl.clientWidth/2,cy=mapEl.clientHeight/2;let b=null,bd=1e9;for(const c of curEls){if(!CEV[c.s.id])continue;const d=Math.hypot(c.el._x-cx,c.el._y-cy);if(d<bd){bd=d;b=c.s}}return b}
 function drawStrip(){if($('#tbar').hidden)return;const st=$('#tstrip'),W=st.clientWidth,H=50;if(!W)return;
-  const ref=pickRef(),t0=tBase||q15(),t1=t0+24*3600e3;let key=(ref&&ref.id)+'|'+t0+'|'+W;tRef=ref;
+  const ref=focusStation(),t0=tBase||q15(),t1=t0+24*3600e3;let key=(ref&&ref.id)+'|'+t0+'|'+W+'|'+(CEV[ref?.id]?.length||0);tRef=ref;
   const c=ref&&curNow(ref,mapT()),wa=ref&&wac(ref,mapT());$('#tref').innerHTML=ref?`<b>${c?c.type==='slack'?'Slack':(c.type==='flood'?'Flood ':'Ebb ')+c.kt.toFixed(1)+' kt':''}</b><span>${esc(ref.name.split(',')[0])}</span>`:'';
   key+='|'+(WXD&&WXD.at)+'|'+(CO.wind&&CO.wind.t)+'|'+(simT==null?'now':simT);
   if(key===tKey)return;tKey=key;const X=t=>(t-t0)/(t1-t0)*W,mid=17,amp=13;let g='';
@@ -1221,12 +1308,16 @@ function drawStrip(){if($('#tbar').hidden)return;const st=$('#tstrip'),W=st.clie
   g+=`<line x1="2" x2="${W-2}" y1="${mid}" y2="${mid}" stroke="#B8F35D" stroke-width="5" stroke-linecap="round"/>`;
   const d=new Date(t0);d.setMinutes(0,0,0);d.setHours(Math.ceil(d.getHours()/3)*3);
   for(let t=+d;t<t1;t+=3*3600e3){const x=X(t),h=new Date(t).getHours();if(x<4)continue;g+=`<line x1="${x}" x2="${x}" y1="34" y2="${h%6?37:39}" stroke="var(--mute)"/>`;if(!(h%6)&&x>14&&x<W-14)g+=`<text class="ax" x="${x}" y="49" text-anchor="middle">${h===0?new Date(t).toLocaleDateString([],{weekday:'short'}):new Date(t).toLocaleTimeString([],{hour:'numeric'})}</text>`}
-  $('#tsvg').innerHTML=g}
+  for(const k of slackStops()){const x=X(k.t);if(x<3||x>W-3)continue;g+=`<g transform="translate(${x.toFixed(1)} ${mid})" aria-hidden="true"><circle r="4.2" fill="var(--bg2,#fff)" stroke="#183E50" stroke-width="1.6"/><path d="M-8 0H-5M5 0H8" stroke="#183E50" stroke-width="1.6" stroke-linecap="round"/></g>`}
+  $('#tsvg').innerHTML=g;renderSlackChip()}
 {const st=$('#tstrip');let drag=false;
-  const at=e=>{const r=st.getBoundingClientRect(),v=Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*96);if(v!==+$('#trange').value){stopPlay();if(v&&!tBase)tBase=q15();setSim(v)}};
-  st.addEventListener('pointerdown',e=>{drag=true;st.setPointerCapture(e.pointerId);st.classList.add('drag');stopPlay();at(e);e.preventDefault()});
-  st.addEventListener('pointermove',e=>{if(drag)at(e)});
-  for(const n of['pointerup','pointercancel','lostpointercapture'])st.addEventListener(n,()=>{if(!drag)return;drag=false;st.classList.remove('drag');$('#trange').focus({preventScroll:true})});
+  const at=e=>{const r=st.getBoundingClientRect(),raw=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*T_SPAN;if(raw&&!tBase)tBase=q15();const v=snapStop(raw);if(Math.round(v)!==+$('#trange').value||(v&&simT==null)){stopPlay();setSim(v,true)}};
+  const slackHit=e=>{const r=st.getBoundingClientRect();let best=null,bd=14;for(const k of slackStops()){const x=r.left+r.width*k.m/T_SPAN,d=Math.abs(x-e.clientX);if(d<bd){bd=d;best=k}}return best};
+  let down=null;
+  st.addEventListener('pointerdown',e=>{drag=true;down={x:e.clientX,y:e.clientY,k:slackHit(e),moved:false};st.setPointerCapture(e.pointerId);st.classList.add('drag');stopPlay();if(!down.k)at(e);e.preventDefault()});
+  st.addEventListener('pointermove',e=>{if(!drag)return;if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down.moved=true;if(!down||down.moved||!down.k)at(e)});
+  for(const n of['pointerup','pointercancel','lostpointercapture'])st.addEventListener(n,ev=>{if(!drag)return;drag=false;st.classList.remove('drag');
+    if(n==='pointerup'&&down&&down.k&&!down.moved)inspectEvent(down.k.t);down=null;$('#trange').focus({preventScroll:true})});
   addEventListener('resize',()=>{tKey='';drawStrip()});setInterval(()=>{if(simT==null){tKey='';drawStrip()}},60e3)}
 /* water conditions for a site: nearest NOAA current station and nearest tide station */
 let TST=null,TSTP=null,SC=null;const TEV={};
@@ -1235,7 +1326,16 @@ async function loadTideStations(){
   const r=await fetch(MDAPI.replace('currentpredictions','tidepredictions'));if(!r.ok)throw new Error(r.status);const j=await r.json();
   const d=(j.stations||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),lat:+x.lat,lon:+(x.lng!=null?x.lng:x.lon)})).filter(x=>x.lat>40.40&&x.lat<41.0&&x.lon>-74.35&&x.lon<-73.60);
   try{localStorage.setItem('wte-tst',JSON.stringify({at:Date.now(),d}))}catch(e){}return d}
-const ensureTST=()=>TSTP||(TSTP=loadTideStations().then(d=>TST=d).catch(e=>{TSTP=null;throw e}));
+const ensureTST=()=>TSTP||(TSTP=loadTideStations().then(d=>{TST=d;renderTideStations();return d}).catch(e=>{TSTP=null;throw e}));
+var tstEls=[];
+function renderTideStations(){const el=$('#tsts');if(!el)return;if(!LS.tides){el.innerHTML='';tstEls=[];return}
+  if(!TST){ensureTST().catch(()=>{});return}
+  el.innerHTML=TST.map(o=>{const [x,y]=proj(o.lat,o.lon);o.x=x;o.y=y;return `<button class="tst" data-tst="${esc(o.id)}" tabindex="-1" aria-label="NOAA tide station ${esc(o.name)}. Tide Height"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2M4 16c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>`}).join('');
+  tstEls=[...el.querySelectorAll('.tst')].map(b=>({el:b,o:TST.find(o=>o.id===b.dataset.tst)}));positionTideStations()}
+function positionTideStations(){for(const t of tstEls){t.el.style.transform=`translate(${V.x+t.o.x*V.k}px,${V.y+t.o.y*V.k}px)`}}
+document.addEventListener('click',e=>{const b=e.target.closest('.tst');if(!b)return;const o=(TST||[]).find(o=>o.id===b.dataset.tst);if(!o)return;
+  ENV={type:'place',p:{lat:o.lat,lon:o.lon,x:o.x,y:o.y,name:o.name+' (NOAA tide station)',where:'NOAA tide station '+o.id}};curEls.forEach(c=>c.el.setAttribute('aria-current','false'));
+  if(typeof closeCard==='function')closeCard(true);if(snap==='peek')setSnap('half');renderEnv();drawStrip();positionCurs();renderAnchorUI();const h=$('#sh-t');h&&h.focus({preventScroll:true})});
 async function loadTideAt(id){if(TEV[id])return TEV[id];const k='wte-tp-'+id;let d=sget(k,6*3600e3);
   if(!d){const j=await noaa({product:'predictions',station:id,datum:'MLLW',interval:'hilo',begin_date:ymdU(new Date(Date.now()-864e5)),range:'72'});
     d=(j.predictions||[]).map(p=>({t:gmt(p.t),v:+p.v,type:p.type})).filter(p=>!isNaN(p.t)&&!isNaN(p.v));if(d.length)sset(k,d)}
@@ -1247,7 +1347,7 @@ function renderSiteCond(){
   const curRow=cs?(c?`<div class="scr"><b style="color:${curCol(c)}">${c.type==='slack'?'Slack':`${arrowCur(c.dir)}${c.type==='flood'?'Flood':'Ebb'} ${c.kt.toFixed(1)} kt toward ${card(c.dir)}`}</b>${c.nextSlack?` · next slack ${fmtT(new Date(c.nextSlack))}`:''}<small>Current at NOAA ${esc(cs.st.name)}, ${cs.d.toFixed(1)} nmi away</small></div>`
       :`<div class="scr">${SC.done&&!CPEND.has(cs.st.id)?'Current prediction unavailable right now.':'Loading current prediction'}<small>NOAA ${esc(cs.st.name)}</small></div>`)
     :SC.cErr?`<div class="scr">Current predictions unavailable right now.</div>`:SC.done?`<div class="scr">No NOAA current station within 2 nmi.</div>`:`<div class="scr">Finding the nearest current station</div>`;
-  const tideRow=ts?(td?`<div class="scr"><b>Tide ${td.rising?'rising':'falling'}</b>, ${td.h.toFixed(1)} ft · ${td.next.map(e=>`${e.type==='H'?'high':'low'} ${fmtT(new Date(e.t))}`).join(', ')}${tnote?`<small>${esc(tnote.t)} at this site.</small>`:''}<small>Tide at NOAA ${esc(ts.st.name)}, ${ts.d.toFixed(1)} nmi away</small></div>`
+  const tideRow=ts?(td?`<div class="scr"><b>Tide Height ${td.rising?'rising':'falling'}</b>, ${td.h.toFixed(1)} ft · ${td.next.map(e=>`${e.type==='H'?'high':'low'} ${fmtT(new Date(e.t))}`).join(', ')}${tnote?`<small>${esc(tnote.t)} at this site.</small>`:''}<small>Tide at NOAA ${esc(ts.st.name)}, ${ts.d.toFixed(1)} nmi away</small></div>`
       :`<div class="scr">${SC.done?'Tide prediction unavailable right now.':'Loading tide prediction'}<small>NOAA ${esc(ts.st.name)}</small></div>`)
     :SC.tErr?`<div class="scr">Tide predictions unavailable right now.</div>`:SC.done?`<div class="scr">No NOAA tide station within 4 nmi.</div>`:'';
   el.innerHTML=`<h3>Water here <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">prediction, now</span></h3>${curRow}${tideRow}`;
@@ -1262,7 +1362,19 @@ async function fillSiteCond(s){
 }
 setInterval(()=>{if(simT==null)renderCurs();renderEnvCond();if(WXD||CO.wind||CO.tide)renderWx();if(ENV.type==='station')openCur(ENV.id)},60e3);
 /* start live data after everything above is defined */
-loadHarbor();loadWx();ensureCST().catch(()=>{});
+/* Connection loss and unavailable data: conditions are never hidden; values show their status. */
+const NET={last:0,noaaErr:false,nwsErr:false};
+{const _f=window.fetch.bind(window);window.fetch=async(...a)=>{const u=String(a[0]&&a[0].url||a[0]);try{const r=await _f(...a);if(r.ok){NET.last=Date.now();if(u.includes('tidesandcurrents'))NET.noaaErr=false;if(u.includes('weather.gov'))NET.nwsErr=false}else{if(u.includes('tidesandcurrents'))NET.noaaErr=true;if(u.includes('weather.gov'))NET.nwsErr=true}renderNet();return r}
+  catch(e){if(u.includes('tidesandcurrents'))NET.noaaErr=true;if(u.includes('weather.gov'))NET.nwsErr=true;renderNet();throw e}}}
+function renderNet(){const el=$('#mwt-net');if(!el)return;const off=navigator.onLine===false,t=NET.last?new Date(NET.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):null;let m='';
+  if(off)m=t?'No connection. Showing data loaded at '+t+'. Missing values show as unavailable.':'No connection. Conditions unavailable until you reconnect.';
+  else if(NET.noaaErr&&NET.nwsErr)m='NOAA and NWS data unavailable right now. Values show as unavailable.';
+  else if(NET.noaaErr)m='NOAA predictions unavailable right now. Current and Tide Height show as unavailable.';
+  else if(NET.nwsErr)m='NWS forecast unavailable right now. Wind and Weather show as unavailable.';
+  const h='<i aria-hidden="true"></i><span>'+m+'</span>';el.hidden=!m;if(m&&el.innerHTML!==h)el.innerHTML=h}
+addEventListener('offline',renderNet);
+addEventListener('online',()=>{renderNet();try{CSTP=null;TSTP=null;ensureCST().catch(()=>{});loadWx(true);if(typeof queueCurLoads==='function')queueCurLoads()}catch(e){}});
+loadHarbor();loadWx();ensureCST().catch(()=>{});renderNet();
 let retPoi=null;
 $('#pois').addEventListener('click',e=>{const b=e.target.closest('.poi');if(b){retPoi=b.dataset.poi;rovEl=b;if(location.hash==='#poi-'+b.dataset.poi)openCard('poi',b.dataset.poi);else location.hash='poi-'+b.dataset.poi}});
 /* lists */
@@ -1281,10 +1393,10 @@ $('#bars').innerHTML=cnt.map(([w,n])=>`<li><span class="n">${n}</span><span clas
 
 /* detail sheet */
 const sheet=$('#sheet'),FI={"acc": "<path d=\"M12 3v11m0 0-4-4m4 4 4-4M3 19c2 0 2-1.5 4.5-1.5S10 19 12 19s2-1.5 4.5-1.5S19 19 21 19\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tide": "<path d=\"M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>", "permit": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"/><path d=\"M8 8h8M8 12h8M8 16h5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "street": "<path d=\"M7 21 10 3M17 21 14 3M12 6v2M12 11v2M12 16v2\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "park": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\"/><path d=\"M10 17V7h3a3 3 0 0 1 0 6h-3\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"};
-function factsOf(s){const has=t=>s.notes.some(n=>n.t===t),tide=s.notes.filter(n=>n.k==='tide').map(n=>n.t),noSt=has('No street access')||s.kind==='landing',f=[];
+function factsOf(s){const has=t=>s.notes.some(n=>n.t===t),tide=s.notes.filter(n=>n.k==='tide').map(n=>n.t),noSt=has('No street access')||s.kind!=='launch',f=[];
   f.push(['acc',s.access.join(' · ')]);
   f.push(['tide',tide[0]||'No tide limits noted',tide.length?'c':'']);
-  f.push(['permit',s.kind==='landing'?'Rest stop only':s.nycParks?'NYC Parks permit':'Ask site manager',s.kind==='landing'?'c':'']);
+  f.push(['permit',s.kind!=='launch'?'Not a designated launch':s.nycParks?'NYC Parks permit':'Ask site manager',s.kind!=='launch'?'c':'']);
   f.push(['street',noSt?'No street access':'Street access',noSt?'c':'']);
   if(has('Parking nearby'))f.push(['park','Parking']);
   if(RESTROOMS.has(s.id))f.push(['wc','Restrooms nearby']);
@@ -1302,7 +1414,7 @@ function placeTimeDock(n){
  else if(mwtTimeDock.parentElement!==exp)exp.insertBefore(mwtTimeDock,sheet);
 }
 
-function setSnap(n){snap=n;sheet.dataset.snap=n;placeTimeDock(n);
+function setSnap(n){snap=n;sheet.dataset.snap=n;placeTimeDock(n);if(typeof renderAnchorUISoon==='function')renderAnchorUISoon();
   if(innerWidth>=900){sheet.style.removeProperty('--h');exp.style.setProperty('--sh','0px')}else{const h=Math.max(0,visH(n));sheet.style.setProperty('--h',h+'px');exp.style.setProperty('--sh',h+'px')}
   exp.classList.toggle('tight',innerWidth<900&&n!=='peek');
   exp.style.setProperty('--tb','0px');if(!pcard.hidden)placeCard();renderAnchorUI();renderPrimary();requestAnimationFrame(()=>{tKey='';drawStrip()});
@@ -1379,10 +1491,18 @@ function drawRoute(){let g=document.getElementById('routeg');if(!g){world.insert
   g.innerHTML=`<path class="routec" d="${d}" stroke-width="${(7/Math.max(V.k,1e-6)).toFixed(3)}"/><path class="route" d="${d}" stroke-width="${(3.5/Math.max(V.k,1e-6)).toFixed(3)}"/>`}
 function anchorVisible(){const p=anchorPt();if(!p)return true;const r=box(),x=V.x+p.x*V.k,y=V.y+p.y*V.k,bot=r.height-(innerWidth<900?(parseFloat(getComputedStyle(exp).getPropertyValue('--sh'))||0):0)-tbH();
   return x>16&&x<r.width-16&&y>60&&y<bot-16}
-const isAway=()=>!!ANCHOR&&(ENV.type!=='anchor'||!!CARDP||!anchorVisible());
+/* Away = inspecting something other than the reference, or (with the map showing) the reference is off screen. */
+const isAway=()=>!!ANCHOR&&(ENV.type!=='anchor'||!!CARDP||(!(innerWidth<900&&typeof snap!=='undefined'&&snap==='full')&&!anchorVisible()));
 const retLabel=()=>ANCHOR&&ANCHOR.kind==='route'?'Return to route':'Return to '+anchorName();
+function renderRefControls(away){
+  const nm=ANCHOR?(ANCHOR.kind==='route'?ANCHOR.name:anchorName()):'';
+  for(const b of [$('#mwt-return'),...$$('[data-mwt-reference]')]){if(!b)continue;const on=!!ANCHOR&&away;
+    b.dataset.state=on?'away':'at';b.setAttribute('aria-disabled',String(!on));
+    b.setAttribute('aria-label',!ANCHOR?'No reference location set':on?'Return to '+nm:'At reference: '+nm);b.title=b.getAttribute('aria-label');
+    if(b.hasAttribute('data-mwt-reference')){const t=on?'Return to reference':'At reference';const h=FLAG+'<span>'+t+'</span>';if(b.innerHTML!==h)b.innerHTML=h}}
+}
 function renderAnchorUI(){
-  const anc=$('#anc'),fr=$('#fret');if(!anc)return;const away=isAway();
+  const anc=$('#anc'),fr=$('#fret');if(!anc)return;const away=isAway();renderRefControls(away);
   if(!ANCHOR||$('#v-explore').hidden){anc.hidden=fr.hidden=true;return}
   const lab=`<span class="al">${FLAG}${PROTO.ret==='label'&&away?'':`<small>${ANCHOR.kind==='route'?'Route':'Planning from'}</small>`}<b>${esc(ANCHOR.kind==='route'?ANCHOR.name:anchorName())}</b></span>`;
   anc.hidden=PROTO.ret==='sheet';
@@ -1391,7 +1511,7 @@ function renderAnchorUI(){
   fr.hidden=!(PROTO.ret==='float'&&away);if(!fr.hidden){const h=BACK+esc(retLabel());if(fr.innerHTML!==h)fr.innerHTML=h}
 }
 $('#fret').onclick=()=>returnToAnchor();
-$('#mwt-return').onclick=()=>returnToAnchor();
+$('#mwt-return').onclick=e=>{if(e.currentTarget.getAttribute('aria-disabled')==='true')return;returnToAnchor()};
 $('#mwt-north').onclick=()=>{if(ml)ml.jumpTo({bearing:0,pitch:0});};
 $('#mwt-notices').onclick=()=>{openW();$('#mwt-notices').setAttribute('aria-expanded','true');};
 let ancT=0;const renderAnchorUISoon=()=>{if(ancT)return;ancT=requestAnimationFrame(()=>{ancT=0;renderAnchorUI();if(CARDP){if(PROTO.card==='marker')placeCard();else drawLead()}})};
@@ -1409,7 +1529,7 @@ const backLink=()=>PROTO.ret==='sheet'&&ANCHOR?`<button class="sback" id="sback"
 function wireSheet(){
   const h=$('#hdl');if(h)h.onclick=()=>{if(supClick)return;setSnap(snap==='full'?'half':snap==='half'?'full':'half')};
   const grab=sheet.querySelector('.grab'),top=$('#shtop'),sb=$('#sb');
-  if(grab&&!grab.querySelector('.mwt-fullmap')){grab.insertAdjacentHTML('beforeend','<button class="mwt-fullmap" data-mwt-snap="peek">Full map</button>');grab.insertAdjacentHTML('afterbegin','<button class="mwt-fullmap" data-mwt-reference>Return to reference</button>')}
+  if(grab&&!grab.querySelector('.mwt-fullmap')){grab.insertAdjacentHTML('beforeend','<button class="mwt-fullmap" data-mwt-snap="peek">Full map</button>');grab.insertAdjacentHTML('afterbegin','<button class="mwt-fullmap mwt-ref" data-mwt-reference>Return to reference</button>')}renderRefControls(isAway());
   if(top&&sb&&!sb.querySelector('.mwt-primary')){top.insertAdjacentHTML('afterend','<div class="mwt-primary" aria-label="Primary environmental readings"></div><div class="mwt-dock-actions"><button data-mwt-snap="peek">Full map</button><button data-mwt-snap="full">Details</button></div>');sb.insertAdjacentHTML('beforeend','<section class="mwt-forecast" id="mwt-weather-preview" aria-label="Regional weather conditions"></section>')}
 
   const c=$('#close');if(c)c.onclick=()=>{ENV={type:'anchor'};curEls.forEach(x=>x.el.setAttribute('aria-current','false'));if(location.hash!=='#explore')history.replaceState(null,'','#explore');renderEnv();drawStrip();positionCurs();renderAnchorUI();$('#sh-t')&&$('#sh-t').focus({preventScroll:true})};
@@ -1418,7 +1538,7 @@ function wireSheet(){
 }
 sheet.addEventListener('click',e=>{
  const sn=e.target.closest('[data-mwt-snap]');if(sn){setSnap(sn.dataset.mwtSnap);return}
- if(e.target.closest('[data-mwt-reference]')){returnToAnchor();return}
+ {const rb=e.target.closest('[data-mwt-reference]');if(rb){if(rb.getAttribute('aria-disabled')!=='true')returnToAnchor();return}}
  const b=e.target.closest('[data-mwt-primary]');if(!b)return;
  setSnap('full');
  requestAnimationFrame(()=>{const k=b.dataset.mwtPrimary;const target=k==='weather'||k==='wind'?$('#mwt-weather-preview'):k==='current'?($('.ccurve')||$('#envcond')||$('#shtop')):($('#nearwx')||$('#envcond')||$('#shtop'));if(target)target.scrollIntoView({block:'start',behavior:reduce?'instant':'smooth'})});
@@ -1485,12 +1605,12 @@ function renderEnvCond(){
     ${EC.alt.length?`<small class="altst">Compare: ${EC.alt.map(x=>`<a href="#cur-${esc(x.st.id)}">${esc(x.st.name)} · ${x.d.toFixed(1)} nmi</a>`).join('')}</small>`:''}${wa?`<small>${wacTxt(wa)}: expect steep chop.</small>`:''}</div>`}
   else rows+=`<div class="envrow"><span>Current</span><span class="v">${EC.cErr?'Unavailable':EC.done?'No station':'Loading'}</span><small>${EC.cErr?'Current predictions unavailable right now.':EC.done?'No NOAA current station within 2 nmi.':'Finding NOAA current stations'}</small></div>`;
   rows+=modelHereRow(EC.p,T);
-  if(ts)rows+=`<div class="envrow"><span>Tide</span><span class="v">${td?`${td.rising?'Rising':'Falling'} ${td.h.toFixed(1)} ft`:'Loading'}</span><small>${td?td.next.map(e=>`${e.type==='H'?'High':'Low'} ${fmtT(new Date(e.t))}`).join(' · ')+' · ':''}NOAA ${esc(ts.st.name)}, ${ts.d.toFixed(1)} nmi</small></div>`;
+  if(ts)rows+=`<div class="envrow"><span>Tide Height</span><span class="v">${td?`${td.rising?'Rising':'Falling'} ${td.h.toFixed(1)} ft`:'Loading'}</span><small>${td?td.next.map(e=>`${e.type==='H'?'High':'Low'} ${fmtT(new Date(e.t))}`).join(' · ')+' · ':''}NOAA ${esc(ts.st.name)}, ${ts.d.toFixed(1)} nmi</small></div>`;
   if(w)rows+=`<div class="envrow"><span>Wind</span><span class="v">${arrowFor(w.from)}${w.kt} kt ${card(w.from)}</span><small>${w.now?(n.gust?`Gusts ${n.gust} kt · `:'')+'measured':'NWS hourly forecast'} · harbor-wide, local wind can differ</small></div>`;
   if(CO.temp)rows+=`<div class="envrow"><span>Water temperature</span><span class="v">${CO.temp.f}°F</span><small>NOAA at the Battery</small></div>`;
   el.innerHTML=`<h3>Conditions <span style="font:400 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)">${at}</span></h3>`+rows;
   renderPrimary();
-  const f=$('#envfacts');if(f)f.innerHTML=(c?`<li style="color:${curCol(c)}">${sline(c)}</li>`:'')+(td?`<li>Tide ${td.rising?'rising':'falling'}</li>`:'')+(w?`<li>Wind ${w.kt} kt ${card(w.from)}</li>`:'')+(simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:'');
+  const f=$('#envfacts');if(f)f.innerHTML=(c?`<li style="color:${curCol(c)}">${sline(c)}</li>`:'')+(td?`<li>Tide Height ${td.h.toFixed(1)} ft ${td.rising?'rising':'falling'}</li>`:'')+(w?`<li>Wind ${w.kt} kt ${card(w.from)}</li>`:'')+(simT!=null?`<li class="c">At ${fmtT(new Date(T))}</li>`:'');
 }
 
 /* Primary readings are source-specific. No forecast is filled with a present observation. */
@@ -1516,18 +1636,22 @@ function mwtPrimaryData(t){
  const tideText=td?'≈ '+td.h.toFixed(1):'—';
  return {station,tideStation,p,wind,temp,items:[
  {id:'current',label:'Current',value:curText,unit:c&&c.type!=='slack'?'kt':'',context:c?[phase,trend].filter(Boolean).join(' · '):station?'No interval value':'Unavailable',source:station?'NOAA current station: '+station.name:'No current station available'},
- {id:'wind',label:'Wind',value:wind?wind.value:'—',unit:wind?'mph':'',context:wind&&wind.from!=null?'From '+card(wind.from)+' '+wind.from+'°':wind?'Direction unavailable':'Unavailable',source:'NWS regional hourly forecast; gusts not provided in this feed'},
- {id:'tide',label:'Tide',value:tideText,unit:td?'ft':'',context:td?(td.rising?'Rising':'Falling'):'Unavailable',source:tideStation?'NOAA '+tideStation.name+' · MLLW · estimated between published high/low events':'No tide station available'},
+ {id:'wind',label:'Wind',value:wind?wind.value:'—',unit:wind?'mph':'',context:wind&&wind.from!=null?'From '+card(wind.from):wind?'Direction unavailable':'Unavailable',source:'NWS regional hourly forecast; gusts not provided in this feed'},
+ {id:'tide',label:'Tide Height',value:tideText,unit:td?'ft':'',context:td?(td.rising?'Rising':'Falling'):'Unavailable',source:tideStation?'NOAA '+tideStation.name+' · MLLW · estimated between published high/low events':'No tide station available'},
  {id:'weather',label:'Weather',value:temp!=null?temp+'°':'—',unit:temp!=null?'F':'',context:p?.sf||'Unavailable',source:'NWS regional hourly forecast'}
  ]};
 }
+const PICON={current:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>',
+ wind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>',
+ tide:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 10c3 0 3-2 6-2s3 2 6 2 3-2 6-2M3 16c3 0 3-2 6-2s3 2 6 2 3-2 6-2"/></svg>',
+ weather:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v1M3.5 9H5M4.9 5.6l1 1M11.8 7.2A4 4 0 0 0 4.4 10M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z"/></svg>'};
 function renderPrimary(){
  const el=sheet.querySelector('.mwt-primary'),weather=sheet.querySelector('#mwt-weather-preview');if(!el&&!weather)return;
  const t=mapT(),d=mwtPrimaryData(t);
- if(el){const html='<div class="mwt-primary-grid">'+d.items.map(x=>'<button data-mwt-primary="'+x.id+'" aria-label="'+esc(x.label+' '+x.value+' '+x.unit+' '+x.context+'. '+x.source)+'" title="'+esc(x.source)+'"><span class="p-label">'+x.label+'</span><span class="p-value'+(x.value==='—'?' na':'')+'">'+esc(x.value)+(x.unit?' <small>'+x.unit+'</small>':'')+'</span><span class="p-context">'+esc(x.context)+'</span></button>').join('')+'</div><p class="mwt-primary-note">NOAA station references · NWS regional forecast · ≈ estimated</p>';
+ if(el){const html='<div class="mwt-primary-grid">'+d.items.map(x=>'<button data-mwt-primary="'+x.id+'" aria-label="'+esc(x.label+' '+x.value+' '+x.unit+' '+x.context+'. '+x.source)+'" title="'+esc(x.source)+'"><span class="p-label">'+(PICON[x.id]||'')+x.label+'</span><span class="p-value'+(x.value==='—'?' na':'')+'">'+esc(x.value)+(x.unit?' <small>'+x.unit+'</small>':'')+'</span><span class="p-context">'+esc(x.context)+'</span></button>').join('')+'</div><p class="mwt-primary-note">NOAA station references · NWS regional forecast · ≈ estimated</p>';
  if(el.innerHTML!==html)el.innerHTML=html;}
  if(weather){const p=d.p,rain=p&&p.rain!=null&&Number.isFinite(p.rain)?p.rain+'%':'Unavailable';
- const html='<h3>Weather conditions</h3><p class="src">Regional hourly forecast · '+esc(new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'}))+' ET · NWS</p><dl><div><dt>Wind</dt><dd>'+esc(d.wind?d.wind.value+' mph':'Unavailable')+'</dd><small>'+esc(d.wind?.from!=null?'From '+card(d.wind.from)+' '+d.wind.from+'°':'Direction unavailable')+'</small></div><div><dt>Air temperature</dt><dd>'+esc(d.temp!=null?d.temp+'°F':'Unavailable')+'</dd><small>'+esc(p?.sf||'')+'</small></div><div><dt>Precipitation probability</dt><dd>'+rain+'</dd></div><div><dt>Hourly accumulation / gusts</dt><dd>Unavailable</dd></div></dl><p class="src">Conditions at the forecast grid point may differ from the waterway. Forecast is not an observation.</p>';
+ const html='<h3>Weather conditions</h3><p class="src">Regional hourly forecast · '+esc(new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'}))+' ET · NWS</p><dl><div><dt>Wind</dt><dd>'+esc(d.wind?d.wind.value+' mph':'Unavailable')+'</dd><small>'+esc(d.wind?.from!=null?'From '+card(d.wind.from)+' (NWS gives a compass point, not a bearing)':'Direction unavailable')+'</small></div><div><dt>Air temperature</dt><dd>'+esc(d.temp!=null?d.temp+'°F':'Unavailable')+'</dd><small>'+esc(p?.sf||'')+'</small></div><div><dt>Precipitation probability</dt><dd>'+rain+'</dd></div><div><dt>Hourly accumulation / gusts</dt><dd>Unavailable</dd></div></dl><p class="src">Conditions at the forecast grid point may differ from the waterway. Forecast is not an observation.</p>';
  if(weather.innerHTML!==html)weather.innerHTML=html;}
 }
 
@@ -1560,7 +1684,7 @@ function modelHereRow(p,T){if(!MOD||!p)return '';const m=modelNear(p,0.3);if(!m)
   const mv=modelAt(m.i,T);return mv?`<div class="envrow"><span>Model current here</span><span class="v">${mv.kt.toFixed(1)} kt ${card(mv.dir)}</span><small>NOAA harbor current model (NYOFS) cell ${m.d.toFixed(2)} nmi away, about 300 × 392 m, depth 4.5 m. Issued ${esc(String(MOD.meta.issue).slice(0,16).replace('T',' '))} UTC. Regional guidance, not a local observation.</small></div>`:''}
 function drawSups(){
   const el=document.getElementById('sups'),fe=document.getElementById('field');if(!el)return;
-  if(!MOD||!LS.cur||mapEl.dataset.z==='1'){el.innerHTML='';if(fe)fe.innerHTML='';return}
+  if(!MOD||!LS.spatial||mapEl.dataset.z==='1'){el.innerHTML='';if(fe)fe.innerHTML='';return}
   const T=mapT(),r=box(),out=[],taken=curEls.filter(c=>!c.el.classList.contains('off')).map(c=>[c.el._x,c.el._y]);
   const svg=(dir,col)=>`<svg viewBox="0 0 24 24" style="rotate:${dir.toFixed(0)}deg"><path d="M12 21V8M12 3l-5.5 7h11z" stroke="${col}" stroke-width="2.6" fill="${col}" stroke-linejoin="round"/></svg>`;
   for(const ce of curEls){if(ce.el.classList.contains('off'))continue;const c=curNow(ce.s,T);if(!c||c.type==='slack')continue;
@@ -1588,7 +1712,7 @@ $('#gps').onclick=()=>{const b=$('#gps');if(!navigator.geolocation){b.setAttribu
 function cardFor(kind,id){
   if(kind==='site'){const s=byId[id];if(!s)return null;const f=factsOf(s).slice(0,3);const isA=ANCHOR&&ANCHOR.kind==='launch'&&ANCHOR.id===id;
     return {x:s.x,y:s.y,el:(pins.find(p=>p.s.id===id)||{}).el,c:s.kind==='launch'?'#1258b8':'#9a7400',type:kindName(s.kind),name:s.name,meta:`${s.waterway} · ${s.borough}`,
-      body:f.map(x=>x[1]).join(' · '),warn:null,
+      body:f.map(x=>x[1]).join(' · '),warn:s.cond?['amb','Condition stated in source: “'+s.cond+'”']:null,
       acts:`${isA?'':`<button class="btn pri" data-pa="plan">Plan from here</button>`}<button class="btn" data-pa="cond">View conditions here</button><button class="btn" data-pa="det">Details</button>`,pt:{lat:s.lat,lon:s.lon,x:s.x,y:s.y,name:s.name,site:s}}}
   const p=poiById[id];if(!p)return null;const ct=CTYPE[p.L.id]||[p.L.name,'nav'];
   const warn=p.L.test?['test','Test placeholder, not a real location.']:p.L.id==='zone'?['red','Security zone: do not enter.']:ct[1]==='hazard'?['amb',p.L.desc]:null;
@@ -1655,9 +1779,9 @@ $('#proto').addEventListener('click',e=>{const b=e.target.closest('[data-proto]'
 /* routing */
 let lastTab=null;
 function route(){
-  const h=location.hash.slice(1)||'explore',site=h.startsWith('site-')?h.slice(5):null,poi=h.startsWith('poi-')?h.slice(4):null,cur=h.startsWith('cur-')?h.slice(4):null,tab=site||poi||cur?'explore':(['explore','sites','saved','safety','route','trip','profile'].includes(h)?h:'explore');
+  const h0=location.hash.slice(1)||'explore',h=({routes:'route',trips:'trip',profile:'settings'})[h0]||h0,site=h.startsWith('site-')?h.slice(5):null,poi=h.startsWith('poi-')?h.slice(4):null,cur=h.startsWith('cur-')?h.slice(4):null,tab=site||poi||cur?'explore':(['explore','sites','saved','safety','route','trip','settings'].includes(h)?h:'explore');
   const fromList=lastTab&&lastTab!=='explore';lastTab=tab;
-  for(const t of ['explore','sites','saved','safety','route','trip','profile'])$('#v-'+t).hidden=t!==tab;
+  for(const t of ['explore','sites','saved','safety','route','trip','settings'])$('#v-'+t).hidden=t!==tab;
   $$('.tabs a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('#top').hidden=!(tab==='explore'||tab==='sites');
   if(tab==='saved')renderSaved();
@@ -1671,7 +1795,7 @@ addEventListener('hashchange',route);
 new ResizeObserver(()=>{if(!$('#v-explore').hidden&&V.k===1)fit()}).observe(mapEl);
 let lastW=0;new ResizeObserver(en=>{const w=en[0].contentRect.width;if(lastW&&Math.abs(w-lastW)>80&&!$('#v-explore').hidden)fit();lastW=w}).observe(document.body);
 syncF();renderLayers();refresh();fit();drawRoute();route();loadModel();
-if(innerWidth<900){$('#trange').step='4';const p=anchorPt();if(p){const r=box();flyTo(p.x,p.y,fitK*7,r.width*.48,r.height*.32)}}
+if(innerWidth<900){const p=anchorPt();if(p){const r=box();flyTo(p.x,p.y,fitK*7,r.width*.48,r.height*.32)}}
 
 /* test hook: only when opened from a local file (automated tests), never on the hosted site */
 if(location.protocol==='file:')window.__ev=c=>eval(c);
