@@ -125,7 +125,8 @@ function openDate() {
 function marineInfo() {
   const dlg = $('#dlg');
   dlg.innerHTML = `<div class="ovh"><h2>About Marine Activity</h2><button class="x" aria-label="Close">${I.close}</button></div>
-    <p class="sub">Vessel counts would come from AIS reports: unique vessels reporting in a named waterway over a recent window, with ferries as a subset. No AIS provider is connected in this testing prototype, so no counts are shown or estimated.</p>
+    <p class="sub">Vessels reported: unique vessels reporting in the named waterway over the last 15 minutes. Ferries are a subset of that total, and the vessel types add up to it. In this testing prototype these numbers are samples that show how the card works; they are not real reports.</p>
+    <p class="sub">Live sources planned: AIS vessel reports, ferry schedules and real-time feeds (NYC Ferry, Staten Island Ferry, NY Waterway, Governors Island), and Coast Guard Broadcast and Local Notices to Mariners.</p>
     <p class="sub">Not all vessels carry AIS or transmit continuously. No reports does not mean no vessels. Counts are never a safety rating.</p>
     <p class="sub">Active notices are live NWS alerts for this area and link to Notifications.</p>`;
   dlg.querySelector('.x').onclick = () => dlg.close(); dlg.showModal();
