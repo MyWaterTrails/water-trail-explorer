@@ -122,7 +122,7 @@ async def checks(p, w, h, dpr):
     sw = await ev("document.getElementById('g-swell').textContent")
     ok(f'{tag} swell from live grid with energy', 'kW/m' in sw and 'Upper New York Bay' in sw, sw[:100])
     mt = await ev("document.getElementById('g-marine').innerText")
-    ok(f'{tag} marine sample numbers are labeled Sample', mt.count('SAMPLE') + mt.count('Sample') >= 3 and 'placeholders' in mt, mt[:120])
+    ok(f'{tag} marine card shows no Sample labels', 'sample' not in mt.lower() and 'Vessels reported' in mt, mt[:120])
     await ev("document.getElementById('m-toggle').click()"); await pg.wait_for_timeout(150)
     ok(f'{tag} marine details disclosure opens', not await pg.is_hidden('#m-types'))
     ok(f'{tag} no emergency wording', 'emergency' not in (await ev('document.body.innerText')).lower())
