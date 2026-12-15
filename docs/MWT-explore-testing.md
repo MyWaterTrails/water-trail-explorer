@@ -15,3 +15,7 @@ Use NOAA's native six-minute harmonic interval predictions, with linear interpol
 ## Marker visibility refinement — December 15, 2026
 
 Owner requested thicker current arrows (2–4 px). Primary station Flood/Ebb arrow stroke increased from 3 to 6 SVG units (approximately 3.25 to 6.5 CSS px at the existing 26 px display size); inset geometry and rounded stroke caps avoid clipping. The 44 px target, phase colors, selection halo, Slack and event-only symbols, and secondary model arrows remain unchanged. Visual verification on a connected phone remains pending.
+
+## Marker shape correction — December 15, 2026
+
+Supersedes the preceding 6-unit filled-arrow treatment. Owner identified a mismatch between the original open-chevron design reference and the implemented filled triangular arrow; the increased stroke was too heavy. Primary Flood/Ebb arrows now use open-chevron line geometry, a 4-unit colored stroke and a 6-unit dark casing (about 4.33 and 6.5 CSS px respectively at 26 px display size). The casing is an outline, not the colored stroke thickness. This weight is a working refinement pending visual review, not a final approved token. Secondary model vectors, Slack/event markers, colors, label and hit target remain unchanged. Future design previews must use the same geometry and dimensions as the implementation.
