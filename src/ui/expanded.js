@@ -5,7 +5,7 @@ import { S, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestT
 import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon } from '../icons.js';
-import { currentAt, tideAt } from '../data/noaa.js';
+import { currentAt, tideAt, slackName } from '../data/noaa.js';
 import { valueAt } from '../data/nws.js';
 import { wavePowerKW } from '../data/waves.js';
 import { sunTimes } from '../data/sun.js';
@@ -82,7 +82,7 @@ function tidalHTML(p, st, nt) {
 
 function eventList(st, nt) {
   const d0 = dayStart(), d1 = dayStart(S.day + 1), now = Date.now();
-  const cur = st && S.cev[st.id] ? S.cev[st.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? 'Slack' : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true })) : [];
+  const cur = st && S.cev[st.id] ? S.cev[st.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? slackName(S.cev[st.id], e) : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true })) : [];
   const tid = nt && S.thl[nt.s.id] ? S.thl[nt.s.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: 'tide', label: e.type === 'H' ? 'High' : 'Low', v: e.v.toFixed(1) + ' ft', go: true, hl: e.type })) : [];
   const rows = [...cur, ...tid].sort((a, b) => a.t - b.t);
   if (!rows.length) return `<p class="note">${S.net.noaa === 'error' ? 'NOAA predictions could not be loaded.' : 'Loading NOAA events…'}</p>`;
@@ -236,13 +236,13 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         dots: pr.events.filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, v: e.v, color: e.ty === 'slack' ? 'var(--slack)' : e.ty === 'ebb' ? 'var(--ebb)' : 'var(--line)', label: `${timeLabel(e.t)} ${e.ty}` })),
         aria: 'Current through the day. Use arrow keys to inspect by hour.', initial: null,
         summary: () => { const fl = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Peak Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Peak Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; },
-        readout: (t) => { const c = currentAt(st, pr, t); if (!c) return { a: '—' }; return { v: c.type === 'ebb' ? -c.kt : c.kt, a: c.type === 'slack' ? 'Slack' : `${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.estimated ? '≈' : ''}${c.kt.toFixed(1)} kt`, b: c.dir != null ? `toward ${card(c.dir)} ${deg3(c.dir)}` : '' }; } });
+        readout: (t) => { const c = currentAt(st, pr, t); if (!c) return { a: '—' }; return { v: c.type === 'ebb' ? -c.kt : c.kt, a: c.type === 'slack' ? slackName(pr.events, c.event) : `${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.estimated ? '≈' : ''}${c.kt.toFixed(1)} kt`, b: c.dir != null ? `toward ${card(c.dir)} ${deg3(c.dir)}` : '' }; } });
     } else if (pr && pr.events.length) {
       const ev = pr.events.filter((e) => e.t >= d0 && e.t < d1);
       const mx = Math.max(1, Math.ceil(Math.max(1, ...ev.map((e) => Math.abs(e.v)))));
       timeChart(cc, { t0: d0, t1: d1, yMin: -mx, yMax: mx, yStep: mx > 2 ? 1 : 0.5, yFmt: (v) => Math.abs(v), unit: 'kt', height: 150, nowT: now, topLabel: ['FLOOD', 'var(--line)'], botLabel: ['EBB', 'var(--ebb)'],
         dots: ev.map((e) => ({ t: e.t, v: e.v, r: 4, color: e.ty === 'slack' ? 'var(--slack)' : e.ty === 'ebb' ? 'var(--ebb)' : 'var(--line)', label: `${timeLabel(e.t)} ${e.ty}` })),
-        snap: 60e3, readout: (t) => { const e = ev.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a), ev[0]); return e ? { v: e.v, a: e.ty === 'slack' ? 'Slack' : `Max ${e.ty === 'flood' ? 'Flood' : 'Ebb'} ${Math.abs(e.v).toFixed(1)} kt`, b: 'published event ' + timeLabel(e.t) } : { a: '—' }; },
+        snap: 60e3, readout: (t) => { const e = ev.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a), ev[0]); return e ? { v: e.v, a: e.ty === 'slack' ? slackName(ev, e) : `Max ${e.ty === 'flood' ? 'Flood' : 'Ebb'} ${Math.abs(e.v).toFixed(1)} kt`, b: 'published event ' + timeLabel(e.t) } : { a: '—' }; },
         summary: () => '<strong>Event times only</strong><span>NOAA publishes events, not a curve, here</span>' });
     } else cc.innerHTML = `<p class="note">${S.net.noaa === 'error' ? 'NOAA current predictions could not be loaded.' : 'Loading NOAA current predictions…'}</p>`;
     const ctx = $('#slack-ctx');

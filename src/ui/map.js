@@ -2,7 +2,7 @@
 // event-only station squares, tide stations, places by type, the reference, a tapped water point, spatial currents
 // (harbor model vectors, a symbol layer) and the straight-line measurement.
 import { S, set, PLACES, loc, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
-import { currentAt } from '../data/noaa.js';
+import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowC, eventsSquare } from '../icons.js';
 import { esc, card, nm } from '../util.js';
@@ -99,7 +99,7 @@ export function renderMap() {
     const el = m.getElement();
     let html, label, kind;
     if (!c) { kind = 'ev'; html = eventsSquare + '<span class="lbl">Events</span>'; label = `${s.name}: NOAA publishes event times only here. Tap for Slack and maximum current times.`; }
-    else if (c.type === 'slack') { kind = 'slack'; html = '<i class="slack" aria-hidden="true"></i><span class="lbl">Slack</span>'; label = `${s.name}: Slack, published event`; }
+    else if (c.type === 'slack') { kind = 'slack'; html = '<i class="slack" aria-hidden="true"></i><span class="lbl">Slack</span>'; label = `${s.name}: ${slackName(p.events, c.event)}, published event`; }
     else {
       kind = c.type; const sp = (c.kt < 0.05 ? '<0.1' : c.kt.toFixed(1)) + ' kt';
       html = `<span class="arw" data-dir="${c.dir}">${arrowC(COL[c.type])}</span><span class="lbl">${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.estimated ? '≈' : ''}${sp}</span>`;

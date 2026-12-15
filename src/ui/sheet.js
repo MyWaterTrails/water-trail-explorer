@@ -26,7 +26,7 @@ export function place(state, animate = true) {
   requestAnimationFrame(() => { el.style.setProperty('--y', yFor(state) + 'px'); onChange(state, visible(state)); });
   const grab = $('#grab');
   grab.setAttribute('aria-label', state === 'map' ? 'Show conditions' : state === 'partial' ? 'Show detailed conditions' : 'Show the map');
-  $('#to-map').hidden = state !== 'partial'; $('#to-exp').hidden = state !== 'partial';
+  $('#to-part').hidden = state !== 'map'; $('#to-map').hidden = state !== 'partial'; $('#to-exp').hidden = state !== 'partial';
 }
 
 export function initSheet(changed) {
@@ -38,6 +38,7 @@ export function initSheet(changed) {
     if (e.key === 'ArrowDown') { e.preventDefault(); set({ sheet: ORDER[Math.max(0, ORDER.indexOf(S.sheet) - 1)] }); }
   });
   $('#to-map').onclick = () => set({ sheet: 'map' });
+  $('#to-part').onclick = () => set({ sheet: 'partial' });
   $('#to-exp').onclick = () => set({ sheet: 'expanded' });
 
   const start = (e, fromScroll) => {
