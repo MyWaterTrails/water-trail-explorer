@@ -21,6 +21,8 @@ export const I = {
   bell: s('<path d="M18 8a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14 18 8M10 20a2 2 0 0 0 4 0"/>'),
   layers: s('<path d="m2.5 8.5 9.5-5 9.5 5-9.5 5zM2.5 12.5l9.5 5 9.5-5M2.5 16.5l9.5 5 9.5-5"/>'),
   flag: s('<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>', ' stroke-width="2"'),
+  // Return to Reference: the v13 navigation arrow (owner decision, Dec 15)
+  ret: '<svg class="i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 5L5 14L14 18L18 27Z"/></svg>',
   close: s('<path d="M6 6l12 12M18 6 6 18"/>'),
   cal: s('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   chev: s('<path d="m9 6 6 6-6 6"/>'),

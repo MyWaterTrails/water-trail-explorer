@@ -46,7 +46,7 @@ export function renderExpanded(force) {
   $('#exp').innerHTML = `
     <div class="exp-head">
       <button class="back" id="x-back" aria-label="Show the map with partial conditions">${svgSm(I.down, 16)} Map</button>
-      <div class="locrow"><div class="nm"><h1>${esc(p.name)}</h1><p>${esc(p.sub || '')}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.flag}</button></div>
+      <div class="locrow"><div class="nm"><h1>${esc(p.name)}</h1><p>${esc(p.sub || '')}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.ret}</button></div>
       ${daysHTML()}
     </div>
     <div class="datectx"><strong>${today ? 'Today' : dateLabel(d0)}</strong> · ${tidalOnly() ? 'Tidal predictions only. Weather forecasts reach 7 days.' : 'Local time'}</div>
