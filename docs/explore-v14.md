@@ -47,7 +47,7 @@ v1.5 amendment (Google Drive).
 | Water temperature | NOAA CO-OPS water_temperature (The Battery first) | Live, Actual |
 | Sunset | Calculated | Predicted |
 | Alerts / notices | NWS alerts for the reference point | Live |
-| Vessel counts (AIS) | none connected | Shown as "Not connected"; no counts estimated |
+| Vessel counts, ferries, vessel types | none connected yet (AIS, ferry feeds, Coast Guard notices planned) | Sample placeholder numbers, labeled Sample on screen (owner decision, Dec 15) |
 
 ## Tests
 

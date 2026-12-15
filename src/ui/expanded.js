@@ -186,13 +186,18 @@ function swellHTML(p, wv) {
 }
 
 // ---------------- Marine activity ----------------
+// Owner decision (Dec 15): placeholder numbers demonstrate the card where no live source is connected yet.
+// Always labeled Sample on screen. Active notices stay live (NWS).
+const MARINE_SAMPLE = { total: 18, ferries: 6, types: [['Ferries', 6], ['Tugs & towing', 4], ['Cargo', 2], ['Other known types', 3], ['Unclassified', 3]] };
 function marineHTML(p) {
   const al = S.alerts || [], marine = al.filter((a) => /marine|small craft|gale|storm|coastal|flood|fog|surf|freezing spray|special/i.test(a.event));
   return `<div class="ghead"><h2>Marine Activity</h2><button class="iconbtn" id="m-info" aria-label="About Marine Activity">${I.info}</button></div>
-    <div class="sub" style="margin:-4px 0 10px"><b style="color:var(--ink)">${esc(p.sub ? p.sub.split(' · ')[0] : 'New York Harbor')}</b></div>
-    <div class="counts"><div class="nc"><strong>Not connected</strong><span>Vessels reported (AIS)</span></div><div class="nc"><strong>Not connected</strong><span>Ferries (AIS)</span></div>
-      <button id="m-notices" aria-label="${marine.length} active marine notices. Open Notifications"><strong>${S.alerts === false ? '—' : marine.length}</strong><span>Active notices ›</span></button></div>
-    <p class="note">AIS vessel reports are not connected in this testing prototype; no counts are estimated. Active notices are live NWS alerts for this area.</p>`;
+    <div class="mctx"><b>${esc(p.sub ? p.sub.split(' · ')[0] : 'New York Harbor')}</b><span>Last 15 minutes · <span class="sample">Sample</span></span></div>
+    <div class="counts"><div aria-label="Sample: ${MARINE_SAMPLE.total} vessels reported"><strong>${MARINE_SAMPLE.total}<sup class="sample">Sample</sup></strong><span>Vessels reported</span></div><div aria-label="Sample: ${MARINE_SAMPLE.ferries} ferries"><strong>${MARINE_SAMPLE.ferries}<sup class="sample">Sample</sup></strong><span>Ferries</span></div>
+      <button id="m-notices" aria-label="${marine.length} active marine notices, live from NWS. Open Notifications"><strong>${S.alerts === false ? '—' : marine.length}<sup class="live">Live</sup></strong><span>Active notices ›</span></button></div>
+    <button class="linkrow" id="m-toggle" aria-expanded="false" aria-controls="m-types" style="border-top:0;padding:8px 0;min-height:44px"><span>View details</span>${svgSm(I.down, 16)}</button>
+    <div id="m-types" hidden><table class="wtable" aria-label="Sample vessel types">${MARINE_SAMPLE.types.map(([n, v]) => `<tr><td style="text-align:left">${n}</td><td style="text-align:right;font-weight:600">${v}</td></tr>`).join('')}</table></div>
+    <p class="note"><b>Vessel and ferry numbers are sample placeholders</b> to show how this card works; they are not real reports. Live sources to come: AIS vessel reports, ferry schedules and real-time feeds, and Coast Guard notices. Active notices are live NWS alerts for this area.</p>`;
 }
 
 // ---------------- Nearby & sources ----------------
