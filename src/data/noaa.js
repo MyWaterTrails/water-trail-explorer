@@ -1,0 +1,134 @@
+// NOAA CO-OPS: current stations and predictions, tide stations and predictions, water temperature.
+// Ported from Water Trail Explorer. Rules kept: harmonic stations use NOAA's native six-minute series with linear
+// interpolation only between adjacent samples (marked estimated); subordinate stations are event-only; Slack exists
+// only at a published Slack event time and is never inferred from tide or low speed.
+import { getJSON, cached, lsGet, lsSet, DAY } from '../util.js';
+
+export const NOAA = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
+export const MDAPI = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json';
+const BOX = { s: 40.45, n: 40.95, w: -74.3, e: -73.65 };
+const inBox = (x) => x.lat > BOX.s && x.lat < BOX.n && x.lon > BOX.w && x.lon < BOX.e;
+const gmt = (t) => Date.parse(String(t).trim().replace(' ', 'T') + 'Z');
+const ymd = (d) => new Date(d).toISOString().slice(0, 10).replace(/-/g, '');
+const num = (x) => (x == null || x === '' ? NaN : Number(x));
+
+async function api(p) {
+  const j = await getJSON(NOAA + '?' + new URLSearchParams({ units: 'english', time_zone: 'gmt', format: 'json', application: 'MyWaterTrails', ...p }));
+  if (j.error) throw new Error(j.error.message || 'NOAA error');
+  return j;
+}
+
+export async function currentStations() {
+  const c = lsGet('mwt14-cst', null);
+  if (c && Date.now() - c.at < 14 * DAY) return c.d;
+  const j = await getJSON(MDAPI + '?type=currentpredictions');
+  const byId = {};
+  for (const x of j.stations || []) {
+    const s = { id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon), bin: x.currbin ?? null, depth: x.depth != null ? +x.depth : null, type: x.type || null };
+    if (!inBox(s) || !(s.type === 'H' || s.type === 'S')) continue;
+    const o = byId[s.id]; // shallowest bin: paddlers are at the surface
+    if (!o || (s.depth != null && (o.depth == null || s.depth < o.depth))) byId[s.id] = s;
+  }
+  const d = Object.values(byId);
+  lsSet('mwt14-cst', { at: Date.now(), d });
+  return d;
+}
+
+export async function tideStations() {
+  const c = lsGet('mwt14-tst', null);
+  if (c && Date.now() - c.at < 14 * DAY) return c.d;
+  const j = await getJSON(MDAPI + '?type=tidepredictions');
+  const d = (j.stations || []).map((x) => ({ id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) })).filter(inBox);
+  lsSet('mwt14-tst', { at: Date.now(), d });
+  return d;
+}
+
+function parseCurrent(j, eventsOnly) {
+  const cp = j?.current_predictions?.cp;
+  if (!Array.isArray(cp)) return [];
+  return cp.map((e) => {
+    let v = num(e.Velocity_Major); const ty = String(e.Type ?? '').toLowerCase();
+    if (ty === 'slack') v = 0; else if (eventsOnly && ty === 'ebb' && v > 0) v = -v; else if (eventsOnly && ty === 'flood' && v < 0) v = -v;
+    return { t: gmt(e.Time), v, ty, fd: num(e.meanFloodDir), ed: num(e.meanEbbDir) };
+  }).filter((e) => Number.isFinite(e.t) && Number.isFinite(e.v) && (!eventsOnly || ['flood', 'ebb', 'slack'].includes(e.ty))).sort((a, b) => a.t - b.t);
+}
+
+/** Events (Slack, Max Flood, Max Ebb) for 16 days. Throws if NOAA cannot be reached. */
+export async function currentEvents(s) {
+  const start = new Date(Date.now() - DAY);
+  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(start), range: String(16 * 24), interval: 'MAX_SLACK' };
+  if (s.bin != null) p.bin = s.bin;
+  return cached(`mwt14-cpe-${s.id}-${ymd(start)}`, 6 * 3600e3, async () => parseCurrent(await api(p), true));
+}
+/** Native 6-minute series for a harmonic station, for the 36 hours starting at `from` (ms). */
+export async function currentSeries(s, from) {
+  if (s.type !== 'H') return [];
+  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), range: '36', interval: '6' };
+  if (s.bin != null) p.bin = s.bin;
+  return cached(`mwt14-cps-${s.id}-${ymd(from)}`, 6 * 3600e3, async () => parseCurrent(await api(p), false));
+}
+/** Merge series chunks into one sorted, de-duplicated array. */
+export const mergeSeries = (...arrs) => { const m = new Map(); for (const a of arrs) for (const e of a || []) m.set(e.t, e); return [...m.values()].sort((a, b) => a.t - b.t); };
+
+/** Current at time t for a station: {kt, type: flood|ebb|slack, dir (TO), estimated, source} or null. */
+export function currentAt(s, pred, t) {
+  if (!pred) return null;
+  const ev = pred.events || [], series = pred.series || [];
+  const exact = ev.find((e) => e.t === t);
+  if (exact?.ty === 'slack') return { kt: 0, type: 'slack', dir: null, estimated: false, source: 'event', event: exact };
+  let v, row = exact, estimated = false, source = 'event';
+  if (exact) v = exact.v;
+  else if (s.type === 'H' && series.length) {
+    const k = series.findIndex((e) => e.t >= t);
+    if (k < 0) return null;
+    if (series[k].t === t) { row = series[k]; v = row.v; source = 'series'; }
+    else if (k > 0 && series[k].t - series[k - 1].t <= 6 * 60e3 + 1000) {
+      const a = series[k - 1], b = series[k]; row = a; v = a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t); estimated = true; source = 'series';
+    } else return null;
+  } else return null;
+  if (!Number.isFinite(v) || v === 0) return null;
+  const type = v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
+  const dir = [row?.[f], ...ev.map((e) => e[f])].find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
+  if (dir == null) return null;
+  return { kt: Math.abs(v), type, dir: dir % 360, estimated, source };
+}
+export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t > t && (!ty || e.ty === ty)) || null;
+
+/** Tide high/low events for 16 days, MLLW, feet. */
+export async function tideHilo(id) {
+  const start = new Date(Date.now() - DAY);
+  return cached(`mwt14-th-${id}-${ymd(start)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(16 * 24) })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v, type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+}
+/** Tide 6-minute series for 36 hours from `from`. */
+export async function tideSeries(id, from) {
+  return cached(`mwt14-ts-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '36' })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+}
+/** Tide Height at t: from the 6-minute series when covered, else cosine between published high/low (estimated). */
+export function tideAt(tp, t) {
+  if (!tp) return null;
+  const s = tp.series || [];
+  if (s.length && t >= s[0].t && t <= s[s.length - 1].t) {
+    const k = s.findIndex((e) => e.t >= t), b = s[k], a = s[Math.max(0, k - 1)];
+    const h = b.t === t ? b.v : a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t || 1);
+    const ahead = s[Math.min(s.length - 1, k + 2)];
+    return { h, rising: ahead.v > h, estimated: false };
+  }
+  const ev = tp.hilo || [];
+  for (let i = 0; i < ev.length - 1; i++) if (ev[i].t <= t && ev[i + 1].t > t) {
+    const a = ev[i], b = ev[i + 1], f = (t - a.t) / (b.t - a.t);
+    return { h: a.v + ((b.v - a.v) * (1 - Math.cos(Math.PI * f))) / 2, rising: b.type === 'H', estimated: true };
+  }
+  return null;
+}
+
+/** Latest water temperature (Actual, °F) from the nearest CO-OPS sensor that reports it. */
+export async function waterTemp(stationIds) {
+  for (const id of stationIds) {
+    try {
+      const j = await api({ product: 'water_temperature', station: id, date: 'latest' });
+      const d = (j.data || [])[0];
+      if (d && Number.isFinite(+d.v) && Date.now() - gmt(d.t) < 6 * 3600e3) return { f: +d.v, t: gmt(d.t), id, name: j.metadata?.name || id };
+    } catch (e) {}
+  }
+  return null;
+}

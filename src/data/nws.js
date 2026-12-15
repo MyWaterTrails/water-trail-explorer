@@ -1,0 +1,69 @@
+// NWS (api.weather.gov). The raw grid forecast (forecastGridData, about 2.5 km cells) is the main source: it carries
+// gusts, rain amount, visibility and, over water, wave and swell fields that the hourly text forecast does not.
+// The hourly forecast adds the short text and icon. Every value is a Forecast for an Area (the grid cell).
+import { getJSON, cached, HOUR } from '../util.js';
+
+const H = { Accept: 'application/geo+json' };
+const ISO_DUR = /P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/;
+const durMs = (s) => { const m = ISO_DUR.exec(s) || []; return ((+m[1] || 0) * 24 + (+m[2] || 0)) * HOUR + (+m[3] || 0) * 60e3; };
+
+/** Expand a grid layer {values:[{validTime:'start/PTnH', value}]} into hourly entries {t: value}. */
+function hourly(layer, conv = (v) => v) {
+  const out = new Map();
+  for (const v of layer?.values || []) {
+    if (v.value == null) continue;
+    const [start, dur] = v.validTime.split('/'), t0 = Date.parse(start), n = Math.max(1, Math.round(durMs(dur) / HOUR));
+    for (let i = 0; i < n; i++) out.set(t0 + i * HOUR, conv(v.value, n));
+  }
+  return out;
+}
+const kmh2mph = (v) => v / 1.609344, c2f = (v) => (v * 9) / 5 + 32, m2ft = (v) => v * 3.28084, m2mi = (v) => v / 1609.344;
+
+export async function point(lat, lon) {
+  const k = `mwt14-pt-${lat.toFixed(3)},${lon.toFixed(3)}`;
+  return cached(k, 24 * HOUR, async () => {
+    const p = (await getJSON(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: H })).properties;
+    return { office: p.gridId, x: p.gridX, y: p.gridY, grid: p.forecastGridData, hourly: p.forecastHourly, zone: p.forecastZone };
+  });
+}
+
+/** Parsed grid forecast for a point: hourly Maps keyed by UTC ms. Units converted to mph, °F, in, ft, mi. */
+export async function grid(pt) {
+  return cached('mwt14-grid-' + pt.office + pt.x + ',' + pt.y, 20 * 60e3, async () => {
+    const p = (await getJSON(pt.grid, { headers: H })).properties;
+    const g = {
+      updated: p.updateTime, cell: `${pt.office} ${pt.x},${pt.y}`,
+      temp: hourly(p.temperature, c2f), wind: hourly(p.windSpeed, kmh2mph), gust: hourly(p.windGust, kmh2mph), dir: hourly(p.windDirection),
+      pop: hourly(p.probabilityOfPrecipitation), qpf: hourly(p.quantitativePrecipitation, (v, n) => v / 25.4 / n), sky: hourly(p.skyCover),
+      vis: hourly(p.visibility, m2mi),
+      waveH: hourly(p.waveHeight, m2ft), waveP: hourly(p.wavePeriod), waveD: hourly(p.waveDirection),
+      swellH: hourly(p.primarySwellHeight, m2ft), swellD: hourly(p.primarySwellDirection), swell2H: hourly(p.secondarySwellHeight, m2ft), swell2D: hourly(p.secondarySwellDirection),
+      windWaveH: hourly(p.windWaveHeight, m2ft), waveP2: hourly(p.wavePeriod2),
+    };
+    // Maps do not survive JSON caching; store as entry arrays
+    return Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v instanceof Map ? [...v] : v]));
+  }).then((g) => Object.fromEntries(Object.entries(g).map(([k, v]) => [k, Array.isArray(v) ? new Map(v) : v])));
+}
+
+export async function hourlyText(pt) {
+  return cached('mwt14-hr-' + pt.office + pt.x + ',' + pt.y, 20 * 60e3, async () => {
+    const p = (await getJSON(pt.hourly, { headers: H })).properties;
+    return (p.periods || []).map((x) => ({ t: Date.parse(x.startTime), text: x.shortForecast, day: x.isDaytime, icon: x.icon }));
+  });
+}
+
+export async function alerts(lat, lon) {
+  const j = await getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: H });
+  return (j.features || []).map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc }));
+}
+
+/** Official NWS marine zone forecast text (ANZ338 New York Harbor). Waves in sheltered water are stated here. */
+export async function marineZone(zone = 'ANZ338') {
+  return cached('mwt14-mz-' + zone, 30 * 60e3, async () => {
+    const j = await getJSON(`https://api.weather.gov/zones/forecast/${zone}/forecast`, { headers: H });
+    const p = j.properties || {};
+    return { zone, updated: p.updated, periods: (p.periods || []).map((x) => ({ name: x.name, text: x.detailedForecast })) };
+  });
+}
+
+export const valueAt = (map, t) => (map && map.has(t) ? map.get(t) : null);

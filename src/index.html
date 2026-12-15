@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F7F2">
+<title>My Water Trails · Explore (testing prototype)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<style>/*CSS*/</style>
+</head>
+<body data-sheet="partial">
+<div id="app">
+  <div id="map" role="region" aria-label="Map of New York Harbor"></div>
+  <div id="map-status" role="status" hidden></div>
+  <div id="net" role="status" aria-live="polite" hidden></div>
+  <div class="ctrls">
+    <button class="ctrl" id="c-compass" aria-label="Reset map to north up" title="North up"></button>
+    <button class="ctrl" id="c-bell" aria-label="Notifications" title="Notifications"></button>
+    <button class="ctrl" id="c-layers" aria-label="Layers" aria-expanded="false" title="Layers"></button>
+    <button class="ctrl ret" id="c-ret" data-state="at" aria-disabled="true" aria-label="At reference"></button>
+  </div>
+  <div id="ov-place" class="ov top" role="dialog" aria-modal="false" aria-labelledby="ov-place-t" hidden></div>
+  <div id="ov-layers" class="ov top" role="dialog" aria-modal="false" aria-label="Layers" hidden></div>
+  <div id="ov-measure" class="ov top" role="status" hidden></div>
+  <section id="sheet" data-state="partial" aria-label="Conditions">
+    <button class="grab" id="grab" aria-label="Show more conditions"><span></span></button>
+    <div class="sheet-acts"><button id="to-map">Full map</button><button id="to-exp">Details ›</button></div>
+    <div id="dock"></div>
+    <div id="exp"></div>
+  </section>
+  <nav id="nav" aria-label="Main navigation"><div class="bar"></div></nav>
+  <section id="screen" class="screen" hidden></section>
+  <dialog id="dlg" class="dlg"></dialog>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script>/*JS*/</script>
+</body>
+</html>

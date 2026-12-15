@@ -1,0 +1,48 @@
+// Icon set (24 px grid, stroke). Shapes follow the v13 study; Return uses the reference flag, distinct from Route.
+const s = (d, extra = '') => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
+export const I = {
+  current: s('<path d="M3 8h15l-3.5-3.5M21 16H6l3.5 3.5"/>'),
+  wind: s('<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>'),
+  tide: s('<path d="M3 17c3-3 6-3 9 0s6 3 9 0M3 11c3-3 6-3 9 0s6 3 9 0"/>'),
+  weather: s('<path d="M8 3v1M3.5 8H5M4.6 4.6l1 1M11.4 6.6A4 4 0 0 0 4.3 9.4M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z"/>'),
+  cloud: s('<path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z"/>'),
+  sun: s('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  moon: s('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
+  rain: s('<path d="M7 16h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 16zM9 19l-1 2M13 19l-1 2M17 19l-1 2"/>'),
+  storm: s('<path d="M7 16h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 16zM13 16l-2 3h3l-2 3"/>'),
+  snow: s('<path d="M7 15h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 15zM9 19h.01M12 21h.01M15 19h.01"/>'),
+  fog: s('<path d="M4 9h16M4 13h16M6 17h12"/>'),
+  wave: s('<path d="M2 12q4-8 8 0t8 0 4 0M2 18q4-8 8 0t8 0 4 0"/>'),
+  eye: s('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  sunset: s('<path d="M3 18h18M6 21h12M7 15a5 5 0 0 1 10 0M12 3v4M5 8l2 2M19 8l-2 2M12 9v3"/>'),
+  therm: s('<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/>'),
+  ship: s('<path d="M3 15l9-3 9 3-3 5H6zM7 13V7h10v6M10 7V4h4v3"/>'),
+  info: s('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+  bell: s('<path d="M18 8a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14 18 8M10 20a2 2 0 0 0 4 0"/>'),
+  layers: s('<path d="m2.5 8.5 9.5-5 9.5 5-9.5 5zM2.5 12.5l9.5 5 9.5-5M2.5 16.5l9.5 5 9.5-5"/>'),
+  flag: s('<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>', ' stroke-width="2"'),
+  close: s('<path d="M6 6l12 12M18 6 6 18"/>'),
+  cal: s('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  chev: s('<path d="m9 6 6 6-6 6"/>'),
+  down: s('<path d="m6 9 6 6 6-6"/>'),
+  play: s('<path d="M8 5v14l11-7z"/>'),
+  pause: s('<path d="M8 5v14M16 5v14"/>'),
+  explore: s('<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/>'),
+  route: s('<path d="m21 3-7 18-4-8-8-4z"/>'),
+  trip: s('<path d="m3 18 6-7 4 4 8-10M15 5h6v6"/>'),
+  settings: s('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+};
+/** Weather icon from NWS short forecast text, with day/night. */
+export function wxIcon(text, day = true) {
+  const t = String(text || '').toLowerCase();
+  if (/thunder|t-storm/.test(t)) return I.storm;
+  if (/snow|sleet|flurr|ice/.test(t)) return I.snow;
+  if (/rain|shower|drizzle/.test(t)) return I.rain;
+  if (/fog|haze|mist/.test(t)) return I.fog;
+  if (/cloudy|overcast/.test(t) && !/partly|mostly sunny|mostly clear/.test(t)) return I.cloud;
+  if (/partly|mostly/.test(t)) return day ? I.weather : I.cloud;
+  return day ? I.sun : I.moon;
+}
+/** Option C current arrow (30 x 30), pointing up; rotate the svg to the TO direction. */
+export const arrowC = (col) => `<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 25.667V4.333M8.5 10.833L15 4.333L21.5 10.833" stroke="#183E50" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 25.667V4.333M8.5 10.833L15 4.333L21.5 10.833" stroke="${col}" stroke-width="4.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+export const eventsSquare = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="#fff" stroke="#183E50" stroke-width="2"/><path d="M9 12h6" stroke="#183E50" stroke-width="2"/></svg>';
