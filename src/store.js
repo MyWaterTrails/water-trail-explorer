@@ -9,15 +9,15 @@ import { waveGrid, buoy44065 } from './data/waves.js';
 export { PLACES };
 export const placeById = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
-const DEFAULT_LAYERS = { currents: true, tides: true, spatial: false, launch: false, landing: false, pullin: false };
+const DEFAULT_LAYERS = { currents: true, data: true, tides: true, spatial: false, launch: false, landing: false, pullin: false };
 const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon });
 
 export const S = {
   sheet: innerWidth < 900 ? 'partial' : 'partial',
   ref: refFromPlace(placeById[lsGet('mwt14-ref', 'pier-4-beach')] || placeById['pier-4-beach']),
   focus: null, // inspected location; null = the reference
-  t: null, // null = Now; otherwise ms (whole hour, or an exact published event time)
-  exact: false, // t is an exact published event
+  t: null, // null = Now; otherwise ms (a 15-minute step, or an exact published event time)
+  exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
   day: 0, // 0 = today, up to 14
   tideView: 'charts', weatherView: 'charts', atmoTab: 'wind',
   layers: { ...DEFAULT_LAYERS, ...lsGet('mwt14-layers', {}) },
@@ -26,7 +26,7 @@ export const S = {
   screen: 'explore', // explore | notifications | route | trip | settings
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
-  cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
+  obs: null, obsLatest: {}, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
   wx: {}, waves: {}, buoy: null, water: null, alerts: null, zone: null,
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
@@ -61,6 +61,7 @@ const pending = new Set();
 export async function loadStations() {
   try { S.cst = await noaa.currentStations(); ok('noaa'); } catch (e) { fail('noaa'); }
   try { S.tst = await noaa.tideStations(); ok('noaa'); } catch (e) { fail('noaa'); }
+  try { S.obs = await noaa.obsStations(); } catch (e) { S.obs = false; }
   emit();
 }
 export async function ensureCurrent(s, from = dayStart()) {
@@ -72,6 +73,13 @@ export async function ensureCurrent(s, from = dayStart()) {
     ok('noaa');
   } catch (e) { fail('noaa'); pending.delete(k); }
   emit();
+}
+/** Latest Actual readings for a NOAA observation station, refreshed at most every 6 minutes. */
+export async function ensureObs(s) {
+  const o = S.obsLatest[s.id];
+  if ((o && Date.now() - o.at < 6 * 60e3) || pending.has('o' + s.id)) return; pending.add('o' + s.id);
+  try { S.obsLatest[s.id] = await noaa.obsLatest(s); } catch (e) { S.obsLatest[s.id] = { at: Date.now(), error: true }; }
+  pending.delete('o' + s.id); emit();
 }
 export const pred = (s) => (S.cev[s.id] ? { events: S.cev[s.id], series: S.cser[s.id] || [] } : null);
 

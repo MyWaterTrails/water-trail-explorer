@@ -1,13 +1,13 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, pred } from './store.js';
+import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, pred } from './store.js';
 import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap } from './ui/map.js';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
 import { I } from './icons.js';
-import { $, $$, esc, timeLabel, dateLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, localMidnight, parts, weekday } from './util.js';
+import { $, $$, esc, timeLabel, dateLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, localMidnight, parts, weekday, UNITS, setUnits, windU } from './util.js';
 
-window.__mwt = { S, set }; // test hook
+window.__mwt = { S, set, dayStart }; // test hook
 
 // ---------- actions ----------
 const actions = {
@@ -15,7 +15,7 @@ const actions = {
   inspectEvent(t) {
     // Exact published event: select its day, its exact time, and show the map (Partial) so the arrows are visible.
     let day = 0; for (let d = 0; d <= DAYS_TIDE; d++) if (t >= dayStart(d) && t < dayStart(d + 1)) { day = d; break; }
-    const ev = Object.values(S.cev).some((a) => a.some((e) => e.t === t && e.ty === 'slack'));
+    let ev = false; for (const a of Object.values(S.cev)) { const e = a.find((x) => x.t === t); if (e) { ev = e.ty; break; } }
     set({ day, t, exact: ev, sheet: S.sheet === 'expanded' && innerWidth < 900 ? 'partial' : S.sheet });
   },
   openDate, openPlace: (id) => openPlace(placeById[id]),
@@ -35,7 +35,17 @@ function route() {
   if (h === 'explore' || h === '') { scr.hidden = true; return; }
   scr.hidden = false; scr.scrollTop = 0;
   if (h === 'notifications') scr.innerHTML = notificationsHTML();
-  else if (h === 'settings') scr.innerHTML = `<h1>Settings</h1><p class="sub">No Settings features are part of this test.</p><div class="card"><button class="linkrow" disabled><span><strong>Profile</strong><span class="sub">Profile lives in Settings. Not part of this test.</span></span></button><button class="linkrow" disabled><span><strong>Units</strong><span class="sub">This test uses knots, mph, feet, miles and °F.</span></span></button></div><a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
+  else if (h === 'settings') {
+    const seg = (k, opts) => `<div class="seg wide" role="group" aria-label="${k === 'wind' ? 'Wind speed' : 'Distance'} units">${opts.map(([v, l]) => `<button data-unit="${k}" data-v="${v}" aria-pressed="${UNITS[k] === v}">${l}</button>`).join('')}</div>`;
+    scr.innerHTML = `<h1>Settings</h1><p class="sub">Units are saved on this device.</p>
+      <div class="card units"><h2>Units</h2>
+        <div class="urow"><span><strong>Wind speed</strong><span class="sub">Knots is the marine standard used in NWS marine forecasts.</span></span>${seg('wind', [['kt', 'Knots'], ['mph', 'mph']])}</div>
+        <div class="urow"><span><strong>Distance</strong><span class="sub">Distances to places, visibility and measurements.</span></span>${seg('dist', [['mi', 'Miles'], ['nmi', 'Nautical miles'], ['km', 'Kilometers']])}</div>
+        <p class="sub">Current speed is always in knots, as NOAA publishes it. Tide Height and waves are in feet.</p></div>
+      <div class="card"><button class="linkrow" disabled><span><strong>Profile</strong><span class="sub">Profile lives in Settings. Not part of this test.</span></span></button></div>
+      <a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
+    scr.querySelectorAll('[data-unit]').forEach((btn) => (btn.onclick = () => { setUnits(btn.dataset.unit, btn.dataset.v); route(); emit(); renderExpanded(true); }));
+  }
   else scr.innerHTML = `<h1>${h === 'route' ? 'Route' : 'Trip'}</h1><p class="sub">${h === 'route' ? 'Routes' : 'Trip planning'} is outside this Explore test.</p><a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
   scr.querySelector('#n-back')?.addEventListener('click', () => history.back());
 }
@@ -60,6 +70,7 @@ $('#c-ret').onclick = () => { if (isAway()) actions.returnToRef(); };
 // ---------- layers ----------
 const LAYERS = [
   ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current prediction stations. Arrows point where the water flows; labels say Flood or Ebb.'],
+  ['Environmental conditions', 'data', 'Data stations', 'NOAA stations that measure conditions now: water level, wind, temperature and real-time current meters. Tap for the latest readings.'],
   ['Environmental conditions', 'tides', 'Tide stations', 'NOAA tide prediction stations. Tap for Tide Height.'],
   ['Environmental conditions', 'spatial', 'Spatial currents', 'NOAA harbor model vectors (an area forecast, not station predictions).'],
   ['Places & access', 'launch', 'Launches', 'Known public put-ins.'],
@@ -84,6 +95,36 @@ function renderLayers() {
   ov.querySelector('#l-reset').onclick = () => set({ layers: { ...DEFAULT_LAYER_STATE } });
 }
 
+// ---------- data station overlay: latest Actual readings ----------
+function openStation(o) {
+  if (!o) return; toggleLayers(false); S.place = null; S.station = o; ensureObs(o); renderStation();
+}
+function renderStation() {
+  const o = S.station, ov = $('#ov-place'); if (!o) return;
+  const r = S.obsLatest[o.id], at = (t) => timeLabel(t);
+  const rows = [];
+  if (r && !r.error) {
+    if (r.cur) rows.push(['Current (measured)', `${r.cur.kt.toFixed(1)} kt toward ${card(r.cur.dir)} ${Math.round(r.cur.dir)}°`, at(r.cur.t)]);
+    if (r.wl) rows.push(['Water level', `${r.wl.ft.toFixed(1)} ft above MLLW`, at(r.wl.t)]);
+    if (r.wind) { const u = windU(), k = (v) => Math.round(UNITS.wind === 'mph' ? v * 1.150779 : v); rows.push(['Wind', `${k(r.wind.kt)} ${u} from ${card(r.wind.dir)}${r.wind.gust != null ? ` · G${k(r.wind.gust)}` : ''}`, at(r.wind.t)]); }
+    if (r.air) rows.push(['Air temp', `${Math.round(r.air.f)}°F`, at(r.air.t)]);
+    if (r.water) rows.push(['Water temp', `${Math.round(r.water.f)}°F`, at(r.water.t)]);
+  }
+  const isTide = (S.tst || []).some((t) => t.id === o.id);
+  const kinds = [o.wl && 'Water level', (o.wl || o.met) && 'Weather', o.cur && 'Real-time current meter'].filter(Boolean).join(' · ');
+  ov.innerHTML = `<div class="ovh"><h2>${esc(o.name)}</h2><button class="x" aria-label="Close ${esc(o.name)}">${I.close}</button></div>
+    <p class="meta">NOAA data station ${esc(o.id)} · ${kinds} · ${fmtDist(nm(S.ref, o))} from ${esc(S.ref.name)}</p>
+    ${!r ? '<p class="sub">Loading the latest readings…</p>' : r.error ? '<p class="sub">The latest readings could not be loaded.</p>' : rows.length ? `<table class="obs"><tbody>${rows.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td class="t">${c}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">No reading in the last 3 hours.</p>'}
+    <p class="sub" style="margin:8px 0 10px">Actual · Point · NOAA CO-OPS measurements, preliminary and not quality controlled. A missing value is not zero.</p>
+    <div class="acts">${isTide ? '<button class="btn" data-a="tide">Tide Height here</button>' : ''}<button class="btn" data-a="cond">View conditions here</button></div>`;
+  ov.hidden = false;
+  ov.querySelector('.x').onclick = closePlace;
+  ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
+    const sub = `NOAA data station ${o.id}`;
+    closePlace(); set({ focus: { kind: b.dataset.a === 'tide' ? 'tide' : 'water', id: o.id, name: o.name, sub, lat: o.lat, lon: o.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
+  }));
+}
+
 // ---------- place overlay ----------
 function openPlace(p) {
   if (!p) return; toggleLayers(false); S.place = p; const ov = $('#ov-place');
@@ -103,10 +144,10 @@ function openPlace(p) {
   }));
   ov.querySelector('.x').focus();
 }
-function closePlace() { $('#ov-place').hidden = true; if (S.place) set({ place: null }); }
+function closePlace() { $('#ov-place').hidden = true; S.station = null; if (S.place) set({ place: null }); }
 function showMeasure(p) {
   const ov = $('#ov-measure'), d = nm(S.ref, p);
-  ov.innerHTML = `<div class="ovh"><h2>${d.toFixed(2)} nmi · ${(d * 1.15078).toFixed(2)} mi</h2><button class="x" aria-label="Clear measurement">${I.close}</button></div><p class="sub">Straight-line distance from ${esc(S.ref.name)} to ${esc(p.name)}. Not a paddling route; it may cross land.</p>`;
+  ov.innerHTML = `<div class="ovh"><h2>${fmtDist(d)}</h2><button class="x" aria-label="Clear measurement">${I.close}</button></div><p class="sub">Straight-line distance from ${esc(S.ref.name)} to ${esc(p.name)}. Not a paddling route; it may cross land.</p>`;
   ov.hidden = false; ov.querySelector('.x').onclick = () => { ov.hidden = true; set({ measure: null }); };
 }
 
@@ -121,6 +162,7 @@ function openDate() {
   dlg.querySelector('.x').onclick = () => dlg.close();
   dlg.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { dlg.close(); set({ day: +b.dataset.d, t: null, exact: false }); }));
   dlg.showModal();
+  dlg.querySelector('[aria-pressed=true]')?.focus({ focusVisible: false });
 }
 function marineInfo() {
   const dlg = $('#dlg');
@@ -136,6 +178,7 @@ function marineInfo() {
 onMap('station', (s) => { closePlace(); set({ focus: { kind: 'station', id: s.id, name: s.name, sub: `NOAA current station ${s.id}${s.type === 'S' ? ' · event times only' : ''}`, lat: s.lat, lon: s.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
 onMap('tide', (t) => { closePlace(); set({ focus: { kind: 'tide', id: t.id, name: t.name, sub: `NOAA tide station ${t.id}`, lat: t.lat, lon: t.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
 onMap('place', (p) => openPlace(p));
+onMap('data', (o) => openStation(o));
 onMap('water', (pt) => {
   if (!$('#ov-place').hidden || !$('#ov-layers').hidden) { closePlace(); toggleLayers(false); return; }
   const near = PLACES.map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
@@ -178,6 +221,7 @@ on(() => {
   const al = (S.alerts || []).length; $('#c-bell').innerHTML = I.bell + (al ? `<span class="badge">${al}</span>` : ''); $('#c-bell').setAttribute('aria-label', `Notifications${al ? ', ' + al + ' active' : ''}`);
   const lc = Object.values(S.layers).filter(Boolean).length; $('#c-layers').innerHTML = I.layers + `<span class="count">${lc}</span>`; $('#c-layers').setAttribute('aria-label', `Layers, ${lc} on`);
   if (!$('#ov-layers').hidden) renderLayers();
+  if (S.station && !$('#ov-place').hidden) renderStation();
   if (location.hash === '#notifications') $('#screen').innerHTML = notificationsHTML(), $('#n-back')?.addEventListener('click', () => history.back());
 });
 

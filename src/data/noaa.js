@@ -144,3 +144,53 @@ export function slackPhase(events, e) {
   return pv ? (pv.ty === 'flood' ? 'ebb' : 'flood') : null;
 }
 export function slackName(events, e) { const ph = slackPhase(events, e); return ph ? `Slack before ${ph === 'flood' ? 'Flood' : 'Ebb'}` : 'Slack'; }
+
+// ---------- observation ("data") stations: Actual readings ----------
+// Listed from NOAA's own station metadata (MDAPI types waterlevels, met and currents = real-time current meters),
+// never typed in by hand. Each type is fetched independently; one failing does not hide the others.
+export async function obsStations() {
+  const c = lsGet('mwt14-obs', null);
+  if (c && Date.now() - c.at < 14 * DAY) return c.d;
+  const types = [['waterlevels', 'wl'], ['met', 'met'], ['currents', 'cur']];
+  const res = await Promise.allSettled(types.map(([t]) => getJSON(MDAPI + '?type=' + t)));
+  if (res.every((r) => r.status !== 'fulfilled')) throw new Error('NOAA station lists unavailable');
+  const byId = {};
+  res.forEach((r, i) => {
+    if (r.status !== 'fulfilled') return;
+    for (const x of r.value.stations || []) {
+      const s = { id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) };
+      if (!Number.isFinite(s.lat) || !inBox(s)) continue;
+      const o = byId[s.id] || (byId[s.id] = { ...s, wl: false, met: false, cur: false, bin: null });
+      o[types[i][1]] = true;
+      if (types[i][1] === 'cur' && x.currbin != null) o.bin = x.currbin;
+    }
+  });
+  const d = Object.values(byId);
+  lsSet('mwt14-obs', { at: Date.now(), d });
+  return d;
+}
+
+/** Latest Actual readings for an observation station. Each value is null when NOAA has no recent reading. */
+export async function obsLatest(s) {
+  const one = async (p) => { try { const j = await api({ station: s.id, ...p }); const d = (j.data || []).filter((r) => r && (r.v != null || r.s != null)); return d.length ? d[d.length - 1] : null; } catch (e) { return null; } };
+  const fresh = (r, h = 3) => r && Date.now() - gmt(r.t) < h * 3600e3;
+  const wlP = s.wl ? one({ product: 'water_level', date: 'latest', datum: 'MLLW' }) : null;
+  const metOk = s.wl || s.met;
+  const [wl, wind, air, water, cur] = await Promise.all([
+    wlP,
+    metOk ? one({ product: 'wind', date: 'latest' }) : null,
+    metOk ? one({ product: 'air_temperature', date: 'latest' }) : null,
+    metOk ? one({ product: 'water_temperature', date: 'latest' }) : null,
+    s.cur ? one({ product: 'currents', range: '1', ...(s.bin != null ? { bin: String(s.bin) } : {}) }) : null,
+  ]);
+  return {
+    at: Date.now(),
+    wl: fresh(wl) && Number.isFinite(num(wl.v)) ? { ft: num(wl.v), t: gmt(wl.t) } : null,
+    // CO-OPS english units: wind in knots; direction is where the wind comes FROM
+    wind: fresh(wind) && Number.isFinite(num(wind.s)) ? { kt: num(wind.s), dir: num(wind.d), gust: Number.isFinite(num(wind.g)) ? num(wind.g) : null, t: gmt(wind.t) } : null,
+    air: fresh(air) && Number.isFinite(num(air.v)) ? { f: num(air.v), t: gmt(air.t) } : null,
+    water: fresh(water) && Number.isFinite(num(water.v)) ? { f: num(water.v), t: gmt(water.t) } : null,
+    // observed currents: knots, direction TOWARD which the water flows (sea_water_velocity_to_direction)
+    cur: fresh(cur) && Number.isFinite(num(cur.s)) ? { kt: num(cur.s), dir: num(cur.d), t: gmt(cur.t) } : null,
+  };
+}

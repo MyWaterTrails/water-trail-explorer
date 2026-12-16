@@ -13,9 +13,9 @@ function h(sel) { const e = $(sel); return e ? e.offsetHeight + (parseFloat(getC
 export function visible(state) {
   const H = innerHeight, grab = 28;
   if (state === 'expanded') return H - Math.max(10, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 10);
-  const time = h('#dock .timerow') + h('#dock .scrub') + h('#dock .ticks');
+  const time = h('#dock .timerow') + h('#dock .scrub') + h('#dock .evlabels');
   if (state === 'map') return grab + time + 6 + navH();
-  return Math.min(H * 0.62, grab + h('#dock .locrow') + time + h('#dock .readings') + h('#dock .srcnote') + 10 + navH());
+  return Math.min(H * 0.62, grab + h('#dock .locrow') + time + h('#dock .readings') + 16 + navH());
 }
 const yFor = (state) => innerHeight - visible(state);
 
@@ -26,7 +26,7 @@ export function place(state, animate = true) {
   requestAnimationFrame(() => { el.style.setProperty('--y', yFor(state) + 'px'); onChange(state, visible(state)); });
   const grab = $('#grab');
   grab.setAttribute('aria-label', state === 'map' ? 'Show conditions' : state === 'partial' ? 'Show detailed conditions' : 'Show the map');
-  $('#to-part').hidden = state !== 'map'; $('#to-map').hidden = state !== 'partial'; $('#to-exp').hidden = state !== 'partial';
+  $('#to-part').hidden = state !== 'map'; $('#to-map').hidden = true; $('#to-exp').hidden = true;
 }
 
 export function initSheet(changed) {

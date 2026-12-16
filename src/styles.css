@@ -242,3 +242,58 @@ dialog.dlg::backdrop{background:#00121dc0}
 [data-theme=dark] .scrub .thumb{width:20px;height:20px;margin-left:-10px;top:12.5px;border:1px solid var(--handle);box-shadow:0 1px 4px #0006}
 [data-theme=dark] #nav{border-top:0}
 @media(min-width:900px){[data-theme=dark] #sheet{border-bottom:0}[data-theme=dark] #nav{border:1px solid var(--border);border-top:0}}
+
+/* ---------- Dec 16: DeepZoom-style slider, simplified Partial (owner mockup) ---------- */
+#dock{padding:0 18px 12px}
+.locrow{min-height:48px;padding-top:4px}
+.locrow .nm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.locrow p{margin:0}
+.timerow{margin-top:4px;gap:8px}
+.timerow output{font-size:16px}
+[data-theme=dark] #t-now[aria-pressed=true]{color:var(--muted);opacity:.7}
+.scrub{height:40px;margin:4px 2px 0}
+.scrub .track{top:17px}
+[data-theme=dark] .scrub .thumb{top:9.5px}
+.scrub .ev{top:6px;width:28px;height:28px;margin-left:-14px;z-index:1}
+.scrub .ev i{position:absolute;left:7px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--canvas);border:2px solid var(--slack);box-sizing:border-box}
+.scrub .ev::before{display:none}
+.scrub .ev.flood i,.scrub .ev.ebb i{border:0;width:16px;height:16px;left:6px;top:6px;background:var(--canvas)}
+.scrub .ev.flood i::after,.scrub .ev.ebb i::after{content:"";position:absolute;left:3px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent}
+.scrub .ev.flood i::after{border-bottom:8px solid var(--flood-map);top:3px}
+.scrub .ev.ebb i::after{border-top:8px solid var(--ebb-map);top:5px}
+.evlabels{position:relative;height:14px;margin:0 2px 12px;font-size:10px;line-height:14px;color:var(--muted)}
+.evlabels span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.evlabels .flood{color:var(--flood-map)}.evlabels .ebb{color:var(--ebb-map)}
+.reading{min-height:88px}
+@media(min-width:400px){.reading{padding:10px 8px}}
+.reading .lb{font-weight:500}
+@media(min-width:420px) and (max-width:899px){.reading .lb{font-size:12px;gap:4px}}
+#sheet[data-state=map] .evlabels{margin-bottom:6px}
+.units h2{font-size:16px;margin:0 0 4px}
+.urow{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-bottom:1px solid var(--border)}
+.urow > span{display:flex;flex-direction:column;gap:2px}.urow .sub{margin:0}
+.seg.wide{display:flex;width:100%}.seg.wide button{flex:1;min-height:40px}
+.units > p.sub{margin:12px 0 0}
+/* Weather card and spacing pass (Figma Expanded frames, owner reference) */
+#exp{padding:0 12px calc(28px + env(safe-area-inset-bottom))}
+.card{padding:18px 18px 16px;margin:0 0 12px;border-radius:16px}
+.ghead{margin-bottom:12px}
+.tabs-in{margin:4px 0 16px}
+.tabs-in button{min-height:48px;font-size:14px;padding:0 8px}
+.tabs-in button[aria-selected=true]::after{left:18%;right:18%}
+.readout.wsum{flex-direction:column;align-items:center;gap:4px;margin:4px 0 12px;text-align:center;min-height:52px}
+.readout.wsum strong{font-size:24px;letter-spacing:-.3px}
+.readout.wsum span{font-size:14px}
+.legend{display:flex;align-items:center;gap:16px;font-size:13px;margin:10px 0 2px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}.legend .grow{flex:1}.legend .sub{font-size:11px;color:var(--muted)}
+.legend .ln{display:inline-block;width:22px;height:0;border-top:3px solid var(--line);border-radius:2px}
+.legend .ln.dash{border:0;height:2px;background:repeating-linear-gradient(90deg,var(--gust) 0 4px,transparent 4px 7px)}
+.note{font-size:11.5px;margin-top:12px}
+.sec{gap:8px;margin:0 0 12px}
+/* NOAA data stations (Actual readings) */
+.mk.data svg{width:18px;height:18px;padding:3px;border-radius:50%;background:#fff;color:#0B2230;box-shadow:0 0 0 2px var(--marine),0 1px 4px #0005;box-sizing:content-box}
+.mk.cur.compact .lbl{display:none}
+table.obs{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 0}
+table.obs th{text-align:left;font-weight:600;color:var(--muted);padding:7px 8px 7px 0;white-space:nowrap;vertical-align:top}
+table.obs td{padding:7px 0;border-top:1px solid var(--border)}table.obs th{border-top:1px solid var(--border)}
+table.obs td.t{text-align:right;color:var(--muted);white-space:nowrap;padding-left:8px;font-size:12px}
