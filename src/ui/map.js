@@ -61,6 +61,7 @@ export function initMap(status) {
   });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
   map.on('move', declutter);
+  map.on('idle', declutter); // tiles drawn: re-check which stations sit on water
   map.on('dragstart', () => { userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
   map.on('moveend', () => { loadVisible(); handlers.moved && handlers.moved(); });
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
@@ -70,7 +71,17 @@ export function initMap(status) {
 function loadVisible() {
   if (!map || !S.cst || !S.layers.currents) return;
   const b = map.getBounds(), c = map.getCenter();
-  S.cst.filter((s) => b.contains([s.lon, s.lat])).sort((a, z) => nm({ lat: c.lat, lon: c.lng }, a) - nm({ lat: c.lat, lon: c.lng }, z)).slice(0, 30).forEach((s) => ensureCurrent(s, dayStart(), false));
+  const vis = S.cst.filter((s) => b.contains([s.lon, s.lat]) && !pred(s)).sort((a, z) => nm({ lat: c.lat, lon: c.lng }, a) - nm({ lat: c.lat, lon: c.lng }, z)).slice(0, 30);
+  queue = vis.concat(queue.filter((s) => !vis.includes(s))); pump();
+}
+// As in the earlier Explorer: at most 4 NOAA requests in flight, nearest the centre first.
+// Firing them all at once let NOAA / the browser drop most of them, so only one station appeared.
+let queue = [], active = 0;
+function pump() {
+  while (active < 4 && queue.length) {
+    const s = queue.shift(); if (pred(s)) continue;
+    active++; ensureCurrent(s, dayStart(), false).finally(() => { active--; pump(); });
+  }
 }
 const inView = (s) => { if (!map) return false; try { return map.getBounds().contains([s.lon, s.lat]); } catch (e) { return false; } };
 let loadedFor = '';
@@ -191,6 +202,16 @@ function declutter() {
     const compact = !full && !underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 28) / 2 && Math.abs(q.y - o.p.y) < (q.h + 28) / 2);
     o.el.classList.toggle('off', !full && !compact); o.el.classList.toggle('compact', !full && compact);
     if (full) placed.push({ ...o.p, w: 72, h: 46 }); else if (compact) placed.push({ ...o.p, w: 28, h: 28 });
+  }
+  // Tide and data stations: NOAA lists some at creek heads or with rounded coordinates, which land on
+  // streets at this map's detail. Show a station only where the map draws water within a few pixels.
+  const waterLayers = (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' || l['source-layer'] === 'waterway').map((l) => l.id);
+  if (!waterLayers.length) return; // no basemap water (offline or tests): keep every station visible
+  for (const set of [markers.tide, markers.data]) for (const [, m] of set) {
+    const el = m.getElement(); if (el.classList.contains('sel')) { el.classList.remove('off'); continue; }
+    const q = map.project(m.getLngLat());
+    let wet = true; try { wet = map.queryRenderedFeatures([[q.x - 8, q.y - 8], [q.x + 8, q.y + 8]], { layers: waterLayers }).length > 0; } catch (e) {}
+    el.classList.toggle('off', !wet);
   }
 }
 
