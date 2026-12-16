@@ -252,6 +252,16 @@ async def data_states(p):
     krows = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs th')].map(e=>e.textContent)")
     ok('a missing NOAA reading is left out, not shown as zero', krows == ['Water level'], str(krows))
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
+    # Swell & Wave Energy (Figma layout): real NWS waves without a badge; demo values with the badge when NWS gives no wave period
+    await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
+    ok('swell card: real NWS waves show without the Demo badge', await pg.evaluate("!document.querySelector('#g-swell .badge') && document.querySelectorAll('#g-swell .swt tr').length===5"))
+    await pg.evaluate("(()=>{const S=window.__mwt.S;for(const k in S.waves){const w=S.waves[k];if(w&&w.g){w.g.waveP=new Map();w.g.waveP2=new Map();}}window.__mwt.set({day:0})})()"); await pg.wait_for_timeout(800)
+    await pg.click('#g-swell [data-swi="2"]'); await pg.wait_for_timeout(300)
+    dtxt = await pg.evaluate("(document.querySelector('#g-swell .badge')||{}).textContent")
+    ok('swell card: demo values carry the Demo data badge', dtxt == 'Demo data', str(dtxt))
+    sel = await pg.evaluate("[...document.querySelectorAll('#g-swell .swm strong')].map(e=>e.textContent)")
+    ok('swell card: choosing 3 PM updates the numbers', sel[:2] == ['2.7 ft', '8 s'], str(sel))
+    await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(500)
     # bottom navigation stays on every tab
     for tab in ['route', 'trip', 'settings']:
         await pg.evaluate(f"location.hash='{tab}'"); await pg.wait_for_timeout(400)
