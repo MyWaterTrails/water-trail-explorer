@@ -332,3 +332,23 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 /* Figma reading columns: 7px left inset, label runs to the column edge, 13px icon + 3px gap */
 .reading{padding-right:0}.reading .lb{gap:3px;white-space:nowrap}.reading .lb svg{width:13px;height:13px;flex:none}
 @media(max-width:389px){.reading .lb{letter-spacing:-.35px}}
+/* Swell & Wave Energy (Figma: dark · Expanded · Weather) */
+.ghead.swh h2{display:flex;align-items:center;gap:8px;font-size:16px}.ghead.swh h2 svg{width:20px;height:20px}
+#g-swell .ghead h2{font-size:16px}
+.badge{border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-size:10px;color:var(--muted);white-space:nowrap}
+.swsub{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:2px 0 10px;border-bottom:1px solid var(--border)}
+.swm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:12px 0 6px}
+.swm>div{display:flex;flex-direction:column;gap:6px;min-width:0}.swm span{font-size:12px;color:var(--muted)}
+.swm strong{font-size:16px;font-weight:700;white-space:nowrap}
+.swwrap{position:relative;margin-top:6px}.swchart{display:block;width:100%;height:auto}
+.swchart .ax{font-size:10px;fill:var(--muted)}.swchart .sv{font-size:10px;font-weight:700;fill:#79D1FF}
+.swchart .tt1{font-size:10px;fill:#0d3840}.swchart .tt2{font-size:14px;font-weight:700;fill:#0d3840}
+.swhit{position:absolute;left:17.95%;right:0;top:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.swhit button{background:none;border:0;min-height:44px}.swhit button:focus-visible{outline:2px solid var(--line);outline-offset:-2px;border-radius:6px}
+.swt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px;margin-top:4px}
+.swt th{width:17.95%;text-align:left;font-weight:400;color:var(--muted);padding:7px 0;vertical-align:top}
+.swt td{text-align:center;padding:7px 2px;border-bottom:1px solid var(--border);color:var(--ink);vertical-align:top;line-height:16px}
+.swt tr:last-child td{border-bottom:0}
+.swt td.sel{background:#244739;font-weight:700}
+.swt tr:first-child td.sel{border-radius:7px 7px 0 0}.swt tr:last-child td.sel{border-radius:0 0 7px 7px}
+.swt .eb{display:block;height:5px;border-radius:3px;margin:6px 6px 0}
