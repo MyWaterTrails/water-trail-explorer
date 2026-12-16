@@ -36,6 +36,17 @@ function route() {
   if (h === 'explore' || h === '') { scr.hidden = true; return; }
   scr.hidden = false; scr.scrollTop = 0;
   if (h === 'notifications') scr.innerHTML = notificationsHTML();
+  else if (h === 'diag') {
+    // Hidden diagnostics (open the app link with #diag): what NOAA and NWS returned on this device. Not linked from the UI.
+    const vis = (S.cst || []).length, loaded = (S.cst || []).filter((x) => S.cev[x.id]).length;
+    const fails = Object.entries(S.cfail || {}).slice(0, 12).map(([id, m]) => `<li>${esc(id)}: ${esc(String(m))}</li>`).join('');
+    const near = (S.cst || []).map((x) => ({ x, d: nm(S.ref, x) })).sort((a, b) => a.d - b.d).slice(0, 12)
+      .map(({ x, d }) => `<li>${esc(x.id)} ${esc(shortName(x.name))} · ${x.type} · bin ${x.bin ?? '-'} · ${d.toFixed(1)} nmi · ${S.cev[x.id] ? S.cev[x.id].length + ' events' : S.cfail[x.id] ? 'failed' : 'not loaded'}</li>`).join('');
+    scr.innerHTML = `<h1>Diagnostics</h1><p class="sub">Build ${esc(typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev')} · ${esc(new Date().toLocaleString())}</p>
+      <div class="card"><h2>NOAA current stations</h2><p>${vis} listed in the harbor · ${loaded} with predictions loaded · ${Object.keys(S.cfail || {}).length} failed</p><ol class="sub">${near}</ol>${fails ? `<p><strong>Errors</strong></p><ul class="sub">${fails}</ul>` : ''}</div>
+      <div class="card"><h2>Other sources</h2><ul class="sub"><li>Tide stations: ${(S.tst || []).length}</li><li>Data stations: ${S.obs === false ? 'failed' : (S.obs || []).length}</li><li>Reference: ${esc(JSON.stringify({ id: S.ref.id, kind: S.ref.kind, name: S.ref.name }))}</li><li>Layers on: ${esc(Object.keys(S.layers).filter((k) => S.layers[k]).join(', '))}</li><li>Network: ${esc(JSON.stringify(S.net || {}))}</li></ul></div>
+      <a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
+  }
   else if (h === 'settings') {
     const seg = (k, opts) => `<div class="seg wide" role="group" aria-label="${k === 'wind' ? 'Wind speed' : 'Distance'} units">${opts.map(([v, l]) => `<button data-unit="${k}" data-v="${v}" aria-pressed="${UNITS[k] === v}">${l}</button>`).join('')}</div>`;
     scr.innerHTML = `<h1>Settings</h1><p class="sub">Units are saved on this device.</p>
@@ -226,6 +237,7 @@ on(() => {
   const lc = Object.values(S.layers).filter(Boolean).length; $('#c-layers').innerHTML = I.layers + `<span class="count">${lc}</span>`; $('#c-layers').setAttribute('aria-label', `Layers, ${lc} on`);
   if (!$('#ov-layers').hidden) renderLayers();
   if (S.station && !$('#ov-place').hidden) renderStation();
+  if (location.hash === '#diag') route();
   if (location.hash === '#notifications') $('#screen').innerHTML = notificationsHTML(), $('#n-back')?.addEventListener('click', () => history.back());
 });
 
