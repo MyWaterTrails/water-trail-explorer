@@ -16,6 +16,9 @@ CUR = [{"id": "NYH1929", "name": "Brooklyn Bridge", "lat": 40.7060, "lng": -73.9
        {"id": "NYH1927", "name": "The Battery, 0.2 mi W of", "lat": 40.7010, "lng": -74.0190, "currbin": 1, "type": "H", "depth": 8},
        {"id": "NYH1931", "name": "Buttermilk Channel", "lat": 40.6870, "lng": -74.0180, "currbin": 1, "type": "S", "depth": 8}]
 TIDE = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
+WL = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8516945", "name": "Kings Point", "lat": 40.8103, "lng": -73.7649}]
+MET = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
+CURM = [{"id": "n03020", "name": "The Narrows", "lat": 40.6072, "lng": -74.0386, "currbin": 3}]
 CYCLE = 744  # minutes between slacks of the same kind, x2
 
 
@@ -81,13 +84,21 @@ async def install(pg, mode='up'):
     async def noaa(route):
         if mode in ('noaa-down', 'all-down'): return await route.abort()
         u = route.request.url; q = dict(up.parse_qsl(up.urlparse(u).query))
-        if 'mdapi' in u: body = {"stations": TIDE if 'tidepredictions' in u else CUR}
+        if 'mdapi' in u:
+            ty = q.get('type')
+            body = {"stations": {'tidepredictions': TIDE, 'currentpredictions': CUR, 'waterlevels': WL, 'met': MET, 'currents': CURM}.get(ty, [])}
+        elif q.get('date') == 'latest' and q.get('product') in ('water_level', 'wind', 'air_temperature') or q.get('product') == 'currents':
+            t = fmt(H0 - dt.timedelta(minutes=12)); pr = q['product']
+            if q['station'] == '8516945' and pr != 'water_level': body = {"error": {"message": "No data was found."}}
+            else: body = {"data": [{"t": t, "s": "11.5", "d": "250.0", "dr": "WSW", "g": "16.2"} if pr == 'wind' else {"t": t, "s": "1.6", "d": "205.0", "b": "3"} if pr == 'currents' else {"t": t, "v": "3.42" if pr == 'water_level' else "41.0"}]}
         elif q.get('product') == 'currents_predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             body = {"current_predictions": {"cp": cur_events(q['station'], start) if q.get('interval') == 'MAX_SLACK' else cur_series(q['station'], start)}}
         elif q.get('product') == 'predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             body = {"predictions": tide_hilo(start) if q.get('interval') == 'hilo' else tide_series(start)}
+        elif q.get('product') == 'water_temperature' and q.get('station') == '8516945':
+            body = {"error": {"message": "No data was found."}}
         elif q.get('product') == 'water_temperature':
             body = {"metadata": {"name": "The Battery"}, "data": [{"t": fmt(H0 - dt.timedelta(minutes=30)), "v": "44.1"}]}
         else: return await route.abort()

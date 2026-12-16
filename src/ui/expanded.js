@@ -9,7 +9,7 @@ import { currentAt, tideAt, slackName } from '../data/noaa.js';
 import { valueAt } from '../data/nws.js';
 import { wavePowerKW } from '../data/waves.js';
 import { sunTimes } from '../data/sun.js';
-import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, clamp, localMidnight, parts } from '../util.js';
+import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, clamp, localMidnight, parts, wv as windV, windU, visV, distU } from '../util.js';
 
 let sig = '', A = null;
 const svgSm = (icon, px = 18) => icon.replace('class="i"', `class="i" style="width:${px}px;height:${px}px"`);
@@ -105,15 +105,16 @@ function weatherHTML(p, w) {
   const head = `<div class="ghead"><h2>Weather Conditions</h2>${tidalOnly() ? '' : seg}</div>`;
   if (tidalOnly()) return head + `<p class="note">NWS forecasts reach 7 days. Wind, weather and precipitation for ${dateLabel(dayStart())} are not published yet.</p>`;
   if (!w) return head + `<p class="note">${S.net.nws === 'error' ? 'The NWS forecast could not be loaded.' : 'Loading the NWS forecast…'}</p>`;
-  const src = `<p class="note">NWS forecast grid ${esc(w.g.cell)} (about 2.5 km) · Forecast · Area · updated ${timeLabel(Date.parse(w.g.updated))}. Wind is shown FROM its bearing; arrows point where it blows.</p>`;
+  const src = `<p class="note">NWS forecast grid ${esc(w.g.cell)} · Forecast · Area · updated ${timeLabel(Date.parse(w.g.updated))} · Wind is named by the direction it comes from.</p>`;
   if (S.weatherView === 'list') return head + acrossHTML(w) + src;
   const tabs = ['wind', 'weather', 'precip'].map((k) => `<button role="tab" data-tab="${k}" aria-selected="${S.atmoTab === k}">${k === 'wind' ? 'Wind' : k === 'weather' ? 'Weather' : 'Precipitation'}</button>`).join('');
   let panel = '';
   const hrs = dayHrs(), g = w.g;
   if (S.atmoTab === 'wind') {
-    const ws = hrs.map((t) => valueAt(g.wind, t)).filter((v) => v != null), gs = hrs.map((t) => valueAt(g.gust, t)).filter((v) => v != null);
-    const sum = ws.length ? `${Math.round(Math.min(...ws))}–${Math.round(Math.max(...ws))} mph${gs.length ? `, gusts to ${Math.round(Math.max(...gs))} mph` : ''}` : 'No wind forecast for this day';
-    panel = `<div class="readout" data-sum="${esc(sum)}"></div><div class="ch" id="ch-wind"></div><p class="note">Solid line: sustained wind. Dashed: gusts. Arrows above show where the wind blows.</p>`;
+    const ws = hrs.map((t) => windV(valueAt(g.wind, t))).filter((v) => v != null), gs = hrs.map((t) => windV(valueAt(g.gust, t))).filter((v) => v != null);
+    const sum = ws.length ? `${Math.round(Math.min(...ws))}–${Math.round(Math.max(...ws))} ${windU()}` : 'No wind forecast for this day';
+    const gsum = gs.length ? `Gusts up to ${Math.round(Math.max(...gs))} ${windU()}` : '';
+    panel = `<div class="readout wsum" data-sum="${esc(sum)}" data-gust="${esc(gsum)}"></div><div class="ch" id="ch-wind"></div><div class="legend"><span><i class="ln"></i>Wind</span><span><i class="ln dash"></i>Gusts</span><span class="grow"></span><span class="sub">Arrows: where the wind blows</span></div>`;
   } else if (S.atmoTab === 'weather') {
     const t = S.day === 0 ? Math.floor(Date.now() / HOUR) * HOUR : dayStart() + 12 * HOUR;
     const temps = hrs.map((h) => valueAt(g.temp, h)).filter((v) => v != null), tx = textAt(w, t);
@@ -140,8 +141,8 @@ function acrossHTML(w) {
     ${row('Wind', (h) => f(g.dir, h, (v) => `<svg viewBox="0 0 24 24" style="transform:rotate(${(v + 180) % 360}deg)" aria-label="blowing toward ${card((v + 180) % 360)}"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`))}
     ${row('From', (h) => f(g.dir, h, (v) => card(v)), 'Wind from, compass point')}
     ${row('Bearing (°)', (h) => f(g.dir, h, (v) => Math.round(v) + '°'), 'Wind from, degrees')}
-    ${row('Speed (mph)', (h) => f(g.wind, h, (v) => Math.round(v)))}
-    ${row('Gust (mph)', (h) => f(g.gust, h, (v) => Math.round(v)))}
+    ${row(`Speed (${windU()})`, (h) => f(g.wind, h, (v) => Math.round(windV(v))))}
+    ${row(`Gust (${windU()})`, (h) => f(g.gust, h, (v) => Math.round(windV(v))))}
     ${row('Rain (%)', (h) => f(g.pop, h, (v) => Math.round(v) + '%'), 'Chance of rain, percent')}
     ${row('Rain (in)', (h) => f(g.qpf, h, (v) => v.toFixed(2)), 'Expected rain in the hour, inches')}
   </tbody></table></div><p class="note">Rain (%) is the chance of rain. Rain (in) is the expected amount in the hour starting at the time shown. A dash means no forecast value, not zero.</p>`;
@@ -154,7 +155,7 @@ function secondaryHTML(p, w) {
   const sun = sunTimes(dayStart() + 12 * HOUR, p.lat, p.lon);
   const wt = S.water;
   return `<div class="sec">
-    <div><span class="lb">${svgSm(I.eye, 15)}Visibility</span><strong>${vis != null ? (vis >= 10 ? '10+' : vis < 1 ? vis.toFixed(1) : Math.round(vis)) + ' <small>mi</small>' : '—'}</strong><span class="s">${vis != null ? 'NWS forecast' : tidalOnly() ? 'Forecast to 7 days' : w ? 'No forecast value' : 'Loading'}</span></div>
+    <div><span class="lb">${svgSm(I.eye, 15)}Visibility</span><strong>${vis != null ? (vis >= 10 ? Math.round(visV(10)) + '+' : visV(vis) < 1 ? visV(vis).toFixed(1) : Math.round(visV(vis))) + ` <small>${distU()}</small>` : '—'}</strong><span class="s">${vis != null ? 'NWS forecast' : tidalOnly() ? 'Forecast to 7 days' : w ? 'No forecast value' : 'Loading'}</span></div>
     <div><span class="lb">${svgSm(I.sunset, 15)}Sunset</span><strong>${timeLabel(sun.set).replace(/ ?([AP]M)/, ' <small>$1</small>')}</strong><span class="s">Calculated</span></div>
     <div><span class="lb">${svgSm(I.therm, 15)}Water temp</span><strong>${wt ? Math.round(wt.f) + '<small>°F</small>' : '—'}</strong><span class="s">${wt ? `NOAA ${esc(wt.name)}, ${timeLabel(wt.t)}` : wt === false ? 'No recent reading' : 'Loading'}</span></div></div>`;
 }
@@ -266,12 +267,12 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   // wind
   const wc = $('#ch-wind');
   if (wc && w) {
-    const g = w.g, hrs = dayHrs(), ws = hrs.map((t) => ({ t, v: valueAt(g.wind, t) })), gs = hrs.map((t) => ({ t, v: valueAt(g.gust, t) }));
+    const g = w.g, hrs = dayHrs(), ws = hrs.map((t) => ({ t, v: windV(valueAt(g.wind, t)) })), gs = hrs.map((t) => ({ t, v: windV(valueAt(g.gust, t)) }));
     const mx = Math.max(10, Math.ceil(Math.max(0, ...gs.map((x) => x.v ?? 0), ...ws.map((x) => x.v ?? 0)) / 5) * 5);
-    const ch = timeChart(wc, { t0: d0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 25 ? 10 : 5, unit: 'mph', height: 200, nowT: now, snap: HOUR,
+    const ch = timeChart(wc, { t0: d0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 25 ? 10 : 5, unit: windU(), height: 200, nowT: now, snap: HOUR,
       lines: [{ pts: ws, color: 'var(--line)', fill: true, width: 2.4 }, { pts: gs, color: 'var(--gust)', dash: '4 3', width: 1.7 }],
-      summary: () => `<strong>${esc(wc.previousElementSibling.dataset.sum)}</strong><span>Daily range</span>`,
-      readout: (t) => { const v = valueAt(g.wind, t), gu = valueAt(g.gust, t), dd = valueAt(g.dir, t); return v == null ? { a: '—' } : { v, a: `${Math.round(v)} mph${dd != null ? ' from ' + card(dd) + ' ' + Math.round(dd) + '°' : ''}`, b: gu != null ? 'gusts ' + Math.round(gu) + ' mph' : '' }; } });
+      summary: () => `<strong>${esc(wc.previousElementSibling.dataset.sum)}</strong><span>${esc(wc.previousElementSibling.dataset.gust)}</span>`,
+      readout: (t) => { const v = windV(valueAt(g.wind, t)), gu = windV(valueAt(g.gust, t)), dd = valueAt(g.dir, t); return v == null ? { a: '—' } : { v, a: `${Math.round(v)} ${windU()}${dd != null ? ' from ' + card(dd) + ' ' + Math.round(dd) + '°' : ''}`, b: gu != null ? 'gusts ' + Math.round(gu) + ' ' + windU() : '' }; } });
     const svg = wc.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
     for (let t = d0; t < d1; t += 3 * HOUR) { const dd = valueAt(g.dir, t); if (dd == null) continue; const x = 28 + ((t - d0) / (d1 - d0)) * (344 - 38); const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 0H5M1 -4L5 0L1 4'); a.setAttribute('transform', `translate(${x} 18) rotate(${(dd + 90) % 360})`); a.setAttribute('fill', 'none'); a.setAttribute('stroke', 'var(--muted)'); a.setAttribute('stroke-width', '1.5'); a.setAttribute('stroke-linecap', 'round'); svg.append(a); }
   }

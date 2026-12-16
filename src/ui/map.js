@@ -7,8 +7,8 @@ import { modelAt } from '../data/model.js';
 import { arrowC, eventsSquare } from '../icons.js';
 import { esc, card, nm } from '../util.js';
 
-let map = null, ready = false;
-const markers = { cur: new Map(), tide: new Map(), place: new Map(), water: null };
+let map = null, ready = false, userMoved = false;
+const markers = { cur: new Map(), tide: new Map(), data: new Map(), place: new Map(), water: null };
 const handlers = {};
 export const getMap = () => map;
 export const onMap = (name, fn) => { handlers[name] = fn; };
@@ -45,7 +45,7 @@ function supArrowImage() {
 export function initMap(status) {
   if (!window.maplibregl) { status('The map library could not load. Conditions below still work.'); return; }
   const r = S.ref;
-  map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [r.lon, r.lat - 0.004], zoom: 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
+  map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [r.lon, r.lat], zoom: 13.6, minZoom: 10, maxZoom: 18, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false });
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 72, unit: 'nautical' }), 'bottom-left');
   const timer = setTimeout(() => { if (!ready) status('Map tiles did not load. Check the connection; conditions below still work.'); }, 15000);
   map.on('error', (e) => { if (!ready) status('Map tiles could not be retrieved. Check the connection; conditions below still work.'); });
@@ -60,6 +60,7 @@ export function initMap(status) {
   });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
   map.on('move', declutter);
+  map.on('dragstart', () => { userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
   map.on('moveend', () => { loadVisible(); handlers.moved && handlers.moved(); });
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
 }
@@ -112,12 +113,21 @@ export function renderMap() {
   }
   drop(markers.cur, keepC);
   // tide stations
-  const keepT = new Set();
+  const keepT = new Set(), obsIds = new Set(L.data && S.obs ? S.obs.map((o) => o.id) : []);
   if (L.tides && S.tst) for (const t of S.tst) {
+    if (obsIds.has(t.id)) continue; // the data station marker covers this location; its details link to Tide Height
     keepT.add(t.id);
     upsert(markers.tide, t.id, [t.lon, t.lat], () => mk('tide', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2M4 16c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', `NOAA tide station ${t.name}. Tide Height`, () => handlers.tide && handlers.tide(t)));
   }
   drop(markers.tide, keepT);
+  // NOAA observation (data) stations: Actual readings
+  const keepD = new Set();
+  if (L.data && S.obs) for (const o of S.obs) {
+    keepD.add(o.id);
+    const kinds = [o.wl && 'water level', (o.wl || o.met) && 'weather', o.cur && 'measured current'].filter(Boolean).join(', ');
+    upsert(markers.data, o.id, [o.lon, o.lat], () => mk('data', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M6.5 6.5a7.8 7.8 0 0 0 0 11M17.5 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', `NOAA data station ${o.name}: ${kinds}. Latest readings`, () => handlers.data && handlers.data(o)));
+  }
+  drop(markers.data, keepD);
   // places: by layer, plus the reference always
   const keepP = new Set();
   for (const p of PLACES) {
@@ -169,10 +179,13 @@ function declutter() {
   const placed = [], list = [...markers.cur.values()].map((m) => ({ m, el: m.getElement(), p: map.project(m.getLngLat()) }));
   list.sort((a, z) => (z.el.classList.contains('sel') - a.el.classList.contains('sel')) || (+z.el.dataset.focus - +a.el.dataset.focus) || (+z.el.dataset.h - +a.el.dataset.h) || (a.el.classList.contains('ev') - z.el.classList.contains('ev')));
   const W = map.getContainer().clientWidth;
+  // Full marker (arrow + label) where it fits; otherwise the arrow alone; hidden only when even the arrow would overlap.
   for (const o of list) {
-    const underCtrls = o.p.x > W - 64 && o.p.y < 230;
-    const hit = !o.el.classList.contains('sel') && (underCtrls || placed.some((q) => Math.abs(q.x - o.p.x) < 72 && Math.abs(q.y - o.p.y) < 46));
-    o.el.classList.toggle('off', hit); if (!hit) placed.push(o.p);
+    const sel = o.el.classList.contains('sel'), underCtrls = o.p.x > W - 64 && o.p.y < 230;
+    const full = sel || (!underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 72) / 2 && Math.abs(q.y - o.p.y) < (q.h + 46) / 2));
+    const compact = !full && !underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 28) / 2 && Math.abs(q.y - o.p.y) < (q.h + 28) / 2);
+    o.el.classList.toggle('off', !full && !compact); o.el.classList.toggle('compact', !full && compact);
+    if (full) placed.push({ ...o.p, w: 72, h: 46 }); else if (compact) placed.push({ ...o.p, w: 28, h: 28 });
   }
 }
 
@@ -180,7 +193,12 @@ export function flyTo(p, padBottom) {
   if (!map) return;
   map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 13.6), padding: { bottom: padBottom || 0, top: 0, left: 0, right: 0 }, duration: 500 });
 }
-export function setPadding(bottom) { if (map) map.setPadding({ top: 0, left: innerWidth >= 900 ? 450 : 0, right: 0, bottom }); }
+/** Keep the map's centre in the visible area above the sheet; until the user moves the map, keep the reference centred there. */
+export function setPadding(bottom) {
+  if (!map) return;
+  const padding = { top: 0, left: innerWidth >= 900 ? 450 : 0, right: 0, bottom };
+  if (!userMoved && !S.focus) map.easeTo({ center: [S.ref.lon, S.ref.lat], padding, duration: 300 }); else map.setPadding(padding);
+}
 export const resetNorth = () => map && map.easeTo({ bearing: 0, duration: 250 });
 export const bearing = () => (map ? map.getBearing() : 0);
 export const resize = () => map && map.resize();

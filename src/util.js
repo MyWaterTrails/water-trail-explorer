@@ -43,7 +43,18 @@ export function nm(a, b) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 export const miles = (n) => n * 1.15078;
-export const fmtDist = (n) => (miles(n) < 0.1 ? 'under 0.1 mi' : miles(n).toFixed(1) + ' mi');
+// Units: wind in knots by default (mph option); distance in miles by default (nautical miles or kilometers options). Saved per device.
+export const UNITS = { wind: lsGet('mwt14-u-wind', 'kt'), dist: lsGet('mwt14-u-dist', 'mi') };
+export function setUnits(k, v) { UNITS[k] = v; lsSet('mwt14-u-' + k, v); }
+export const windU = () => (UNITS.wind === 'mph' ? 'mph' : 'kt');
+/** Wind speed in the chosen unit from mph (NWS values are converted to mph on load). */
+export const wv = (mph) => (mph == null ? null : UNITS.wind === 'mph' ? mph : mph / 1.150779);
+export const distU = () => ({ mi: 'mi', nmi: 'nmi', km: 'km' }[UNITS.dist] || 'mi');
+/** Distance in the chosen unit from nautical miles. */
+export const dv = (n) => (UNITS.dist === 'nmi' ? n : UNITS.dist === 'km' ? n * 1.852 : miles(n));
+export const fmtDist = (n) => (dv(n) < 0.1 ? 'under 0.1 ' + distU() : dv(n).toFixed(1) + ' ' + distU());
+/** Visibility (NWS statute miles) in the chosen distance unit. */
+export const visV = (mi) => (mi == null ? null : dv(mi / 1.15078));
 
 export async function getJSON(url, opts = {}) {
   const r = await fetch(url, opts);
