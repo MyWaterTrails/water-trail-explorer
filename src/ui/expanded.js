@@ -74,15 +74,20 @@ function daysHTML() {
 // ---------------- Tidal Conditions ----------------
 function tidalHTML(p, st, nt) {
   const seg = `<div class="seg" role="group" aria-label="Tidal conditions display"><button data-group="tidal" data-mode="charts" aria-pressed="${S.tideView === 'charts'}">Chart</button><button data-group="tidal" data-mode="list" aria-pressed="${S.tideView === 'list'}">List</button></div>`;
-  const cr = currentReading(Date.now(), p);
+  return tidalBody(p, st, nt, seg);
+}
+/** Station lines: shown under Data & sources (owner decision, Dec 16), not under each chart. */
+function stationLines(p, st, nt) {
   const curSrc = st ? `NOAA ${esc(shortName(st.name))} (${st.id})${nm(p, st) > 0.05 ? ' · ' + fmtDist(nm(p, st)) : ''} · Predicted · Point${st.type === 'S' ? ' · event times only' : ''}` : 'No NOAA current station nearby';
   const tideSrc = nt ? `NOAA ${esc(shortName(nt.s.name))} (${nt.s.id})${nt.d > 0.05 ? ' · ' + fmtDist(nt.d) : ''} · Predicted · Point · MLLW` : 'No NOAA tide station nearby';
-  const modelLine = cr.model ? `<p class="note">Harbor model here now: ${cr.model.kt.toFixed(1)} kt toward ${card(cr.model.dir)} (Forecast · Area, ${cr.model.cells} model cells within 0.4 nmi). The model and the station are different methods; both are shown.</p>` : S.model ? `<p class="note">The NOAA harbor model has no water cell within 0.4 nmi here (narrow channels are not resolved).</p>` : '';
+  return { curSrc, tideSrc };
+}
+function tidalBody(p, st, nt, seg) {
   if (S.tideView === 'list') return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>${eventList(st, nt)}<p class="note">Slack, maximum Flood and maximum Ebb from ${st ? 'NOAA ' + esc(st.name) : 'the nearest NOAA current station'}; High and Low from ${nt ? 'NOAA ' + esc(nt.s.name) : 'the nearest tide station'}, MLLW. Slack is never inferred from High or Low. Tap an event to see the map at that exact time.</p>`;
   return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>
-    <section class="part" id="p-current"><div class="phead">${svgSm(I.current)}<h3>Current</h3></div><div class="sub">${curSrc}</div><div class="readout"></div><div class="ch"></div>
-      <div class="readout2 sub" id="slack-ctx"></div>${modelLine}</section>
-    <section class="part" id="p-tide"><div class="phead">${svgSm(I.tide)}<h3>Tide Height</h3></div><div class="sub">${tideSrc}</div><div class="readout"></div><div class="ch"></div></section>`;
+    <section class="part" id="p-current"><div class="phead">${svgSm(I.current)}<h3>Current</h3></div><div class="readout"></div><div class="ch"></div>
+      <div class="readout2 sub" id="slack-ctx"></div></section>
+    <section class="part" id="p-tide"><div class="phead">${svgSm(I.tide)}<h3>Tide Height</h3></div><div class="readout"></div><div class="ch"></div></section>`;
 }
 
 function eventList(st, nt) {
@@ -213,7 +218,8 @@ function nearbyHTML(p) {
   return `<div class="ghead"><h2>Nearby launches & landings</h2></div>${near.map(({ x, d }) => `<button class="linkrow" data-place="${x.id}"><span><strong>${esc(x.name)}</strong><span class="sub">${x.type === 'launch' ? 'Launch' : x.type === 'pullin' ? 'Pull-in' : 'Landing'} · ${fmtDist(d)} straight line</span></span>${svgSm(I.chev, 18)}</button>`).join('')}`;
 }
 function sourcesHTML(p, st, nt, w, wv) {
-  const li = [];
+  const li = [], sl = stationLines(p, st, nt);
+  li.push(`<b>Current station:</b> ${sl.curSrc}`, `<b>Tide station:</b> ${sl.tideSrc}`);
   if (st) li.push(`Current: NOAA CO-OPS current predictions, ${esc(st.name)} (${st.id}${st.bin != null ? ', bin ' + st.bin : ''}). ${st.type === 'H' ? 'Six-minute harmonic predictions; values between samples are estimated (≈).' : 'Subordinate station: event times only.'}`);
   if (S.model) li.push(`Harbor model: NOAA NYOFS surface currents, about 300 × 392 m cells at 4.5 m depth, run issued ${esc(String(S.model.meta.issue).slice(0, 16).replace('T', ' '))} UTC.`);
   if (nt) li.push(`Tide Height: NOAA CO-OPS predictions, ${esc(nt.s.name)} (${nt.s.id}), MLLW.`);
