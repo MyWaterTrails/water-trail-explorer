@@ -13,7 +13,7 @@ function h(sel) { const e = $(sel); return e ? e.offsetHeight + (parseFloat(getC
 export function visible(state) {
   const H = innerHeight, grab = 28;
   if (state === 'expanded') return H - Math.max(10, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 10);
-  const time = h('#dock .timerow') + h('#dock .scrub') + h('#dock .evlabels');
+  const time = h('#dock .timerow') + h('#dock .scrub') + 10;
   if (state === 'map') return grab + time + 6 + navH();
   return Math.min(H * 0.62, grab + h('#dock .locrow') + time + h('#dock .readings') + 16 + navH());
 }

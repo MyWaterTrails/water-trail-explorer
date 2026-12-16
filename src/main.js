@@ -5,7 +5,7 @@ import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
 import { I } from './icons.js';
-import { $, $$, esc, timeLabel, dateLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, localMidnight, parts, weekday, UNITS, setUnits, windU } from './util.js';
+import { $, $$, esc, timeLabel, dateLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, localMidnight, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
 window.__mwt = { S, set, dayStart }; // test hook
 
@@ -32,6 +32,7 @@ function route() {
   const h = location.hash.slice(1) || 'explore', scr = $('#screen');
   const tab = ['route', 'trip', 'settings'].includes(h) ? h : 'explore';
   $$('#nav a').forEach((a) => (a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  document.body.dataset.screen = h === 'explore' || h === '' ? '' : tab === 'explore' ? 'sub' : 'tab';
   if (h === 'explore' || h === '') { scr.hidden = true; return; }
   scr.hidden = false; scr.scrollTop = 0;
   if (h === 'notifications') scr.innerHTML = notificationsHTML();
@@ -112,7 +113,7 @@ function renderStation() {
   }
   const isTide = (S.tst || []).some((t) => t.id === o.id);
   const kinds = [o.wl && 'Water level', (o.wl || o.met) && 'Weather', o.cur && 'Real-time current meter'].filter(Boolean).join(' · ');
-  ov.innerHTML = `<div class="ovh"><h2>${esc(o.name)}</h2><button class="x" aria-label="Close ${esc(o.name)}">${I.close}</button></div>
+  ov.innerHTML = `<div class="ovh"><h2>${esc(shortName(o.name))}</h2><button class="x" aria-label="Close ${esc(shortName(o.name))}">${I.close}</button></div>
     <p class="meta">NOAA data station ${esc(o.id)} · ${kinds} · ${fmtDist(nm(S.ref, o))} from ${esc(S.ref.name)}</p>
     ${!r ? '<p class="sub">Loading the latest readings…</p>' : r.error ? '<p class="sub">The latest readings could not be loaded.</p>' : rows.length ? `<table class="obs"><tbody>${rows.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td class="t">${c}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">No reading in the last 3 hours.</p>'}
     <p class="sub" style="margin:8px 0 10px">Actual · Point · NOAA CO-OPS measurements, preliminary and not quality controlled. A missing value is not zero.</p>
@@ -121,7 +122,7 @@ function renderStation() {
   ov.querySelector('.x').onclick = closePlace;
   ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     const sub = `NOAA data station ${o.id}`;
-    closePlace(); set({ focus: { kind: b.dataset.a === 'tide' ? 'tide' : 'water', id: o.id, name: o.name, sub, lat: o.lat, lon: o.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
+    closePlace(); set({ focus: { kind: b.dataset.a === 'tide' ? 'tide' : 'water', id: o.id, name: shortName(o.name), sub, lat: o.lat, lon: o.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
   }));
 }
 
@@ -175,14 +176,17 @@ function marineInfo() {
 }
 
 // ---------- map handlers ----------
-onMap('station', (s) => { closePlace(); set({ focus: { kind: 'station', id: s.id, name: s.name, sub: `NOAA current station ${s.id}${s.type === 'S' ? ' · event times only' : ''}`, lat: s.lat, lon: s.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
-onMap('tide', (t) => { closePlace(); set({ focus: { kind: 'tide', id: t.id, name: t.name, sub: `NOAA tide station ${t.id}`, lat: t.lat, lon: t.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
+onMap('station', (s) => { closePlace(); set({ focus: { kind: 'station', id: s.id, name: shortName(s.name), sub: `NOAA current station ${s.id}${s.type === 'S' ? ' · event times only' : ''}`, lat: s.lat, lon: s.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
+onMap('tide', (t) => { closePlace(); set({ focus: { kind: 'tide', id: t.id, name: shortName(t.name), sub: `NOAA tide station ${t.id}`, lat: t.lat, lon: t.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
 onMap('place', (p) => openPlace(p));
 onMap('data', (o) => openStation(o));
 onMap('water', (pt) => {
   if (!$('#ov-place').hidden || !$('#ov-layers').hidden) { closePlace(); toggleLayers(false); return; }
-  const near = PLACES.map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
-  set({ focus: { kind: 'water', id: 'w' + pt.lat.toFixed(4) + pt.lon.toFixed(4), name: near && near.d < 1.5 ? `${near.x.waterway} near ${near.x.name}` : 'Selected point', sub: `Area reading · ${pt.lat.toFixed(4)}, ${(-pt.lon).toFixed(4)} W`, lat: pt.lat, lon: pt.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
+  // Named after the NOAA station whose data the reading uses (owner decision: station names, shortened)
+  const stns = [...(S.cst || []), ...(S.obs || []), ...(S.tst || [])].map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d);
+  const cur = (S.cst || []).map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
+  const name = cur && cur.d <= 0.6 ? shortName(cur.x.name) : stns[0] ? 'Near ' + shortName(stns[0].x.name) : 'Selected point';
+  set({ focus: { kind: 'water', id: 'w' + pt.lat.toFixed(4) + pt.lon.toFixed(4), name, sub: `Area reading · ${coordLabel(pt.lat, pt.lon)}`, lat: pt.lat, lon: pt.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
 });
 onMap('rotate', (b) => { const n = $('#needle'); if (n) n.setAttribute('transform', `rotate(${-b} 16 16)`); });
 

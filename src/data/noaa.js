@@ -54,12 +54,14 @@ function parseCurrent(j, eventsOnly) {
 }
 
 /** Events (Slack, Max Flood, Max Ebb) for 16 days. Throws if NOAA cannot be reached. */
-export async function currentEvents(s) {
-  const start = new Date(Date.now() - DAY);
-  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(start), range: String(16 * 24), interval: 'MAX_SLACK' };
+export async function currentEvents(s, from = Date.now() - DAY, hours = 16 * 24) {
+  const start = new Date(from);
+  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(start), range: String(hours), interval: 'MAX_SLACK' };
   if (s.bin != null) p.bin = s.bin;
-  return cached(`mwt14-cpe-${s.id}-${ymd(start)}`, 6 * 3600e3, async () => parseCurrent(await api(p), true));
+  return cached(`mwt14-cpe-${s.id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => parseCurrent(await api(p), true));
 }
+/** Merge event lists by time, keeping one entry per published event. */
+export function mergeEvents(a, b) { const m = new Map(); for (const e of [...(a || []), ...(b || [])]) m.set(e.t + e.ty, e); return [...m.values()].sort((x, y) => x.t - y.t); }
 /** Native 6-minute series for a harmonic station, for the 36 hours starting at `from` (ms). */
 export async function currentSeries(s, from) {
   if (s.type !== 'H') return [];

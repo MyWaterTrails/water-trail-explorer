@@ -58,53 +58,15 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} Now sits right of the date button', order.index('t-date') < order.index('t-now'), str(order))
     ok(f'{tag} Now is shown as current at now', await ev("document.getElementById('t-now').getAttribute('aria-pressed')") == 'true')
     await pg.focus('#t-range')
-    seen = []
+    seen = []; key = 'ArrowLeft' if int(await ev("document.getElementById('t-range').value")) > 90 else 'ArrowRight'
     for _ in range(3):
-        await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(120); seen.append(await S('t'))
+        await pg.keyboard.press(key); await pg.wait_for_timeout(120); seen.append(await S('t'))
     ok(f'{tag} slider steps 15 minutes', all(t and t % 900000 == 0 for t in seen) and len(set(seen)) == 3, str(seen))
     await pg.click('#t-now'); await pg.wait_for_timeout(200)
     ok(f'{tag} Now restores present', await S('t') is None)
-    kinds = await ev("[...document.querySelectorAll('#scrub .ev')].map(e=>e.className.replace('ev ',''))")
-    ok(f'{tag} slider marks Slack, Max Flood and Max Ebb', all(k in kinds for k in ('slack', 'flood', 'ebb')), str(kinds))
-    lbls = await ev("[...document.querySelectorAll('#evlabels span')].map(e=>e.textContent)")
-    ok(f'{tag} mark labels read Slack, Flood, Ebb', lbls and set(lbls) <= {'Slack', 'Flood', 'Ebb'}, str(lbls))
-    tsz = await ev("(()=>{const b=document.querySelector('#scrub .ev').getBoundingClientRect();return [b.width,b.height]})()")
-    ok(f'{tag} slider marks have 24px or larger tap targets', min(tsz) >= 24, str(tsz))
-    # the fixture slack can fall after midnight: show the day that holds it
-    sday = 0 if await ev(f"{SLACK_MS} < window.__mwt.dayStart(1)") else 1
-    if sday: await setS("{day:1,t:null,exact:false}"); await pg.wait_for_timeout(500)
-    # live label while dragging, and snapping to a published event
-    geo = await ev("(()=>{const r=document.getElementById('scrub').getBoundingClientRect();const a=window.__mwt.dayStart(window.__mwt.S.day);return {l:r.left,w:r.width,y:r.top+r.height/2,a,span:864e5}})()")
-    X = lambda t: geo['l'] + (t - geo['a']) / geo['span'] * geo['w']
-    if geo['a'] <= SLACK_MS < geo['a'] + geo['span']:
-        sg = -1 if SLACK_MS - geo['a'] > 2 * 3600000 else 1
-        await pg.mouse.move(X(SLACK_MS + sg * 90 * 60000), geo['y']); await pg.mouse.down(); await pg.wait_for_timeout(150)
-        l1 = (await pg.text_content('#t-label')).strip()
-        await pg.mouse.move(X(SLACK_MS + sg * 40 * 60000), geo['y']); await pg.wait_for_timeout(150)
-        l2 = (await pg.text_content('#t-label')).strip()
-        ok(f'{tag} time label updates live while dragging', l1 != l2 and await S('t') is not None, f'{l1} -> {l2}')
-        await pg.mouse.move(X(SLACK_MS + sg * 4 * 60000), geo['y']); await pg.wait_for_timeout(150); await pg.mouse.up(); await pg.wait_for_timeout(300)
-        ok(f'{tag} dragging near a published slack snaps to it', await S('t') == SLACK_MS and await S('exact') == 'slack', str(await S('t')))
-        if sday: await setS("{day:1,t:null,exact:false}"); await pg.wait_for_timeout(400)
-        else: await pg.click('#t-now'); await pg.wait_for_timeout(200)
-    # slack mark: exact event; map shows Slack marker
-    await pg.click(f'#scrub .ev[data-t="{SLACK_MS}"]'); await pg.wait_for_timeout(500)
-    ok(f'{tag} slack mark inspects the exact published slack', await S('t') == SLACK_MS and await S('exact') == 'slack', str(await S('t')))
-    lab = (await pg.text_content('#t-label')).strip()
-    ok(f'{tag} time label says Slack', lab.startswith('Slack'), lab)
-    exp_name = await ev(f"(()=>{{const ev=Object.values(window.__mwt.S.cev).find(a=>a.some(e=>e.t==={SLACK_MS}))||[];const i=ev.findIndex(e=>e.t==={SLACK_MS});const nx=ev.slice(i+1).find(e=>e.ty==='flood'||e.ty==='ebb');return nx?'Slack before '+(nx.ty==='flood'?'Flood':'Ebb'):'Slack'}})()")
-    cline = (await pg.text_content('#readings [data-go=current] .c') or '').strip()
-    ok(f'{tag} Current reading names the slack ({exp_name})', cline == exp_name, cline)
-    row2 = await ev("(()=>{const r=document.querySelector('.timerow');return [...r.children].filter(e=>!e.hidden&&e.offsetParent).filter(e=>e.getBoundingClientRect().right>r.getBoundingClientRect().right+1).map(e=>e.id)})()")
-    ok(f'{tag} time row fits while showing a Slack event', not row2, str(row2))
-    sl = await ev("document.querySelectorAll('.mk.cur:not(.off) .slack').length")
-    ok(f'{tag} map shows Slack marker at that time', sl >= 1, str(sl))
-    await pg.screenshot(path=f'tests/out/t_slack_{w}.png')
-    fl = await ev("(document.querySelector('#scrub .ev.flood')||{}).dataset?.t")
-    if fl:
-        await pg.click(f'#scrub .ev.flood[data-t="{fl}"]'); await pg.wait_for_timeout(300)
-        ok(f'{tag} Max Flood mark inspects the published maximum', await S('exact') == 'flood' and (await pg.text_content('#t-label')).startswith('Max Flood'))
-    await pg.click('#t-now'); await pg.wait_for_timeout(200)
+    ok(f'{tag} slider has no event marks or labels (owner decision)', await ev("document.querySelectorAll('#scrub .ev, #evlabels').length") == 0)
+    sday = 0
+    # exact slack is still inspectable from the Expanded event list and 'Next slack' link (tested below)
     # wind in knots by default
     wv = (await pg.text_content('#readings [data-go=wind] .v')).strip()
     ok(f'{tag} wind shows in knots by default', wv.endswith('kt'), wv)
@@ -130,6 +92,8 @@ async def checks(p, w, h, dpr):
     await pg.mouse.click(mp[0], mp[1]); await pg.wait_for_timeout(700)
     f = await S('focus')
     ok(f'{tag} tapping water inspects an area', f and f['kind'] == 'water', str(f and f['name']))
+    ok(f'{tag} tapped water is named by its NOAA station, shortened', f and ',' not in f['name'] and ' mi ' not in f['name'] and (f['name'].startswith('Near ') or f['name'] in ('Brooklyn Bridge', 'The Battery', 'Buttermilk Channel')), str(f and f['name']))
+    ok(f'{tag} coordinates read N and W', f and '° N, ' in f['sub'] and f['sub'].endswith('° W'), str(f and f['sub']))
     await setS("{focus:null}"); await pg.wait_for_timeout(300)
 
     # layers
@@ -288,6 +252,15 @@ async def data_states(p):
     krows = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs th')].map(e=>e.textContent)")
     ok('a missing NOAA reading is left out, not shown as zero', krows == ['Water level'], str(krows))
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
+    # bottom navigation stays on every tab
+    for tab in ['route', 'trip', 'settings']:
+        await pg.evaluate(f"location.hash='{tab}'"); await pg.wait_for_timeout(400)
+        vis = await pg.evaluate("(()=>{const n=document.getElementById('nav').getBoundingClientRect();const e=document.elementFromPoint(n.left+n.width/2,n.top+n.height/2);return !!e.closest('#nav')})()")
+        ok(f'bottom navigation is visible and tappable on {tab}', vis)
+    await pg.click('#nav [data-tab=explore]'); await pg.wait_for_timeout(500)
+    ok('navigation returns to Explore', await pg.evaluate("location.hash") in ('#explore', ''))
+    lab = await pg.evaluate("[...document.querySelectorAll('.mk.cur')].map(e=>e.getAttribute('aria-label').split(':')[0])")
+    ok('current station labels use short names (no "0.2 mi W of")', lab and all(',' not in x for x in lab), str(lab))
     # units in Settings
     await pg.evaluate("location.hash='settings'"); await pg.wait_for_timeout(400)
     await pg.click('[data-unit=wind][data-v=mph]'); await pg.click('[data-unit=dist][data-v=km]'); await pg.wait_for_timeout(300)
