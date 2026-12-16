@@ -1,30 +1,21 @@
 // The dock: location header (Return to Reference lives on the map controls and the Expanded header, not here),
 // the time row (live time label, desktop Play, date button, Now), a DeepZoom-style slider over the whole selected day
-// in 15-minute steps with published Slack, Max Flood and Max Ebb marks, and the four readings.
+// in 15-minute steps (no event marks), and the four readings.
 import { S, set, loc, viewT, dayStart, primaryStation, pred, tidalOnly } from '../store.js';
 import { currentReading, tideReading, wxReading } from '../reading.js';
 import { slackName } from '../data/noaa.js';
 import { I, wxIcon } from '../icons.js';
-import { $, esc, timeLabel, dateLabel, card, clamp, HOUR, parts, wv, windU } from '../util.js';
+import { $, esc, timeLabel, dateLabel, card, clamp, HOUR, parts, wv, windU, shortName } from '../util.js';
 
 let playTimer = null;
 const dash = '—';
 
 export const STEP = 15 * 60e3; // DeepZoom-style 15-minute steps
-const SNAP = 7.5 * 60e3; // a published event within half a step wins over the step time
 const EV_NAME = { slack: 'Slack', flood: 'Max Flood', ebb: 'Max Ebb' };
 const EV_SHORT = { slack: 'Slack', flood: 'Flood', ebb: 'Ebb' };
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 export const dateShort = (t) => { const p = parts(t); return `${MONTHS[p.month - 1]} ${ordinal(p.day)}`; };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** Published current events (Slack, Max Flood, Max Ebb) of the primary station within the selected day. */
-function dayEvents() {
-  const st = primaryStation(loc()), pr = st && pred(st);
-  if (!pr) return { st, pr, evs: [] };
-  const a = dayStart(), b = dayStart(S.day + 1);
-  return { st, pr, evs: pr.events.filter((e) => e.t >= a && e.t < b) };
-}
 
 export function initDock(actions) {
   const d = $('#dock');
@@ -34,9 +25,8 @@ export function initDock(actions) {
     <button class="pill" id="play" aria-label="Play through the day">${I.play}</button>
     <button class="pill" id="t-date" aria-haspopup="dialog"><span></span></button>
     <button class="pill" id="t-now">Now</button></div>
-  <div class="scrub" id="scrub"><div class="track"></div><div class="evs"></div><div class="thumb"></div>
+  <div class="scrub" id="scrub"><div class="track"></div><div class="thumb"></div>
     <input type="range" id="t-range" min="0" max="95" step="1" aria-label="Time of day"></div>
-  <div class="evlabels" id="evlabels" aria-hidden="true"></div>
   <div class="readings partial-only" id="readings">
     <button class="reading" data-go="current"></button><button class="reading" data-go="wind"></button>
     <button class="reading" data-go="tide"></button><button class="reading" data-go="weather"></button></div>`;
@@ -45,25 +35,22 @@ export function initDock(actions) {
   $('#play').onclick = () => (playTimer ? stopPlay() : startPlay());
   for (const b of d.querySelectorAll('[data-go]')) b.onclick = () => actions.expandTo(b.dataset.go);
   const range = $('#t-range');
-  range.addEventListener('input', () => { stopPlay(); toTime(dayStart() + +range.value * STEP, false); });
+  range.addEventListener('input', () => { stopPlay(); toTime(dayStart() + +range.value * STEP); });
   const scrub = $('#scrub');
   let drag = false;
-  const at = (e) => { const r = scrub.getBoundingClientRect(), f = clamp((e.clientX - r.left) / r.width, 0, 1); toTime(dayStart() + f * (dayStart(S.day + 1) - dayStart()), true); };
+  const at = (e) => { const r = scrub.getBoundingClientRect(), f = clamp((e.clientX - r.left) / r.width, 0, 1); toTime(dayStart() + f * (dayStart(S.day + 1) - dayStart())); };
   scrub.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.ev')) return; // a mark is an explicit event inspection
     drag = true; scrub.classList.add('drag'); scrub.setPointerCapture(e.pointerId); stopPlay(); at(e); e.preventDefault(); e.stopPropagation();
   });
   scrub.addEventListener('pointermove', (e) => { if (drag) at(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) scrub.addEventListener(n, () => { drag = false; scrub.classList.remove('drag'); });
-  scrub.addEventListener('click', (e) => { const b = e.target.closest('.ev'); if (b) actions.inspectEvent(+b.dataset.t); });
 }
 
-/** Move to time t (raw ms). Snaps to a published Slack, Max Flood or Max Ebb within half a step, else to the 15-minute step. */
-function toTime(raw, snap) {
+/** Move to time t (raw ms), on the 15-minute step. (Owner decision, Dec 16: no event marks or snapping on the slider.) */
+function toTime(raw) {
   const a = dayStart(), b = dayStart(S.day + 1) - STEP;
-  let t = clamp(Math.round((raw - a) / STEP) * STEP + a, a, b), exact = false;
-  if (snap) { const e = dayEvents().evs.filter((x) => Math.abs(x.t - raw) <= SNAP).sort((x, y) => Math.abs(x.t - raw) - Math.abs(y.t - raw))[0]; if (e) { t = e.t; exact = e.ty; } }
-  if (t !== S.t || exact !== S.exact) set({ t, exact });
+  const t = clamp(Math.round((raw - a) / STEP) * STEP + a, a, b);
+  if (t !== S.t || S.exact) set({ t, exact: false });
 }
 function startPlay() {
   $('#play').innerHTML = I.pause;
@@ -87,14 +74,6 @@ export function renderDock() {
   range.value = Math.round(clamp((T - a) / STEP, 0, 95));
   range.setAttribute('aria-valuetext', `${dateLabel(a + 12 * HOUR)} ${timeLabel(T)}${ex ? ', published ' + ex : ''}`);
   $('#scrub .thumb').style.left = frac * 100 + '%';
-  // published Slack, Max Flood and Max Ebb marks with short labels
-  const { st, pr, evs } = dayEvents();
-  const name = (e) => (e.ty === 'slack' ? slackName(pr.events, e) : EV_NAME[e.ty]);
-  const html = evs.map((e) => `<button class="ev ${e.ty}" data-t="${e.t}" style="left:${((e.t - a) / span) * 100}%" aria-label="Show published ${name(e)} at ${timeLabel(e.t)}, ${esc(st.name)}"><i></i></button>`).join('');
-  const box = $('#scrub .evs'); if (box.innerHTML !== html) box.innerHTML = html;
-  const w = $('#scrub').clientWidth || 340; let last = -1e9;
-  const lab = evs.map((e) => { const x = ((e.t - a) / span) * w; const txt = EV_SHORT[e.ty], need = txt.length * 6 + 8; if (x - last < need) return ''; last = x; return `<span class="${e.ty}" style="left:${(x / w) * 100}%">${txt}</span>`; }).join('');
-  const lb = $('#evlabels'); if (lb.innerHTML !== lab) lb.innerHTML = lab;
   renderReadings(T);
 }
 

@@ -9,7 +9,7 @@ import { currentAt, tideAt, slackName } from '../data/noaa.js';
 import { valueAt } from '../data/nws.js';
 import { wavePowerKW } from '../data/waves.js';
 import { sunTimes } from '../data/sun.js';
-import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, clamp, localMidnight, parts, wv as windV, windU, visV, distU } from '../util.js';
+import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, clamp, localMidnight, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
 
 let sig = '', A = null;
 const svgSm = (icon, px = 18) => icon.replace('class="i"', `class="i" style="width:${px}px;height:${px}px"`);
@@ -50,15 +50,20 @@ export function renderExpanded(force) {
       ${daysHTML()}
     </div>
     <div class="datectx"><strong>${today ? 'Today' : dateLabel(d0)}</strong> · ${tidalOnly() ? 'Tidal predictions only. Weather forecasts reach 7 days.' : 'Local time'}</div>
-    <article class="card" id="g-tidal">${tidalHTML(p, st, nt)}</article>
-    <article class="card" id="g-weather">${weatherHTML(p, w)}</article>
-    ${secondaryHTML(p, w)}
-    <article class="card" id="g-swell">${swellHTML(p, wv)}</article>
-    <article class="card" id="g-marine">${marineHTML(p)}</article>
-    <article class="card">${nearbyHTML(p)}</article>
-    <article class="card" id="g-sources">${sourcesHTML(p, st, nt, w, wv)}</article>`;
+    <article class="card" id="g-tidal">${safe('Tidal Conditions', () => tidalHTML(p, st, nt))}</article>
+    <article class="card" id="g-weather">${safe('Weather Conditions', () => weatherHTML(p, w))}</article>
+    ${safe('', () => secondaryHTML(p, w))}
+    <article class="card" id="g-swell">${safe('Swell & Wave Energy', () => swellHTML(p, wv))}</article>
+    <article class="card" id="g-marine">${safe('Marine Activity', () => marineHTML(p))}</article>
+    <article class="card">${safe('Nearby launches & landings', () => nearbyHTML(p))}</article>
+    <article class="card" id="g-sources">${safe('Data & sources', () => sourcesHTML(p, st, nt, w, wv))}</article>`;
   $('#exp').scrollTop = scroll;
-  mountCharts(p, st, nt, w, wv, d0, d1);
+  try { mountCharts(p, st, nt, w, wv, d0, d1); } catch (e) { console.error('[MWT] charts', e); }
+}
+
+/** One section failing (unexpected live data) must not take the rest of the sheet with it. */
+function safe(title, fn) {
+  try { return fn(); } catch (e) { console.error('[MWT] section', title, e); return title ? `<div class="ghead"><h2>${esc(title)}</h2></div><p class="note">This section could not be drawn from the data received.</p>` : ''; }
 }
 
 function daysHTML() {
@@ -70,8 +75,8 @@ function daysHTML() {
 function tidalHTML(p, st, nt) {
   const seg = `<div class="seg" role="group" aria-label="Tidal conditions display"><button data-group="tidal" data-mode="charts" aria-pressed="${S.tideView === 'charts'}">Chart</button><button data-group="tidal" data-mode="list" aria-pressed="${S.tideView === 'list'}">List</button></div>`;
   const cr = currentReading(Date.now(), p);
-  const curSrc = st ? `NOAA ${esc(st.name)} (${st.id})${nm(p, st) > 0.05 ? ' · ' + fmtDist(nm(p, st)) : ''} · Predicted · Point${st.type === 'S' ? ' · event times only' : ''}` : 'No NOAA current station nearby';
-  const tideSrc = nt ? `NOAA ${esc(nt.s.name)} (${nt.s.id})${nt.d > 0.05 ? ' · ' + fmtDist(nt.d) : ''} · Predicted · Point · MLLW` : 'No NOAA tide station nearby';
+  const curSrc = st ? `NOAA ${esc(shortName(st.name))} (${st.id})${nm(p, st) > 0.05 ? ' · ' + fmtDist(nm(p, st)) : ''} · Predicted · Point${st.type === 'S' ? ' · event times only' : ''}` : 'No NOAA current station nearby';
+  const tideSrc = nt ? `NOAA ${esc(shortName(nt.s.name))} (${nt.s.id})${nt.d > 0.05 ? ' · ' + fmtDist(nt.d) : ''} · Predicted · Point · MLLW` : 'No NOAA tide station nearby';
   const modelLine = cr.model ? `<p class="note">Harbor model here now: ${cr.model.kt.toFixed(1)} kt toward ${card(cr.model.dir)} (Forecast · Area, ${cr.model.cells} model cells within 0.4 nmi). The model and the station are different methods; both are shown.</p>` : S.model ? `<p class="note">The NOAA harbor model has no water cell within 0.4 nmi here (narrow channels are not resolved).</p>` : '';
   if (S.tideView === 'list') return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>${eventList(st, nt)}<p class="note">Slack, maximum Flood and maximum Ebb from ${st ? 'NOAA ' + esc(st.name) : 'the nearest NOAA current station'}; High and Low from ${nt ? 'NOAA ' + esc(nt.s.name) : 'the nearest tide station'}, MLLW. Slack is never inferred from High or Low. Tap an event to see the map at that exact time.</p>`;
   return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>
@@ -264,22 +269,24 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         readout: (t) => { const v = tideAt(tp, t); return v ? { v: v.h, a: `${v.estimated ? '≈ ' : ''}${v.h.toFixed(1)} ft`, b: v.rising ? 'rising' : 'falling' } : { a: '—' }; } });
     } else tc.innerHTML = `<p class="note">${S.net.noaa === 'error' ? 'NOAA tide predictions could not be loaded.' : 'Loading NOAA tide predictions…'}</p>`;
   }
+  // NWS forecasts start at the issue hour, so weather charts begin at the first forecast hour instead of leaving the morning empty
+  const from = (m) => { for (let t = d0; t < d1; t += HOUR) if (valueAt(m, t) != null) return t; return d0; };
   // wind
   const wc = $('#ch-wind');
   if (wc && w) {
     const g = w.g, hrs = dayHrs(), ws = hrs.map((t) => ({ t, v: windV(valueAt(g.wind, t)) })), gs = hrs.map((t) => ({ t, v: windV(valueAt(g.gust, t)) }));
     const mx = Math.max(10, Math.ceil(Math.max(0, ...gs.map((x) => x.v ?? 0), ...ws.map((x) => x.v ?? 0)) / 5) * 5);
-    const ch = timeChart(wc, { t0: d0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 25 ? 10 : 5, unit: windU(), height: 200, nowT: now, snap: HOUR,
+    const w0 = from(g.wind); const ch = timeChart(wc, { t0: w0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 25 ? 10 : 5, unit: windU(), height: 200, nowT: now, snap: HOUR,
       lines: [{ pts: ws, color: 'var(--line)', fill: true, width: 2.4 }, { pts: gs, color: 'var(--gust)', dash: '4 3', width: 1.7 }],
       summary: () => `<strong>${esc(wc.previousElementSibling.dataset.sum)}</strong><span>${esc(wc.previousElementSibling.dataset.gust)}</span>`,
       readout: (t) => { const v = windV(valueAt(g.wind, t)), gu = windV(valueAt(g.gust, t)), dd = valueAt(g.dir, t); return v == null ? { a: '—' } : { v, a: `${Math.round(v)} ${windU()}${dd != null ? ' from ' + card(dd) + ' ' + Math.round(dd) + '°' : ''}`, b: gu != null ? 'gusts ' + Math.round(gu) + ' ' + windU() : '' }; } });
     const svg = wc.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
-    for (let t = d0; t < d1; t += 3 * HOUR) { const dd = valueAt(g.dir, t); if (dd == null) continue; const x = 28 + ((t - d0) / (d1 - d0)) * (344 - 38); const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 0H5M1 -4L5 0L1 4'); a.setAttribute('transform', `translate(${x} 18) rotate(${(dd + 90) % 360})`); a.setAttribute('fill', 'none'); a.setAttribute('stroke', 'var(--muted)'); a.setAttribute('stroke-width', '1.5'); a.setAttribute('stroke-linecap', 'round'); svg.append(a); }
+    for (let t = Math.ceil(w0 / (3 * HOUR)) * 3 * HOUR; t < d1; t += 3 * HOUR) { const dd = valueAt(g.dir, t); if (dd == null) continue; const x = 28 + ((t - w0) / (d1 - w0)) * (344 - 38); const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 0H5M1 -4L5 0L1 4'); a.setAttribute('transform', `translate(${x} 18) rotate(${(dd + 90) % 360})`); a.setAttribute('fill', 'none'); a.setAttribute('stroke', 'var(--muted)'); a.setAttribute('stroke-width', '1.5'); a.setAttribute('stroke-linecap', 'round'); svg.append(a); }
   }
   const rc = $('#ch-rain');
   if (rc && w) {
     const g = w.g, hrs = dayHrs(), qm = Math.max(0.1, Math.ceil(Math.max(0, ...hrs.map((t) => valueAt(g.qpf, t) ?? 0)) * 20) / 20);
-    timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: 100, yStep: 50, yFmt: (v) => v + '%', height: 170, nowT: now, snap: HOUR,
+    timeChart(rc, { t0: from(g.pop), t1: d1, yMin: 0, yMax: 100, yStep: 50, yFmt: (v) => v + '%', height: 170, nowT: now, snap: HOUR,
       bars: [{ pts: hrs.map((t) => ({ t, v: valueAt(g.qpf, t) != null ? (valueAt(g.qpf, t) / qm) * 100 : null })), color: 'var(--line)', opacity: 0.85 }],
       lines: [{ pts: hrs.map((t) => ({ t, v: valueAt(g.pop, t) })), color: 'var(--gust)', width: 1.8 }],
       summary: () => `<strong>Rain chance and amount</strong><span>bar height up to ${qm.toFixed(2)} in/h</span>`,
@@ -288,7 +295,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   const sc = $('#ch-swell');
   if (sc && wv) {
     const g = wv.g, hrs = dayHrs(), mx = Math.max(2, Math.ceil(Math.max(0, ...hrs.map((t) => valueAt(g.waveH, t) ?? 0))));
-    timeChart(sc, { t0: d0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 4 ? 2 : 1, unit: 'ft', height: 150, nowT: now, snap: HOUR,
+    timeChart(sc, { t0: from(g.waveH), t1: d1, yMin: 0, yMax: mx, yStep: mx > 4 ? 2 : 1, unit: 'ft', height: 150, nowT: now, snap: HOUR,
       bars: [{ pts: hrs.filter((t, i) => i % 3 === 0).map((t) => ({ t, v: valueAt(g.waveH, t), w: 3 * HOUR })), color: 'var(--line)', opacity: 0.55 }],
       summary: () => '<strong>Wave height</strong><span>3-hour steps</span>',
       readout: (t) => { const H = valueAt(g.waveH, t), T = valueAt(g.waveP, t), D = valueAt(g.swellD, t) ?? valueAt(g.waveD, t); return H == null ? { a: '—' } : { v: H, a: `${H.toFixed(1)} ft${T != null ? ', ' + Math.round(T) + ' s' : ''}`, b: D != null ? 'from ' + card(D) : '' }; } });

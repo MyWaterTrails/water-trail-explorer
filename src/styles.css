@@ -251,7 +251,7 @@ dialog.dlg::backdrop{background:#00121dc0}
 .timerow{margin-top:4px;gap:8px}
 .timerow output{font-size:16px}
 [data-theme=dark] #t-now[aria-pressed=true]{color:var(--muted);opacity:.7}
-.scrub{height:40px;margin:4px 2px 0}
+.scrub{height:40px;margin:4px 2px 10px}
 .scrub .track{top:17px}
 [data-theme=dark] .scrub .thumb{top:9.5px}
 .scrub .ev{top:6px;width:28px;height:28px;margin-left:-14px;z-index:1}
@@ -297,3 +297,5 @@ table.obs{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 0}
 table.obs th{text-align:left;font-weight:600;color:var(--muted);padding:7px 8px 7px 0;white-space:nowrap;vertical-align:top}
 table.obs td{padding:7px 0;border-top:1px solid var(--border)}table.obs th{border-top:1px solid var(--border)}
 table.obs td.t{text-align:right;color:var(--muted);white-space:nowrap;padding-left:8px;font-size:12px}
+/* Bottom navigation stays on every tab screen (Route, Trip, Settings), above the screen layer */
+body[data-screen=tab] #nav{display:block!important;z-index:11}

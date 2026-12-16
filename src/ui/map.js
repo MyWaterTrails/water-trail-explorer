@@ -5,7 +5,7 @@ import { S, set, PLACES, loc, pred, ensureCurrent, viewT, primaryStation, daySta
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowC, eventsSquare } from '../icons.js';
-import { esc, card, nm } from '../util.js';
+import { esc, card, nm, shortName } from '../util.js';
 
 let map = null, ready = false, userMoved = false;
 const markers = { cur: new Map(), tide: new Map(), data: new Map(), place: new Map(), water: null };
@@ -26,7 +26,8 @@ function restyle() {
     if (l.type === 'line' && src === 'transportation' && /road|bridge|street|highway/.test(id)) paint['line-color'] = /casing|outline/.test(id) ? '#C3CECA' : '#FFFFFF';
     if (l.type === 'symbol') {
       if (src === 'poi' || src === 'housenumber') layout.visibility = 'none';
-      if (src === 'water_name') { paint['text-color'] = '#E4F1F5'; paint['text-halo-color'] = '#306686'; paint['text-halo-width'] = 1.2; }
+      // water names sit on the water colour itself, so a light halo reads as a stroke; keep the halo the water colour
+      if (src === 'water_name' || src === 'waterway') { paint['text-color'] = '#E4F1F5'; paint['text-halo-color'] = '#306686'; paint['text-halo-width'] = 1; paint['text-halo-blur'] = 0; }
       else if (src === 'place' || src === 'transportation_name') { paint['text-color'] = '#4F636B'; paint['text-halo-color'] = '#F7F7F2'; paint['text-halo-width'] = 1.1; }
     }
     for (const [k, v] of Object.entries(paint)) try { map.setPaintProperty(l.id, k, v); } catch (e) {}
@@ -69,8 +70,10 @@ export function initMap(status) {
 function loadVisible() {
   if (!map || !S.cst || !S.layers.currents) return;
   const b = map.getBounds(), c = map.getCenter();
-  S.cst.filter((s) => b.contains([s.lon, s.lat])).sort((a, z) => nm({ lat: c.lat, lon: c.lng }, a) - nm({ lat: c.lat, lon: c.lng }, z)).slice(0, 24).forEach((s) => ensureCurrent(s));
+  S.cst.filter((s) => b.contains([s.lon, s.lat])).sort((a, z) => nm({ lat: c.lat, lon: c.lng }, a) - nm({ lat: c.lat, lon: c.lng }, z)).slice(0, 30).forEach((s) => ensureCurrent(s, dayStart(), false));
 }
+const inView = (s) => { if (!map) return false; try { return map.getBounds().contains([s.lon, s.lat]); } catch (e) { return false; } };
+let loadedFor = '';
 
 function mk(cls, html, label, onClick) {
   const el = document.createElement('button');
@@ -87,24 +90,26 @@ function upsert(store, key, lngLat, build) {
 function drop(store, keep) { for (const [k, m] of store) if (!keep.has(k)) { m.remove(); store.delete(k); } }
 
 export function renderMap() {
+  const lk = (S.cst ? S.cst.length : 0) + '|' + S.day; if (ready && S.cst && lk !== loadedFor) { loadedFor = lk; loadVisible(); }
   if (!map || !ready) return;
   const T = viewT(), L = S.layers, focusSt = primaryStation(), sel = S.focus;
   // current stations
   const keepC = new Set();
   if (L.currents && S.cst) for (const s of S.cst) {
-    const p = pred(s); if (!p) continue;
+    const p = pred(s), nmS = shortName(s.name);
+    if (!p) continue; // shown once NOAA's prediction has loaded (a loading/unavailable marker is a proposal awaiting review)
     const c = currentAt(s, p, T);
     if (!c && !p.events.length) continue;
     keepC.add(s.id);
-    const m = upsert(markers.cur, s.id, [s.lon, s.lat], () => mk('cur', '', s.name, () => handlers.station && handlers.station(s)));
+    const m = upsert(markers.cur, s.id, [s.lon, s.lat], () => mk('cur', '', nmS, () => handlers.station && handlers.station(s)));
     const el = m.getElement();
     let html, label, kind;
-    if (!c) { kind = 'ev'; html = eventsSquare + '<span class="lbl">Events</span>'; label = `${s.name}: NOAA publishes event times only here. Tap for Slack and maximum current times.`; }
-    else if (c.type === 'slack') { kind = 'slack'; html = '<i class="slack" aria-hidden="true"></i><span class="lbl">Slack</span>'; label = `${s.name}: ${slackName(p.events, c.event)}, published event`; }
+    if (!c) { kind = 'ev'; html = eventsSquare + '<span class="lbl">Events</span>'; label = `${nmS}: NOAA publishes event times only here. Tap for Slack and maximum current times.`; }
+    else if (c.type === 'slack') { kind = 'slack'; html = '<i class="slack" aria-hidden="true"></i><span class="lbl">Slack</span>'; label = `${nmS}: ${slackName(p.events, c.event)}, published event`; }
     else {
       kind = c.type; const sp = (c.kt < 0.05 ? '<0.1' : c.kt.toFixed(1)) + ' kt';
       html = `<span class="arw" data-dir="${c.dir}">${arrowC(COL[c.type])}</span><span class="lbl">${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.estimated ? '≈' : ''}${sp}</span>`;
-      label = `${s.name}: ${c.type} ${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, NOAA prediction`;
+      label = `${nmS}: ${c.type} ${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, NOAA prediction`;
     }
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
     el.className = `mk cur ${kind === 'ev' ? 'ev' : ''}${sel && sel.kind === 'station' && sel.id === s.id ? ' sel' : ''}`;

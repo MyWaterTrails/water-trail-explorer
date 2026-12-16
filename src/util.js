@@ -70,3 +70,12 @@ export function lsGet(k, d) { try { const v = localStorage.getItem(k); return v 
 export function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 export const round1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+
+/** Short station name for labels: NOAA names like "Brooklyn Bridge, 0.1 mi SE of" or "The Narrows (depth 20 ft)" become "Brooklyn Bridge", "The Narrows". */
+export function shortName(n) {
+  let s = String(n || '').replace(/\s*\((?:depth|bin|\d)[^)]*\)\s*$/i, '').trim();
+  const i = s.indexOf(',');
+  if (i > 0 && /\d|\bmi(les?)?\b|\bnmi\b|\bof\b|\boff\b|\bentrance\b|\bnear\b/i.test(s.slice(i))) s = s.slice(0, i);
+  return s.trim();
+}
+export const coordLabel = (lat, lon) => `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(4)}° ${lon < 0 ? 'W' : 'E'}`;

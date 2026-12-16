@@ -26,7 +26,7 @@ export const S = {
   screen: 'explore', // explore | notifications | route | trip | settings
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
-  obs: null, obsLatest: {}, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
+  obs: null, obsLatest: {}, cfail: {}, cevFull: {}, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
   wx: {}, waves: {}, buoy: null, water: null, alerts: null, zone: null,
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
@@ -64,14 +64,17 @@ export async function loadStations() {
   try { S.obs = await noaa.obsStations(); } catch (e) { S.obs = false; }
   emit();
 }
-export async function ensureCurrent(s, from = dayStart()) {
-  const k = s.id + '|' + from;
+/** NOAA current predictions for a station. full = 16 days of events (the inspected location's station);
+ *  otherwise a light 3-day window around the selected day, so many map stations load quickly. */
+export async function ensureCurrent(s, from = dayStart(), full = true) {
+  const k = s.id + '|' + from + '|' + full;
   if (pending.has(k)) return; pending.add(k);
   try {
-    if (!S.cev[s.id]) S.cev[s.id] = await noaa.currentEvents(s);
+    if (full && !S.cevFull[s.id]) { S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], await noaa.currentEvents(s)); S.cevFull[s.id] = true; }
+    else if (!full && !S.cevFull[s.id]) S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], await noaa.currentEvents(s, from - DAY, 72));
     if (s.type === 'H') S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], await noaa.currentSeries(s, from));
-    ok('noaa');
-  } catch (e) { fail('noaa'); pending.delete(k); }
+    delete S.cfail[s.id]; ok('noaa');
+  } catch (e) { S.cfail[s.id] = Date.now(); fail('noaa'); pending.delete(k); }
   emit();
 }
 /** Latest Actual readings for a NOAA observation station, refreshed at most every 6 minutes. */

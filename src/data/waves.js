@@ -15,6 +15,8 @@ export const HARBOR_WATER = [
   { name: 'Upper New York Bay', lat: 40.668, lon: -74.04 },
   { name: 'The Narrows', lat: 40.607, lon: -74.045 },
   { name: 'Lower New York Bay', lat: 40.53, lon: -74.05 },
+  { name: 'Sandy Hook Channel', lat: 40.475, lon: -74.0 },
+  { name: 'Ambrose Channel', lat: 40.46, lon: -73.88 },
 ];
 
 export const wavePowerKW = (hFt, tS) => (hFt == null || tS == null ? null : 0.4906 * (hFt / 3.28084) ** 2 * tS);
@@ -25,7 +27,7 @@ export async function waveGrid(loc) {
   for (const c of cands) {
     try {
       const g = await grid(await point(c.lat, c.lon));
-      if (g.waveH && g.waveH.size) return { g, at: c };
+      if (g.waveH && [...g.waveH.values()].some((v) => v != null)) return { g, at: c };
     } catch (e) {}
   }
   return null;
