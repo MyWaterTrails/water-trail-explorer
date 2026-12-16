@@ -74,7 +74,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     else if (!full && !S.cevFull[s.id]) S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], await noaa.currentEvents(s, from - DAY, 72));
     if (s.type === 'H') S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], await noaa.currentSeries(s, from));
     delete S.cfail[s.id]; ok('noaa');
-  } catch (e) { S.cfail[s.id] = Date.now(); fail('noaa'); pending.delete(k); }
+  } catch (e) { S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); fail('noaa'); pending.delete(k); }
   emit();
 }
 /** Latest Actual readings for a NOAA observation station, refreshed at most every 6 minutes. */

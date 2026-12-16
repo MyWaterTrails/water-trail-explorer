@@ -19,7 +19,7 @@ async function api(p) {
 }
 
 export async function currentStations() {
-  const c = lsGet('mwt14-cst', null);
+  const c = lsGet('mwt14-cst2', null);
   if (c && Date.now() - c.at < 14 * DAY) return c.d;
   const j = await getJSON(MDAPI + '?type=currentpredictions');
   const byId = {};
@@ -30,16 +30,16 @@ export async function currentStations() {
     if (!o || (s.depth != null && (o.depth == null || s.depth < o.depth))) byId[s.id] = s;
   }
   const d = Object.values(byId);
-  lsSet('mwt14-cst', { at: Date.now(), d });
+  lsSet('mwt14-cst2', { at: Date.now(), d });
   return d;
 }
 
 export async function tideStations() {
-  const c = lsGet('mwt14-tst', null);
+  const c = lsGet('mwt14-tst2', null);
   if (c && Date.now() - c.at < 14 * DAY) return c.d;
   const j = await getJSON(MDAPI + '?type=tidepredictions');
   const d = (j.stations || []).map((x) => ({ id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon) })).filter(inBox);
-  lsSet('mwt14-tst', { at: Date.now(), d });
+  lsSet('mwt14-tst2', { at: Date.now(), d });
   return d;
 }
 
@@ -151,7 +151,7 @@ export function slackName(events, e) { const ph = slackPhase(events, e); return 
 // Listed from NOAA's own station metadata (MDAPI types waterlevels, met and currents = real-time current meters),
 // never typed in by hand. Each type is fetched independently; one failing does not hide the others.
 export async function obsStations() {
-  const c = lsGet('mwt14-obs', null);
+  const c = lsGet('mwt14-obs2', null);
   if (c && Date.now() - c.at < 14 * DAY) return c.d;
   const types = [['waterlevels', 'wl'], ['met', 'met'], ['currents', 'cur']];
   const res = await Promise.allSettled(types.map(([t]) => getJSON(MDAPI + '?type=' + t)));
@@ -168,7 +168,7 @@ export async function obsStations() {
     }
   });
   const d = Object.values(byId);
-  lsSet('mwt14-obs', { at: Date.now(), d });
+  lsSet('mwt14-obs2', { at: Date.now(), d });
   return d;
 }
 

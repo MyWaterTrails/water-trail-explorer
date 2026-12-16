@@ -147,7 +147,7 @@ export function renderMap() {
   // places: by layer, plus the reference always
   const keepP = new Set();
   for (const p of PLACES) {
-    const isRef = S.ref.kind === 'place' && S.ref.id === p.id;
+    const isRef = S.ref.id === p.id; // reference saved by older builds may lack 'kind'
     if (!isRef && !L[p.type]) continue;
     keepP.add(p.id);
     const typeName = p.type === 'launch' ? 'Launch' : p.type === 'pullin' ? 'Pull-in' : 'Landing';

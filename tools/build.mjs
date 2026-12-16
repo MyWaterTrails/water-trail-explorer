@@ -3,7 +3,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const r = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'iife', minify: true, target: ['es2020', 'safari15'], write: false, loader: { '.json': 'json' }, legalComments: 'none' });
+const r = await build({ define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC') }, entryPoints: ['src/main.js'], bundle: true, format: 'iife', minify: true, target: ['es2020', 'safari15'], write: false, loader: { '.json': 'json' }, legalComments: 'none' });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // Inter (SIL Open Font License, src/fonts/Inter-OFL.txt), the Figma typeface, embedded so it works offline
 const inter = readFileSync('src/fonts/inter-latin-wght-normal.woff2').toString('base64');
