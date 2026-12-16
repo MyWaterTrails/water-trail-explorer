@@ -61,7 +61,7 @@ export function initMap(status) {
   });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
   map.on('move', declutter);
-  map.on('idle', declutter); // tiles drawn: re-check which stations sit on water
+  map.on('idle', () => { declutter(); placeOnWater(true); }); // tiles drawn: put stations on the water
   map.on('dragstart', () => { userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
   map.on('moveend', () => { loadVisible(); handlers.moved && handlers.moved(); });
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
@@ -203,15 +203,27 @@ function declutter() {
     o.el.classList.toggle('off', !full && !compact); o.el.classList.toggle('compact', !full && compact);
     if (full) placed.push({ ...o.p, w: 72, h: 46 }); else if (compact) placed.push({ ...o.p, w: 28, h: 28 });
   }
-  // Tide and data stations: NOAA lists some at creek heads or with rounded coordinates, which land on
-  // streets at this map's detail. Show a station only where the map draws water within a few pixels.
-  const waterLayers = (map.getStyle().layers || []).filter((l) => l['source-layer'] === 'water' || l['source-layer'] === 'waterway').map((l) => l.id);
-  if (!waterLayers.length) return; // no basemap water (offline or tests): keep every station visible
+  placeOnWater(false);
+}
+
+/** Tide and data stations: NOAA lists some at creek heads or with rounded coordinates, which fall on streets
+ *  at this map's detail. Draw each one on the nearest water the map shows (within about 50 px), keeping the
+ *  station's true position for all data. Hidden only when no water is close. search=false keeps the last offsets. */
+const waterIds = () => (map.getStyle().layers || []).filter((l) => (l['source-layer'] === 'water' || l['source-layer'] === 'waterway') && l.type !== 'symbol').map((l) => l.id);
+function placeOnWater(search) {
+  if (!map) return;
+  const ids = waterIds(); if (!ids.length) return; // no basemap water (offline or tests): leave stations where NOAA puts them
+  const wet = (x, y) => { try { return map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ids }).length > 0; } catch (e) { return true; } };
   for (const set of [markers.tide, markers.data]) for (const [, m] of set) {
-    const el = m.getElement(); if (el.classList.contains('sel')) { el.classList.remove('off'); continue; }
+    const el = m.getElement();
+    if (!search) { el.classList.toggle('off', el.dataset.dry === '1' && !el.classList.contains('sel')); continue; }
     const q = map.project(m.getLngLat());
-    let wet = true; try { wet = map.queryRenderedFeatures([[q.x - 8, q.y - 8], [q.x + 8, q.y + 8]], { layers: waterLayers }).length > 0; } catch (e) {}
-    el.classList.toggle('off', !wet);
+    let off = null;
+    if (wet(q.x, q.y)) off = [0, 0];
+    else outer: for (let r = 8; r <= 48; r += 8) for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * Math.PI, dx = Math.round(r * Math.cos(a)), dy = Math.round(r * Math.sin(a)); if (wet(q.x + dx, q.y + dy)) { off = [dx, dy]; break outer; } }
+    el.dataset.dry = off ? '0' : '1';
+    m.setOffset(off || [0, 0]);
+    el.classList.toggle('off', !off && !el.classList.contains('sel'));
   }
 }
 
