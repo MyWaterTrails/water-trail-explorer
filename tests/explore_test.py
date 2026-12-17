@@ -175,7 +175,7 @@ async def checks(p, w, h, dpr):
     rows = await ev("document.querySelectorAll('#g-tidal .evlist tbody tr').length")
     names = await ev("[...document.querySelectorAll('#g-tidal .evlist .slackr .lab span')].map(x=>x.textContent)")
     ok(f'{tag} event list names each slack before Flood or Ebb', names and all(n in ('Slack before Flood','Slack before Ebb') for n in names), str(names))
-    ok(f'{tag} tidal list has events', rows > 4, str(rows))
+    ok(f'{tag} tidal list has events', rows >= 2, str(rows))  # today's list starts at the last current event, so late in the day it is short
     fl = await ev("""(()=>{const S=window.__mwt.S, now=Date.now(); const evs=[...document.querySelectorAll('#g-tidal .evlist [data-event]')].map(b=>+b.dataset.event);
       const ids=Object.keys(S.cev); const all=ids.flatMap(k=>S.cev[k]).filter(e=>e.t<=now).map(e=>e.t); const past=evs.filter(t=>t<=now);
       return {first:evs[0], pastCur: past.filter(t=>all.includes(t)).length, earliestPast: past.length?Math.min(...past):null}})()""")
