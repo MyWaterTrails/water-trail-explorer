@@ -1,6 +1,6 @@
 """Functional browser tests for the fresh Explore build. Fixture data only (see fixtures.py); not live NOAA/NWS.
 Usage: python3 tests/explore_test.py [360 375 393 430 820 1280 data]"""
-import asyncio, json, sys
+import asyncio, json, re, sys
 sys.path.insert(0, 'tests')
 import fixtures as F
 from playwright.async_api import async_playwright
@@ -46,7 +46,19 @@ async def checks(p, w, h, dpr):
 
     # map labels say Flood/Ebb/Slack
     ml = await ev("[...document.querySelectorAll('.mk.cur:not(.off) .lbl')].map(e=>e.textContent)")
-    ok(f'{tag} map current labels name the phase', ml and all(x.split()[0] in ('Flood', 'Ebb', 'Slack', 'Events') for x in ml), str(ml))
+    ok(f'{tag} map current badges show speed in kt or Slack', ml and all(re.fullmatch(r'(≈)?(<0\.1|\d+\.\d) kt|Slack|Events', x) for x in ml), str(ml))
+    await pg.wait_for_timeout(1500)
+    sub = await ev("[...document.querySelectorAll('.mk.cur')].filter(e=>/^Test /.test(e.getAttribute('aria-label'))).map(e=>e.getAttribute('aria-label'))")
+    shapes = await ev("[...document.querySelectorAll('.mk.cur .arw')].map(a=>a.dataset.shape)")
+    ok(f'{tag} every loaded current station draws an arrow or Slack bar (not only harmonic stations)', len(shapes) >= (5 if w >= 820 else 2) and sub and all(x in ('arrow', 'bar') for x in shapes), str(shapes))
+    ok(f'{tag} subordinate stations without a NOAA series show an estimate between published times', sub and all(('estimated between NOAA published times' in x) or ('Slack' in x) for x in sub), str(sub))
+    gaps = await ev("[...document.querySelectorAll('.mk.cur:not(.off):not(.compact)')].map(e=>{const g=e.querySelector('.arw path, .arw rect'), svg=g.ownerSVGElement, m=g.getScreenCTM(), n=g.getTotalLength(); let low=-1e9; for(let i=0;i<=200;i++){const q=g.getPointAtLength(n*i/200), pt=svg.createSVGPoint(); pt.x=q.x; pt.y=q.y; low=Math.max(low, pt.matrixTransform(m).y)} return Math.round(e.querySelector('.lbl').getBoundingClientRect().top-low)})")
+    ok(f'{tag} speed badge sits about 3 px below its arrow', gaps and all(1 <= g <= 5 for g in gaps), str(gaps))
+    sizes = await ev("[...document.querySelectorAll('.mk.cur')].map(e=>e.getBoundingClientRect().width)")
+    ok(f'{tag} arrows sized 38 to 56 px by speed', sizes and all(37 <= w <= 57 for w in sizes), str(sizes))
+    bst = await ev("(()=>{const l=document.querySelector('.mk.cur .lbl');if(!l)return '';const c=getComputedStyle(l);return c.fontSize+'|'+c.color+'|'+c.backgroundColor})()")
+    ok(f'{tag} badge is 11px white on the sheet colour', bst == '11px|rgb(255, 255, 255)|rgb(11, 34, 48)', bst)
+    ok(f'{tag} tide height marker is a rounded square', await ev("[...document.querySelectorAll('.mk.tide svg rect')].every(r=>+r.getAttribute('rx')>0) && document.querySelectorAll('.mk.tide svg rect').length>0") or not await ev("document.querySelectorAll('.mk.tide').length"))
 
     # DeepZoom-style slider: whole day, 15-minute steps, no tick labels, no Slack button
     ok(f'{tag} no Slack button in the time row', await ev("!document.getElementById('t-slack')"))
@@ -92,14 +104,14 @@ async def checks(p, w, h, dpr):
     await pg.mouse.click(mp[0], mp[1]); await pg.wait_for_timeout(700)
     f = await S('focus')
     ok(f'{tag} tapping water inspects an area', f and f['kind'] == 'water', str(f and f['name']))
-    ok(f'{tag} tapped water is named by its NOAA station, shortened', f and ',' not in f['name'] and ' mi ' not in f['name'] and (f['name'].startswith('Near ') or f['name'] in ('Brooklyn Bridge', 'The Battery', 'Buttermilk Channel')), str(f and f['name']))
+    ok(f'{tag} tapped water is named by its NOAA station, shortened', f and ',' not in f['name'] and ' mi ' not in f['name'] and (f['name'].startswith('Near ') or f['name'] in ('Brooklyn Bridge', 'The Battery', 'Buttermilk Channel') or f['name'].startswith('Test ')), str(f and f['name']))
     ok(f'{tag} coordinates read N and W', f and '° N, ' in f['sub'] and f['sub'].endswith('° W'), str(f and f['sub']))
     await setS("{focus:null}"); await pg.wait_for_timeout(300)
 
     # layers
     await pg.click('#c-layers'); await pg.wait_for_timeout(300)
     names = await ev("[...document.querySelectorAll('#ov-layers .lrow b')].map(e=>e.textContent)")
-    ok(f'{tag} layers: Current arrows, Data stations, Tide stations, Spatial currents, Launches, Landings, Pull-ins', names == ['Current arrows', 'Data stations', 'Tide stations', 'Spatial currents', 'Launches', 'Landings', 'Pull-ins'], str(names))
+    ok(f'{tag} layers: Current arrows, Data stations, Tide height, Spatial currents, Launches, Landings, Pull-ins', names == ['Current arrows', 'Data stations', 'Tide height', 'Spatial currents', 'Launches', 'Landings', 'Pull-ins'], str(names))
     on = await ev("[...document.querySelectorAll('#ov-layers .lrow')].filter(b=>b.getAttribute('aria-checked')==='true').map(b=>b.dataset.layer)")
     ok(f'{tag} default layers: current arrows, data stations and tide stations', on == ['currents', 'data', 'tides'], str(on))
     nplace = await ev("document.querySelectorAll('.mk.place').length")

@@ -14,7 +14,13 @@ iso = lambda t: t.strftime('%Y-%m-%dT%H:%M:%S+00:00')
 STYLE = {"version": 8, "sources": {}, "layers": [{"id": "background", "type": "background", "paint": {"background-color": "#dfe7ea"}}]}
 CUR = [{"id": "NYH1929", "name": "Brooklyn Bridge", "lat": 40.7060, "lng": -73.9980, "currbin": 1, "type": "H", "depth": 8},
        {"id": "NYH1927", "name": "The Battery, 0.2 mi W of", "lat": 40.7010, "lng": -74.0190, "currbin": 1, "type": "H", "depth": 8},
-       {"id": "NYH1931", "name": "Buttermilk Channel", "lat": 40.6870, "lng": -74.0180, "currbin": 1, "type": "S", "depth": 8}]
+       {"id": "NYH1931", "name": "Buttermilk Channel", "lat": 40.6870, "lng": -74.0180, "currbin": 1, "type": "S", "depth": 8},
+       # subordinate stations where NOAA declines a 6-minute series: the map estimates between published events (Table 3)
+       {"id": "SUB0001", "name": "Test East River, Wallabout", "lat": 40.7040, "lng": -73.9790, "currbin": 1, "type": "S", "depth": 8},
+       {"id": "SUB0002", "name": "Test Governors Island, NE of", "lat": 40.6950, "lng": -74.0090, "currbin": 1, "type": "S", "depth": 8},
+       {"id": "SUB0003", "name": "Test Hudson River, Pier 25", "lat": 40.7200, "lng": -74.0180, "currbin": 1, "type": "S", "depth": 8},
+       {"id": "SUB0004", "name": "Test Red Hook Channel", "lat": 40.6750, "lng": -74.0250, "currbin": 1, "type": "S", "depth": 8}]
+NO_SERIES = {'SUB0001', 'SUB0002', 'SUB0003', 'SUB0004'}
 TIDE = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
 WL = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8516945", "name": "Kings Point", "lat": 40.8103, "lng": -73.7649}]
 MET = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
@@ -23,7 +29,7 @@ CYCLE = 744  # minutes between slacks of the same kind, x2
 
 
 def cur_events(station, start):
-    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21}[station]
+    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95}[station]
     out = []
     for k in range(-10, 70):
         t = SLACK + dt.timedelta(minutes=186 * k + off)
@@ -34,7 +40,7 @@ def cur_events(station, start):
 
 
 def cur_series(station, start):
-    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21}[station]
+    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95}[station]
     out, t = [], start
     while t < start + dt.timedelta(hours=36):
         ph = (t - SLACK - dt.timedelta(minutes=off)).total_seconds() / (CYCLE * 60) * 2 * math.pi
@@ -93,7 +99,8 @@ async def install(pg, mode='up'):
             else: body = {"data": [{"t": t, "s": "11.5", "d": "250.0", "dr": "WSW", "g": "16.2"} if pr == 'wind' else {"t": t, "s": "1.6", "d": "205.0", "b": "3"} if pr == 'currents' else {"t": t, "v": "3.42" if pr == 'water_level' else "41.0"}]}
         elif q.get('product') == 'currents_predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
-            body = {"current_predictions": {"cp": cur_events(q['station'], start) if q.get('interval') == 'MAX_SLACK' else cur_series(q['station'], start)}}
+            if q.get('interval') != 'MAX_SLACK' and q['station'] in NO_SERIES: body = {"error": {"message": "Interval not available for this station."}}
+            else: body = {"current_predictions": {"cp": cur_events(q['station'], start) if q.get('interval') == 'MAX_SLACK' else cur_series(q['station'], start)}}
         elif q.get('product') == 'predictions':
             start = dt.datetime.strptime(q['begin_date'], '%Y%m%d').replace(tzinfo=dt.timezone.utc)
             body = {"predictions": tide_hilo(start) if q.get('interval') == 'hilo' else tide_series(start)}

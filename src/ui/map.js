@@ -4,7 +4,7 @@
 import { S, set, PLACES, loc, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
-import { arrowC, eventsSquare } from '../icons.js';
+import { eventsSquare, arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
 
 let map = null, ready = false, userMoved = false;
@@ -114,14 +114,19 @@ export function renderMap() {
     keepC.add(s.id);
     const m = upsert(markers.cur, s.id, [s.lon, s.lat], () => mk('cur', '', nmS, () => handlers.station && handlers.station(s)));
     const el = m.getElement();
-    let html, label, kind;
+    let html, label, kind, size = 38;
     if (!c) { kind = 'ev'; html = eventsSquare + '<span class="lbl">Events</span>'; label = `${nmS}: NOAA publishes event times only here. Tap for Slack and maximum current times.`; }
-    else if (c.type === 'slack') { kind = 'slack'; html = '<i class="slack" aria-hidden="true"></i><span class="lbl">Slack</span>'; label = `${nmS}: ${slackName(p.events, c.event)}, published event`; }
-    else {
-      kind = c.type; const sp = (c.kt < 0.05 ? '<0.1' : c.kt.toFixed(1)) + ' kt';
-      html = `<span class="arw" data-dir="${c.dir}">${arrowC(COL[c.type])}</span><span class="lbl">${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.estimated ? '≈' : ''}${sp}</span>`;
-      label = `${nmS}: ${c.type} ${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, NOAA prediction`;
+    else if (c.type === 'slack') {
+      kind = 'slack'; size = 38;
+      html = `<span class="arw" data-dir="${c.dir ?? 0}" data-shape="bar">${slackBar}</span><span class="lbl">Slack</span>`;
+      label = `${nmS}: ${slackName(p.events, c.event)}${c.event ? ', NOAA published time' : ', estimated'}`;
+    } else {
+      kind = c.type; size = Math.round(38 + 18 * Math.min(1, c.kt / 3.5)); // 38 px at slack-ish speeds up to 56 px at 3.5 kt and over
+      const sp = (c.kt < 0.05 ? '<0.1' : c.kt.toFixed(1)) + ' kt';
+      html = `<span class="arw" data-dir="${c.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">${c.estimated ? '≈' : ''}${sp}</span>`;
+      label = `${nmS}: ${c.type} ${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, ${c.source === 'table3' ? 'estimated between NOAA published times' : 'NOAA prediction'}`;
     }
+    el.style.setProperty('--s', size + 'px');
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
     el.className = `mk cur ${kind === 'ev' ? 'ev' : ''}${sel && sel.kind === 'station' && sel.id === s.id ? ' sel' : ''}`;
     el.dataset.h = s.type === 'H' ? 1 : 0; el.dataset.focus = focusSt && focusSt.id === s.id ? 1 : 0;
@@ -133,7 +138,7 @@ export function renderMap() {
   if (L.tides && S.tst) for (const t of S.tst) {
     if (obsIds.has(t.id)) continue; // the data station marker covers this location; its details link to Tide Height
     keepT.add(t.id);
-    upsert(markers.tide, t.id, [t.lon, t.lat], () => mk('tide', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2M4 16c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', `NOAA tide station ${t.name}. Tide Height`, () => handlers.tide && handlers.tide(t)));
+    upsert(markers.tide, t.id, [t.lon, t.lat], () => mk('tide', tideSquare, `NOAA tide station ${t.name}. Tide Height`, () => handlers.tide && handlers.tide(t)));
   }
   drop(markers.tide, keepT);
   // NOAA observation (data) stations: Actual readings
@@ -186,7 +191,15 @@ export function renderMap() {
 /** Arrows point TO the flow direction relative to geographic north while the map rotates. */
 function orient() {
   const b = map ? map.getBearing() : 0;
-  for (const [, m] of markers.cur) { const a = m.getElement().querySelector('.arw'); if (a) a.style.transform = `rotate(${+a.dataset.dir - b}deg)`; }
+  for (const [, m] of markers.cur) {
+    const el = m.getElement(), a = el.querySelector('.arw'); if (!a) continue;
+    const r = +a.dataset.dir - b, size = parseFloat(el.style.getPropertyValue('--s')) || 38;
+    a.style.transform = `rotate(${r}deg)`;
+    // badge 3 px below the lowest point of the rotated shape
+    const rad = (r * Math.PI) / 180, pts = a.dataset.shape === 'bar' ? BAR_PTS : ARROW_PTS;
+    const low = Math.max(...pts.map(([x, y]) => x * Math.sin(rad) + y * Math.cos(rad)));
+    const l = el.querySelector('.lbl'); if (l) l.style.top = `${size / 2 + (low * size) / 36 + 3}px`;
+  }
 }
 
 /** Screen-space declutter for current markers: selected, then the dock's station, then harmonic stations win. */
@@ -198,10 +211,10 @@ function declutter() {
   // Full marker (arrow + label) where it fits; otherwise the arrow alone; hidden only when even the arrow would overlap.
   for (const o of list) {
     const sel = o.el.classList.contains('sel'), underCtrls = o.p.x > W - 64 && o.p.y < 230;
-    const full = sel || (!underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 72) / 2 && Math.abs(q.y - o.p.y) < (q.h + 46) / 2));
-    const compact = !full && !underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 28) / 2 && Math.abs(q.y - o.p.y) < (q.h + 28) / 2);
+    const full = sel || (!underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 64) / 2 && Math.abs(q.y - o.p.y) < (q.h + 76) / 2));
+    const compact = !full && !underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 44) / 2 && Math.abs(q.y - o.p.y) < (q.h + 44) / 2);
     o.el.classList.toggle('off', !full && !compact); o.el.classList.toggle('compact', !full && compact);
-    if (full) placed.push({ ...o.p, w: 72, h: 46 }); else if (compact) placed.push({ ...o.p, w: 28, h: 28 });
+    if (full) placed.push({ ...o.p, w: 64, h: 76 }); else if (compact) placed.push({ ...o.p, w: 44, h: 44 });
   }
   placeOnWater(false);
 }

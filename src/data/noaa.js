@@ -62,33 +62,54 @@ export async function currentEvents(s, from = Date.now() - DAY, hours = 16 * 24)
 }
 /** Merge event lists by time, keeping one entry per published event. */
 export function mergeEvents(a, b) { const m = new Map(); for (const e of [...(a || []), ...(b || [])]) m.set(e.t + e.ty, e); return [...m.values()].sort((x, y) => x.t - y.t); }
-/** Native 6-minute series for a harmonic station, for the 36 hours starting at `from` (ms). */
+/** NOAA's 6-minute series for the 36 hours starting at `from` (ms). Harmonic stations always have one; NOAA may also
+ *  compute one for a subordinate station. If NOAA declines, return [] and the map estimates between published events. */
 export async function currentSeries(s, from) {
-  if (s.type !== 'H') return [];
   const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), range: '36', interval: '6' };
   if (s.bin != null) p.bin = s.bin;
-  return cached(`mwt14-cps-${s.id}-${ymd(from)}`, 6 * 3600e3, async () => parseCurrent(await api(p), false));
+  const get = async () => parseCurrent(await api(p), false);
+  if (s.type === 'H') return cached(`mwt14-cps-${s.id}-${ymd(from)}`, 6 * 3600e3, get);
+  return cached(`mwt14-cps-${s.id}-${ymd(from)}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
 }
 /** Merge series chunks into one sorted, de-duplicated array. */
 export const mergeSeries = (...arrs) => { const m = new Map(); for (const a of arrs) for (const e of a || []) m.set(e.t, e); return [...m.values()].sort((a, b) => a.t - b.t); };
 
-/** Current at time t for a station: {kt, type: flood|ebb|slack, dir (TO), estimated, source} or null. */
+const HALF_STEP = 7.5 * 60e3; // the slider moves in 15-minute steps
+/** Speed at t between two published events, by the method of NOAA's Tidal Current Tables (Table 3):
+ *  current rises from slack to maximum, and falls from maximum to slack, along a sine curve. */
+function table3(ev, t) {
+  const k = ev.findIndex((e) => e.t > t);
+  if (k <= 0) return null;
+  const a = ev[k - 1], b = ev[k], span = b.t - a.t;
+  if (span <= 0 || span > 9 * 3600e3) return null; // no published neighbour close enough: show nothing
+  if (a.ty === 'slack' && b.ty !== 'slack') return { v: b.v * Math.sin((Math.PI / 2) * (t - a.t) / span), row: b };
+  if (a.ty !== 'slack' && b.ty === 'slack') return { v: a.v * Math.sin((Math.PI / 2) * (b.t - t) / span), row: a };
+  return null; // max to max (the current does not reach slack) or slack to slack: NOAA gives no basis for a speed
+}
+/** Current at time t for a station: {kt, type: flood|ebb|slack, dir (TO), estimated, source} or null.
+ *  Order: a published Slack within this 15-minute step; NOAA's 6-minute series; the Table 3 estimate between events. */
 export function currentAt(s, pred, t) {
   if (!pred) return null;
   const ev = pred.events || [], series = pred.series || [];
+  const floodDir = ev.map((e) => e.fd).find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
   const exact = ev.find((e) => e.t === t);
-  if (exact?.ty === 'slack') return { kt: 0, type: 'slack', dir: null, estimated: false, source: 'event', event: exact };
+  const slack = exact?.ty === 'slack' ? exact : ev.find((e) => e.ty === 'slack' && Math.abs(e.t - t) < HALF_STEP);
+  if (slack) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: false, source: 'event', event: slack };
   let v, row = exact, estimated = false, source = 'event';
   if (exact) v = exact.v;
-  else if (s.type === 'H' && series.length) {
-    const k = series.findIndex((e) => e.t >= t);
-    if (k < 0) return null;
-    if (series[k].t === t) { row = series[k]; v = row.v; source = 'series'; }
+  else {
+    const k = series.length ? series.findIndex((e) => e.t >= t) : -1;
+    if (k >= 0 && series[k].t === t) { row = series[k]; v = row.v; source = 'series'; }
     else if (k > 0 && series[k].t - series[k - 1].t <= 6 * 60e3 + 1000) {
-      const a = series[k - 1], b = series[k]; row = a; v = a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t); estimated = true; source = 'series';
-    } else return null;
-  } else return null;
-  if (!Number.isFinite(v) || v === 0) return null;
+      const a = series[k - 1], b = series[k]; row = a; v = a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t); source = 'series'; // within NOAA's own 6-minute curve: not an estimate
+    } else {
+      const e = table3(ev, t);
+      if (!e) return null;
+      v = e.v; row = e.row; estimated = true; source = 'table3';
+    }
+  }
+  if (!Number.isFinite(v)) return null;
+  if (Math.abs(v) < 0.05) return { kt: 0, type: 'slack', dir: floodDir ?? null, estimated: true, source, event: null };
   const type = v > 0 ? 'flood' : 'ebb', f = type === 'flood' ? 'fd' : 'ed';
   const dir = [row?.[f], ...ev.map((e) => e[f])].find((x) => Number.isFinite(x) && x >= 0 && x <= 360);
   if (dir == null) return null;

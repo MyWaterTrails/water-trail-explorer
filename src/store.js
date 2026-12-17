@@ -72,7 +72,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
   try {
     if (full && !S.cevFull[s.id]) { S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], await noaa.currentEvents(s)); S.cevFull[s.id] = true; }
     else if (!full && !S.cevFull[s.id]) S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], await noaa.currentEvents(s, from - DAY, 72));
-    if (s.type === 'H') S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], await noaa.currentSeries(s, from));
+    S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], await noaa.currentSeries(s, from));
     delete S.cfail[s.id]; ok('noaa');
   } catch (e) { S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); fail('noaa'); pending.delete(k); }
   emit();

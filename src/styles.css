@@ -28,19 +28,24 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 /* map markers (HTML, screen-aligned) */
 .mk{position:relative;border:0;background:none;padding:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
 .mk .lbl{position:absolute;left:50%;top:38px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;padding:2px 6px;border-radius:10px;background:#fffffff0;color:#153D38;box-shadow:0 1px 3px #0002;pointer-events:none;font-variant-numeric:tabular-nums}
-.mk.cur svg{width:30px;height:30px;overflow:visible}
+.mk.cur{width:var(--s,38px);height:var(--s,38px)}
+.mk.cur .arw{display:block;width:100%;height:100%}
+.mk.cur .arw svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 2px #0005)}
+.mk.cur .lbl{top:auto;height:20px;line-height:20px;padding:0 8px;box-sizing:border-box;font-size:11px;font-weight:700;background:#0B2230;color:#fff;border:1px solid #365364;box-shadow:0 1px 3px #0004}
+.mk.cur.sel::after{inset:-4px}
 .mk.sel::after{content:"";position:absolute;inset:4px;border-radius:50%;box-shadow:0 0 0 3px #B8F35D}
 .mk.off{visibility:hidden}
 .mk .slack{position:relative;width:13px;height:13px;border-radius:50%;border:2.4px solid var(--slack-map);box-shadow:0 0 0 1.5px #183E50,inset 0 0 0 1px #183E50}
 .mk .slack::before,.mk .slack::after{content:"";position:absolute;top:3.2px;width:6px;height:2.4px;background:var(--slack-map);box-shadow:0 0 0 1.2px #183E50}
 .mk .slack::before{left:-10px}.mk .slack::after{right:-10px}
 .mk.ev svg{width:22px;height:22px}
-.mk.tide svg{width:20px;height:20px;padding:3px;border-radius:6px;background:var(--marine);color:#fff;box-shadow:0 0 0 1.5px #fff,0 1px 4px #0005;box-sizing:content-box}
+.mk.tide svg{width:24px;height:24px;filter:drop-shadow(0 1px 2px #0005)}
 .mk.place i{display:block;width:13px;height:13px;border-radius:50%;background:#1258b8;box-shadow:0 0 0 2px #fff,0 1px 4px #0005}
 .mk.place.landing i{border-radius:2px;rotate:45deg;background:#f4bd12;box-shadow:0 0 0 1.5px #3b2f00,0 1px 4px #0005}
 .mk.place.pullin i{border-radius:2px;rotate:45deg;background:#fff;box-shadow:inset 0 0 0 2.5px #f4bd12,0 0 0 1.5px #3b2f00}
-.mk.place.ref i{width:16px;height:16px;background:#153D38;box-shadow:0 0 0 2px #B8F35D,0 1px 4px #0005;border-radius:50%;rotate:0deg}
-.mk.place .lbl{top:30px}.mk.place.ref .lbl{background:#153D38;color:#fff}
+.mk.place.ref i{width:20px;height:20px;background:#fff;box-shadow:0 0 0 1.5px #0B2230,0 1px 4px #0006;border-radius:50% 50% 50% 0;rotate:-45deg;translate:0 -10px;display:grid;place-items:center}
+.mk.place.ref i::after{content:"";width:8px;height:8px;border-radius:50%;background:#0B2230}
+.mk.place .lbl{top:30px}.mk.place.ref .lbl{background:#0B2230;color:#fff;top:26px}
 .mk.water i{width:14px;height:14px;border-radius:50%;background:#B8F35D;box-shadow:0 0 0 2px #153D38}
 
 /* ---------- sheet ---------- */
