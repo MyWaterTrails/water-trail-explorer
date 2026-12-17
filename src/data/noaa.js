@@ -1,8 +1,8 @@
 // NOAA CO-OPS: current stations and predictions, tide stations and predictions, water temperature.
 // Ported from Water Trail Explorer. Rules kept: harmonic stations use NOAA's native six-minute series with linear
-// interpolation only between adjacent samples (marked estimated); subordinate stations are event-only; Slack exists
-// only at a published Slack event time and is never inferred from tide or low speed.
-import { getJSON, cached, lsGet, lsSet, DAY } from '../util.js';
+// interpolation between adjacent samples; other stations use NOAA's series when offered, otherwise the Table 3
+// estimate between published Slack and Max (marked estimated). Slack is shown for a published Slack in the step.
+import { getJSON, cached, lsGet, lsSet, DAY, nm } from '../util.js';
 
 export const NOAA = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 export const MDAPI = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json';
@@ -18,19 +18,28 @@ async function api(p) {
   return j;
 }
 
+/** Every NOAA current prediction station in the harbor box, one entry per station (shallowest bin), as the earlier
+ *  Explorer did. No filter on NOAA's type code: v14 kept only "H" and "S" and lost stations NOAA codes otherwise.
+ *  Stations within about half a nautical mile of a kept one are dropped, harmonic stations first.
+ *  stationTypes records what NOAA sent, for the diagnostics page. */
+export let stationTypes = {};
 export async function currentStations() {
-  const c = lsGet('mwt14-cst2', null);
-  if (c && Date.now() - c.at < 14 * DAY) return c.d;
+  const c = lsGet('mwt14-cst3', null);
+  if (c && Date.now() - c.at < 14 * DAY) { stationTypes = c.types || {}; return c.d; }
   const j = await getJSON(MDAPI + '?type=currentpredictions');
-  const byId = {};
+  const byId = {}, types = {};
   for (const x of j.stations || []) {
     const s = { id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon), bin: x.currbin ?? null, depth: x.depth != null ? +x.depth : null, type: x.type || null };
-    if (!inBox(s) || !(s.type === 'H' || s.type === 'S')) continue;
+    if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon) || !inBox(s)) continue;
     const o = byId[s.id]; // shallowest bin: paddlers are at the surface
     if (!o || (s.depth != null && (o.depth == null || s.depth < o.depth))) byId[s.id] = s;
   }
-  const d = Object.values(byId);
-  lsSet('mwt14-cst2', { at: Date.now(), d });
+  for (const s of Object.values(byId)) types[s.type ?? 'none'] = (types[s.type ?? 'none'] || 0) + 1;
+  const all = Object.values(byId).sort((a, b) => (a.type === 'H' ? 0 : 1) - (b.type === 'H' ? 0 : 1));
+  const d = [];
+  for (const s of all) if (!d.some((k) => nm(k, s) < 0.55)) d.push(s);
+  types.kept = d.length; stationTypes = types;
+  lsSet('mwt14-cst3', { at: Date.now(), d, types });
   return d;
 }
 

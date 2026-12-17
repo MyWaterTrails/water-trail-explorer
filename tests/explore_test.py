@@ -49,6 +49,16 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} map current badges show speed in kt or Slack', ml and all(re.fullmatch(r'(≈)?(<0\.1|\d+\.\d) kt|Slack|Events', x) for x in ml), str(ml))
     await pg.wait_for_timeout(1500)
     sub = await ev("[...document.querySelectorAll('.mk.cur')].filter(e=>/^Test /.test(e.getAttribute('aria-label'))).map(e=>e.getAttribute('aria-label'))")
+    ids = await ev("(window.__mwt.S.cst||[]).map(x=>x.id)")
+    if w >= 1280:
+        sc = await ev("(()=>{const m=window.__mwt.getMap();const shown=[...document.querySelectorAll('.mk.cur:not(.off)')].length;const n=+(/supporting arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1];return {shown,n,model:!!window.__mwt.S.model,z:m.getZoom()}})()")
+        ok(f'{tag} supporting arrows: at most 3 per shown station arrow', sc['n'] >= 0 and sc['n'] <= 3 * sc['shown'], str(sc))
+        await ev("window.__mwt.getMap().jumpTo({zoom:11})"); await pg.wait_for_timeout(1500)
+        z11 = await ev("+(/supporting arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1]")
+        ok(f'{tag} supporting arrows: none when zoomed far out', z11 == 0, str(z11))
+        await ev("window.__mwt.getMap().jumpTo({zoom:13.6})"); await pg.wait_for_timeout(1200)
+    ok(f'{tag} stations with other NOAA type codes or none are kept', 'SUB0005' in ids and 'SUB0006' in ids, str(ids))
+    ok(f'{tag} a duplicate within half a mile of a harmonic station is dropped', 'SUB0007' not in ids and 'NYH1929' in ids, str(ids))
     shapes = await ev("[...document.querySelectorAll('.mk.cur .arw')].map(a=>a.dataset.shape)")
     ok(f'{tag} every loaded current station draws an arrow or Slack bar (not only harmonic stations)', len(shapes) >= (5 if w >= 820 else 2) and sub and all(x in ('arrow', 'bar') for x in shapes), str(shapes))
     ok(f'{tag} subordinate stations without a NOAA series show an estimate between published times', sub and all(('estimated between NOAA published times' in x) or ('Slack' in x) for x in sub), str(sub))
@@ -215,6 +225,10 @@ async def checks(p, w, h, dpr):
 
 async def data_states(p):
     b, ctx, pg, errs = await open_page(p, 393, 852, 3)
+    await pg.evaluate("location.hash='diag'"); await pg.wait_for_timeout(800)
+    dg = await pg.text_content('#screen') or await pg.evaluate("document.body.innerText")
+    ok('diagnostics: shows NOAA type codes, markers drawn and the water check', 'NOAA type codes received' in dg and 'drawn on the map now' in dg and 'Water check' in dg and 'supporting arrows' in dg, dg[:300])
+    await pg.evaluate("location.hash='explore'"); await pg.wait_for_timeout(500)
     await ctx.set_offline(True); await pg.evaluate("dispatchEvent(new Event('offline'))"); await pg.wait_for_timeout(500)
     msg = (await pg.text_content('#net') or '').strip()
     ok('offline: status shown', msg.startswith('No connection'), msg)

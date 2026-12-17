@@ -19,8 +19,13 @@ CUR = [{"id": "NYH1929", "name": "Brooklyn Bridge", "lat": 40.7060, "lng": -73.9
        {"id": "SUB0001", "name": "Test East River, Wallabout", "lat": 40.7040, "lng": -73.9790, "currbin": 1, "type": "S", "depth": 8},
        {"id": "SUB0002", "name": "Test Governors Island, NE of", "lat": 40.6950, "lng": -74.0090, "currbin": 1, "type": "S", "depth": 8},
        {"id": "SUB0003", "name": "Test Hudson River, Pier 25", "lat": 40.7200, "lng": -74.0180, "currbin": 1, "type": "S", "depth": 8},
-       {"id": "SUB0004", "name": "Test Red Hook Channel", "lat": 40.6750, "lng": -74.0250, "currbin": 1, "type": "S", "depth": 8}]
-NO_SERIES = {'SUB0001', 'SUB0002', 'SUB0003', 'SUB0004'}
+       {"id": "SUB0004", "name": "Test Red Hook Channel", "lat": 40.6750, "lng": -74.0250, "currbin": 1, "type": "S", "depth": 8},
+       # NOAA type codes other than H and S, and a missing code: these must still show (v14 lost them)
+       {"id": "SUB0005", "name": "Test Hudson River, Pier 40", "lat": 40.7300, "lng": -74.0150, "currbin": 1, "type": "W", "depth": 8},
+       {"id": "SUB0006", "name": "Test Upper Bay, Liberty", "lat": 40.6900, "lng": -74.0400, "currbin": 1, "depth": 8},
+       # a second entry within half a mile of Brooklyn Bridge: dropped in favour of the harmonic station
+       {"id": "SUB0007", "name": "Test East River, near Brooklyn Bridge", "lat": 40.7055, "lng": -73.9960, "currbin": 1, "type": "S", "depth": 8}]
+NO_SERIES = {'SUB0001', 'SUB0002', 'SUB0003', 'SUB0004', 'SUB0005', 'SUB0006', 'SUB0007'}
 TIDE = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
 WL = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}, {"id": "8516945", "name": "Kings Point", "lat": 40.8103, "lng": -73.7649}]
 MET = [{"id": "8518750", "name": "The Battery", "lat": 40.7006, "lng": -74.0142}]
@@ -29,7 +34,7 @@ CYCLE = 744  # minutes between slacks of the same kind, x2
 
 
 def cur_events(station, start):
-    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95}[station]
+    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95, 'SUB0005': 110, 'SUB0006': 130, 'SUB0007': 5}[station]
     out = []
     for k in range(-10, 70):
         t = SLACK + dt.timedelta(minutes=186 * k + off)
@@ -40,7 +45,7 @@ def cur_events(station, start):
 
 
 def cur_series(station, start):
-    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95}[station]
+    off = {'NYH1929': 0, 'NYH1927': 9, 'NYH1931': 21, 'SUB0001': 35, 'SUB0002': 50, 'SUB0003': 70, 'SUB0004': 95, 'SUB0005': 110, 'SUB0006': 130, 'SUB0007': 5}[station]
     out, t = [], start
     while t < start + dt.timedelta(hours=36):
         ph = (t - SLACK - dt.timedelta(minutes=off)).total_seconds() / (CYCLE * 60) * 2 * math.pi
