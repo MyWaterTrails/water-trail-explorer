@@ -29,6 +29,17 @@ const mapPad = () => (innerWidth >= 900 ? 0 : visible(S.sheet === 'expanded' ? '
 const TABS = [['explore', 'Explore', I.explore], ['route', 'Route', I.route], ['trip', 'Trip', I.trip], ['settings', 'Settings', I.settings]];
 $('#nav .bar').innerHTML = TABS.map(([k, n, ic]) => `<a href="#${k}" data-tab="${k}" aria-label="${n}">${ic}<span>${n}</span></a>`).join('');
 function go(screen) { if (location.hash.slice(1) !== screen) location.hash = screen; else route(); }
+/** What the phone actually renders, to compare with the design (11 px badge, 38 to 56 px arrows). */
+function displayCheck() {
+  const vv = window.visualViewport, l = document.querySelector('.mk.cur .lbl'), a = document.querySelector('.mk.cur .arw');
+  const row = (k, v) => `<li>${k}: ${esc(String(v))}</li>`;
+  let out = row('Screen', `${innerWidth} × ${innerHeight} px · pixel ratio ${devicePixelRatio} · zoom ${vv ? vv.scale.toFixed(2) : 'n/a'}`);
+  if (l) { const c = getComputedStyle(l), r = l.getBoundingClientRect(); out += row('Speed badge text', `${c.fontSize} ${c.fontWeight} ${c.fontFamily.split(',')[0]} · badge ${Math.round(r.width)} × ${Math.round(r.height)} px · text adjust ${c.webkitTextSizeAdjust || c.textSizeAdjust || 'n/a'}`); }
+  else out += row('Speed badge text', 'no current arrow on screen');
+  if (a) out += row('Arrow size', `${a.offsetWidth} × ${a.offsetHeight} px (unrotated)`);
+  const t = document.querySelector('#t-label'); if (t) out += row('Sheet time text', getComputedStyle(t).fontSize);
+  return out;
+}
 function route() {
   const h = location.hash.slice(1) || 'explore', scr = $('#screen');
   const tab = ['route', 'trip', 'settings'].includes(h) ? h : 'explore';
@@ -45,6 +56,7 @@ function route() {
       .map(({ x, d }) => `<li>${esc(x.id)} ${esc(shortName(x.name))} · ${x.type} · bin ${x.bin ?? '-'} · ${d.toFixed(1)} nmi · ${S.cev[x.id] ? S.cev[x.id].length + ' events' : S.cfail[x.id] ? 'failed' : 'not loaded'}</li>`).join('');
     scr.innerHTML = `<h1>Diagnostics</h1><p class="sub">Build ${esc(typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev')} · ${esc(new Date().toLocaleString())}</p>
       <div class="card"><h2>NOAA current stations</h2><p>${vis} listed in the harbor · ${loaded} with predictions loaded · ${Object.keys(S.cfail || {}).length} failed · ${(S.cst || []).filter((x) => markerShown(x.id)).length} drawn on the map now</p><p class="sub">NOAA type codes received: ${esc(JSON.stringify(stationTypes))}</p><ol class="sub">${near}</ol>${fails ? `<p><strong>Errors</strong></p><ul class="sub">${fails}</ul>` : ''}</div>
+      <div class="card"><h2>Display check</h2><ul class="sub">${displayCheck()}</ul></div>
       <div class="card"><h2>Other sources</h2><ul class="sub"><li>Tide stations: ${(S.tst || []).length} · drawn ${markerCount('tide')}</li><li>Data station markers drawn: ${markerCount('data')}</li><li>Water check: ${esc(waterCheck())}</li><li>Data stations: ${S.obs === false ? 'failed' : (S.obs || []).length}</li><li>Reference: ${esc(JSON.stringify({ id: S.ref.id, kind: S.ref.kind, name: S.ref.name }))}</li><li>Layers on: ${esc(Object.keys(S.layers).filter((k) => S.layers[k]).join(', '))}</li><li>Network: ${esc(JSON.stringify(S.net || {}))}</li></ul></div>
       <a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
   }
