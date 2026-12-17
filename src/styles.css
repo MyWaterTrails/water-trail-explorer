@@ -136,7 +136,7 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .evlist td:last-child,.evlist th:last-child{text-align:right;white-space:nowrap}
 .evlist th:first-child{width:74px}.evlist th:last-child{width:72px}
 .evlist .lab{display:flex;align-items:center;gap:7px}.evlist .lab svg{width:18px;height:18px;flex:none}
-.evlist tr.past td{color:var(--muted)}.evlist tr.nowrow td{background:var(--active);font-size:11px;font-weight:700;padding:5px 8px;border-bottom:0}
+.evlist tr.past td{color:var(--muted)}.evlist tr.nowrow td{background:var(--active);font-size:11px;font-weight:700;padding:5px 4px;border-bottom:0;text-align:left}
 .evlist button.go{border:0;background:none;padding:0;text-align:left;color:inherit;display:flex;align-items:center;gap:7px;min-height:32px;width:100%}
 .evlist .flood svg{color:var(--line)}.evlist .ebb svg{color:var(--ebb)}.evlist .slackr svg{color:var(--slack)}.evlist .tide svg{color:var(--muted)}
 .tabs-in{display:flex;border-bottom:1px solid var(--border);margin:2px 0 6px}

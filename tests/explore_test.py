@@ -179,6 +179,8 @@ async def checks(p, w, h, dpr):
     fl = await ev("""(()=>{const S=window.__mwt.S, now=Date.now(); const evs=[...document.querySelectorAll('#g-tidal .evlist [data-event]')].map(b=>+b.dataset.event);
       const ids=Object.keys(S.cev); const all=ids.flatMap(k=>S.cev[k]).filter(e=>e.t<=now).map(e=>e.t); const past=evs.filter(t=>t<=now);
       return {first:evs[0], pastCur: past.filter(t=>all.includes(t)).length, earliestPast: past.length?Math.min(...past):null}})()""")
+    al = await ev("(()=>{const r=document.querySelector('#g-tidal .evlist tr.nowrow td');return r?getComputedStyle(r).textAlign:'none'})()")
+    ok(f'{tag} Now row in the tidal list is left aligned', al in ('left', 'start'), al)
     ok(f'{tag} tidal list today starts at the last current event before now', fl['first'] is not None and fl['pastCur'] == 1 and fl['earliestPast'] == fl['first'], str(fl))
     await pg.screenshot(path=f'tests/out/t_list_{w}.png')
     btn = pg.locator('#g-tidal .slackr [data-event], #g-tidal [data-event]').first
