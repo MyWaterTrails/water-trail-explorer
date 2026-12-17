@@ -138,7 +138,9 @@ export function renderMap() {
     }
     el.style.setProperty('--s', size + 'px');
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
-    el.className = `mk cur ${kind === 'ev' ? 'ev' : ''}${sel && sel.kind === 'station' && sel.id === s.id ? ' sel' : ''}`;
+    // classList, never className: MapLibre's own marker classes position the element (replacing them stacked every
+    // arrow after the first off screen, the cause of "only one arrow")
+    el.classList.toggle('ev', kind === 'ev'); el.classList.toggle('sel', !!(sel && sel.kind === 'station' && sel.id === s.id));
     el.dataset.h = s.type === 'H' ? 1 : 0; el.dataset.focus = focusSt && focusSt.id === s.id ? 1 : 0;
     el.setAttribute('aria-label', label);
   }
@@ -271,6 +273,13 @@ function declutter() {
     if (full) placed.push({ ...o.p, w: 64, h: 76 }); else if (compact) placed.push({ ...o.p, w: 44, h: 44 });
   }
   placeOnWater(false);
+  // tide and data markers give way where they would cover a current arrow or its speed badge
+  for (const set of [markers.tide, markers.data]) for (const [, m] of set) {
+    const el = m.getElement(); if (el.classList.contains('sel')) continue;
+    const off = m.getOffset ? m.getOffset() : { x: 0, y: 0 }, p = map.project(m.getLngLat()), x = p.x + (off.x || 0), y = p.y + (off.y || 0);
+    const hit = placed.some((q) => Math.abs(q.x - x) < (q.w + 24) / 2 && y > q.y - q.h / 2 - 12 && y < q.y + q.h / 2 + 12);
+    el.classList.toggle('yield', hit);
+  }
 }
 
 /** Tide and data stations: NOAA lists some at creek heads or with rounded coordinates, which fall on streets

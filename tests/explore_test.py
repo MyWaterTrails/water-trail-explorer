@@ -50,6 +50,11 @@ async def checks(p, w, h, dpr):
     await pg.wait_for_timeout(1500)
     sub = await ev("[...document.querySelectorAll('.mk.cur')].filter(e=>/^Test /.test(e.getAttribute('aria-label'))).map(e=>e.getAttribute('aria-label'))")
     ids = await ev("(window.__mwt.S.cst||[]).map(x=>x.id)")
+    pos = await ev("(()=>{const m=window.__mwt.getMap(),c=m.getContainer().getBoundingClientRect(),S=window.__mwt.S;return [...document.querySelectorAll('.mk.cur')].map(e=>{const id=[...S.cst].find(s=>e.getAttribute('aria-label').startsWith(s.name.split(',')[0].replace(/\\s*\\(.*\\)/,'')))||null;const r=e.getBoundingClientRect();return {mlClass:e.classList.contains('maplibregl-marker'),cx:Math.round(r.left+r.width/2-c.left),cy:Math.round(r.top+r.height/2-c.top)}})})()")
+    exp = await ev("(()=>{const m=window.__mwt.getMap();return [...document.querySelectorAll('.mk.cur')].map(e=>{const t=getComputedStyle(e).transform;return t})})()")
+    ok(f'{tag} current markers keep MapLibre positioning (no arrow pushed off its station)', pos and all(p_['mlClass'] for p_ in pos), str(pos)[:200])
+    drift = await ev("(()=>{const m=window.__mwt.getMap(),c=m.getContainer().getBoundingClientRect(),out=[];for(const e of document.querySelectorAll('.mk.maplibregl-marker')){if(getComputedStyle(e).position!=='absolute')out.push('not absolute');}return out.length?out.slice(0,3):'ok'})()")
+    ok(f'{tag} every map marker is absolutely positioned', drift == 'ok', str(drift))
     if w >= 1280:
         sc = await ev("(()=>{const m=window.__mwt.getMap();const shown=[...document.querySelectorAll('.mk.cur:not(.off)')].length;const n=+(/supporting arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1];return {shown,n,model:!!window.__mwt.S.model,z:m.getZoom()}})()")
         ok(f'{tag} supporting arrows: at most 3 per shown station arrow', sc['n'] >= 0 and sc['n'] <= 3 * sc['shown'], str(sc))
