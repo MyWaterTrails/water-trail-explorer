@@ -161,6 +161,10 @@ async def checks(p, w, h, dpr):
     names = await ev("[...document.querySelectorAll('#g-tidal .evlist .slackr .lab span')].map(x=>x.textContent)")
     ok(f'{tag} event list names each slack before Flood or Ebb', names and all(n in ('Slack before Flood','Slack before Ebb') for n in names), str(names))
     ok(f'{tag} tidal list has events', rows > 4, str(rows))
+    fl = await ev("""(()=>{const S=window.__mwt.S, now=Date.now(); const evs=[...document.querySelectorAll('#g-tidal .evlist [data-event]')].map(b=>+b.dataset.event);
+      const ids=Object.keys(S.cev); const all=ids.flatMap(k=>S.cev[k]).filter(e=>e.t<=now).map(e=>e.t); const past=evs.filter(t=>t<=now);
+      return {first:evs[0], pastCur: past.filter(t=>all.includes(t)).length, earliestPast: past.length?Math.min(...past):null}})()""")
+    ok(f'{tag} tidal list today starts at the last current event before now', fl['first'] is not None and fl['pastCur'] == 1 and fl['earliestPast'] == fl['first'], str(fl))
     await pg.screenshot(path=f'tests/out/t_list_{w}.png')
     btn = pg.locator('#g-tidal .slackr [data-event], #g-tidal [data-event]').first
     if await btn.count():
@@ -175,6 +179,9 @@ async def checks(p, w, h, dpr):
     await pg.click('[data-group=weather][data-mode=list]'); await pg.wait_for_timeout(400)
     rowsW = await ev("[...document.querySelectorAll('#g-weather .across th[scope=row]')].map(e=>e.textContent)")
     ok(f'{tag} weather list rows incl. gust and rain amount', 'Gust (kt)' in rowsW and 'Rain (in)' in rowsW, str(rowsW))
+    hd = await ev("[...document.querySelectorAll('#g-weather .across thead th')].slice(1,3).map(e=>e.textContent)")
+    hr0 = await ev("(()=>{const H=3600e3,h=Math.floor(Date.now()/H)*H-H;return new Date(h).toLocaleString('en-US',{timeZone:'America/New_York',hour:'numeric'}).replace(' ',' ')})()")
+    ok(f'{tag} weather list today starts one hour before now', len(hd) == 2 and not hd[0].startswith('Now') and hd[1].startswith('Now'), str(hd) + ' expected first ' + hr0)
     await pg.click('[data-group=weather][data-mode=charts]')
     # date: day 9 is tidal only
     await setS("{day:9}"); await pg.wait_for_timeout(900)
@@ -273,6 +280,14 @@ async def data_states(p):
     ok('swell card: demo values carry the Demo data badge', dtxt == 'Demo data', str(dtxt))
     sel = await pg.evaluate("[...document.querySelectorAll('#g-swell .swm strong')].map(e=>e.textContent)")
     ok('swell card: choosing 3 PM updates the numbers', sel[:2] == ['2.7 ft', '8 s'], str(sel))
+    ax = await pg.evaluate("[...document.querySelectorAll('#g-swell .swchart .ax')].map(e=>e.textContent).filter(t=>/^\\d+$/.test(t))")
+    ok('swell chart: fixed 0 to 10 ft scale for small swells', ax == ['0', '2', '4', '6', '8', '10'], str(ax))
+    ok('swell chart: explains significant wave height', 'highest third of waves' in await pg.evaluate("document.getElementById('g-swell').textContent"))
+    await pg.evaluate("(()=>{const S=window.__mwt.S;for(const k in S.waves){const w=S.waves[k];if(w&&w.g&&w.g.waveH){for(const t of w.g.waveH.keys())w.g.waveH.set(t,12.4);w.g.waveP=new Map([...w.g.waveH.keys()].map(t=>[t,11]));}}window.__mwt.set({day:0})})()"); await pg.wait_for_timeout(800)
+    await pg.click('#g-swell [data-swi="1"]'); await pg.wait_for_timeout(300)
+    ax2 = await pg.evaluate("[...document.querySelectorAll('#g-swell .swchart .ax')].map(e=>e.textContent).filter(t=>/^\\d+$/.test(t))")
+    top = await pg.evaluate("(()=>{const p=[...document.querySelectorAll('#g-swell .swchart path')];return p.length?Math.min(...p.map(e=>e.getBBox().y)):-1})()")
+    ok('swell chart: a 12.4 ft swell extends the scale to 15 ft and stays inside the chart', ax2 == ['0', '5', '10', '15'] and top > 30, str(ax2) + ' top ' + str(top))
     await pg.evaluate("window.__mwt.set({sheet:'partial'})"); await pg.wait_for_timeout(500)
     # bottom navigation stays on every tab
     for tab in ['route', 'trip', 'settings']:

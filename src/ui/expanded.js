@@ -91,7 +91,16 @@ function tidalBody(p, st, nt, seg) {
 }
 
 function eventList(st, nt) {
-  const d0 = dayStart(), d1 = dayStart(S.day + 1), now = Date.now();
+  const d1 = dayStart(S.day + 1), now = Date.now();
+  // Today: start at the last current event before now, so the next transition reads in context (owner decision, Dec 17).
+  // Falls back to the last High or Low when no current station is loaded. Other days show the whole day.
+  let d0 = dayStart();
+  if (S.day === 0) {
+    const lastCur = st && S.cev[st.id] ? S.cev[st.id].filter((e) => e.t <= now).pop() : null;
+    const lastTide = nt && S.thl[nt.s.id] ? S.thl[nt.s.id].filter((e) => e.t <= now).pop() : null;
+    const last = lastCur || lastTide;
+    if (last) d0 = last.t;
+  }
   const cur = st && S.cev[st.id] ? S.cev[st.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: e.ty, label: e.ty === 'slack' ? slackName(S.cev[st.id], e) : e.ty === 'flood' ? 'Max Flood' : 'Max Ebb', v: e.ty === 'slack' ? '0.0 kt' : Math.abs(e.v).toFixed(1) + ' kt', go: true })) : [];
   const tid = nt && S.thl[nt.s.id] ? S.thl[nt.s.id].filter((e) => e.t >= d0 && e.t < d1).map((e) => ({ t: e.t, kind: 'tide', label: e.type === 'H' ? 'High' : 'Low', v: e.v.toFixed(1) + ' ft', go: true, hl: e.type })) : [];
   const rows = [...cur, ...tid].sort((a, b) => a.t - b.t);
@@ -104,7 +113,7 @@ function eventList(st, nt) {
   for (const r of rows) {
     if (S.day === 0 && !placedNow && r.t > now) { html += `<tr class="nowrow"><td colspan="3">Now · ${timeLabel(now)}</td></tr>`; placedNow = true; }
     const cls = (r.kind === 'slack' ? 'slackr' : r.kind) + (S.day === 0 && r.t < now ? ' past' : '');
-    html += `<tr class="${cls}"><td>${timeLabel(r.t)}</td><td><button class="go lab" data-event="${r.t}" aria-label="Show map at ${r.label}, ${timeLabel(r.t)}">${ic(r)}<span>${r.label}</span></button></td><td>${r.v}</td></tr>`;
+    html += `<tr class="${cls}"><td>${r.t < dayStart() ? 'Yesterday ' : ''}${timeLabel(r.t)}</td><td><button class="go lab" data-event="${r.t}" aria-label="Show map at ${r.label}, ${timeLabel(r.t)}">${ic(r)}<span>${r.label}</span></button></td><td>${r.v}</td></tr>`;
   }
   return `<table class="evlist"><thead><tr><th>Time</th><th>Event</th><th>Value</th></tr></thead><tbody>${html}</tbody></table>`;
 }
@@ -140,8 +149,9 @@ function weatherHTML(p, w) {
 }
 const dayHrs = () => { const a = dayStart(), b = dayStart(S.day + 1), out = []; for (let t = a; t < b; t += HOUR) out.push(t); return out; };
 const textAt = (w, t) => (w.text || []).filter((x) => x.t <= t).pop() || null;
+// Hourly table: today starts one hour before now (owner decision, Dec 17)
 function acrossHTML(w) {
-  const g = w.g, hrs = dayHrs().filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR), nowH = Math.floor(Date.now() / HOUR) * HOUR;
+  const g = w.g, hrs = dayHrs().filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR - HOUR), nowH = Math.floor(Date.now() / HOUR) * HOUR;
   const c = (h) => (h === nowH ? ' class="nowc"' : '');
   const f = (m, h, fn) => { const v = valueAt(m, h); return v == null ? '<span aria-label="no value">–</span>' : fn(v); };
   const row = (label, fn, aria) => `<tr><th scope="row"${aria ? ` aria-label="${aria}"` : ''}>${label}</th>${hrs.map((h) => `<td${c(h)}>${fn(h)}</td>`).join('')}</tr>`;
@@ -202,11 +212,13 @@ function swellHTML(p, wv) {
   const shade = (v) => { if (v == null) return 'transparent'; const k = hi > lo ? (v - lo) / (hi - lo) : 1; return ['#24576f', '#337f9c', '#52b4d0', '#79d1ff'][Math.min(3, Math.round(k * 3))]; };
   // chart: one rounded swell per 3-hour interval, aligned with the table columns below
   const W = 351, Hh = 200, x0 = 63, cw = (W - x0) / rows.length, base = 168, top = 44;
-  const ymax = Math.max(3, Math.ceil(Math.max(...rows.map((x) => x.H || 0))));
+  // Fixed 0-10 ft scale so the same height always looks the same; extends in 5 ft steps for bigger swells (owner decision, Dec 17)
+  const hmax = Math.max(0, ...rows.map((x) => x.H || 0));
+  const ymax = hmax <= 10 ? 10 : Math.ceil(hmax / 5) * 5, ystep = ymax <= 10 ? 2 : 5;
   const yv = (v) => base - (v / ymax) * (base - top);
   let svg = `<svg class="swchart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Wave height every 3 hours${demo ? ', demo data' : ''}"><defs><linearGradient id="swg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79D1FF" stop-opacity=".55"/><stop offset="1" stop-color="#79D1FF" stop-opacity=".08"/></linearGradient></defs>`;
   svg += `<rect x="${x0 + si * cw + 2}" y="${top - 30}" width="${cw - 4}" height="${base - top + 30}" rx="6" fill="#244739"/>`;
-  for (let v = 0; v <= ymax; v++) svg += `<line x1="${x0}" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="#365364" stroke-dasharray="3 4"/><text x="27" y="${yv(v) + 4}" class="ax">${v}</text>`;
+  for (let v = 0; v <= ymax; v += ystep) svg += `<line x1="${x0}" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="#365364" stroke-dasharray="3 4"/><text x="27" y="${yv(v) + 4}" class="ax">${v}</text>`;
   svg += `<text x="27" y="${top - 18}" class="ax">ft</text>`;
   rows.forEach((x, k) => {
     const cx = x0 + k * cw + cw / 2, hw = cw / 2 - 3;
@@ -234,6 +246,7 @@ function swellHTML(p, wv) {
       <tr><th scope="row">Period</th>${cols((x) => fT(x.T))}</tr>
       <tr><th scope="row">Energy</th>${cols((x) => `${x.E != null ? (unit === 'kJ' ? Math.round(x.E) + ' kJ' : x.E.toFixed(1)) : '–'}<i class="eb" style="background:${shade(x.E)}"></i>`)}</tr>
     </tbody></table>
+    <p class="note">Height is the significant wave height: the average of the highest third of waves. Some waves will be taller.</p>
     <p class="note">${demo ? 'Demo data for testing · Not a forecast for this location. Energy methodology and units to be validated.' : `NWS wave forecast for ${where} · Forecast · Area. Energy (kW/m) is estimated from height and period; method to be validated.`}</p>`;
 }
 // ---------------- Marine activity ----------------
