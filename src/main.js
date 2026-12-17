@@ -81,9 +81,9 @@ $('#c-ret').onclick = () => { if (isAway()) actions.returnToRef(); };
 
 // ---------- layers ----------
 const LAYERS = [
-  ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current prediction stations. Arrows point where the water flows; labels say Flood or Ebb.'],
+  ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current stations. Arrows point where the water flows and grow with speed; the bar marks Slack. ≈ means estimated between NOAA published times.'],
   ['Environmental conditions', 'data', 'Data stations', 'NOAA stations that measure conditions now: water level, wind, temperature and real-time current meters. Tap for the latest readings.'],
-  ['Environmental conditions', 'tides', 'Tide stations', 'NOAA tide prediction stations. Tap for Tide Height.'],
+  ['Environmental conditions', 'tides', 'Tide height', 'NOAA tide prediction stations. Tap for Tide Height.'],
   ['Environmental conditions', 'spatial', 'Spatial currents', 'NOAA harbor model vectors (an area forecast, not station predictions).'],
   ['Places & access', 'launch', 'Launches', 'Known public put-ins.'],
   ['Places & access', 'landing', 'Landings', 'Known places to land; no condition stated in the source.'],
