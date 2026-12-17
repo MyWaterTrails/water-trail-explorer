@@ -43,6 +43,13 @@ function supArrowImage() {
   return x.getImageData(0, 0, n, n);
 }
 
+function supGreenImage() {
+  const c = document.createElement('canvas'), n = 40; c.width = c.height = n; const x = c.getContext('2d');
+  x.beginPath(); x.moveTo(16, 34); x.lineTo(16, 18); x.lineTo(10, 18); x.lineTo(20, 5); x.lineTo(30, 18); x.lineTo(24, 18); x.lineTo(24, 34); x.closePath();
+  x.fillStyle = '#B8F35D'; x.strokeStyle = '#0B2230'; x.lineWidth = 2; x.lineJoin = 'round'; x.fill(); x.stroke();
+  return x.getImageData(0, 0, n, n);
+}
+
 export function initMap(status) {
   if (!window.maplibregl) { status('The map library could not load. Conditions below still work.'); return; }
   const r = S.ref;
@@ -55,13 +62,16 @@ export function initMap(status) {
     map.addImage('mwt-sup', supArrowImage(), { pixelRatio: 2 });
     map.addSource('sup', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 0.9 }, paint: { 'icon-opacity': 0.9 } });
+    map.addImage('mwt-sup2', supGreenImage(), { pixelRatio: 2 });
+    map.addSource('sup2', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'sup2', type: 'symbol', source: 'sup2', layout: { 'icon-image': 'mwt-sup2', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 1.1 }, paint: { 'icon-opacity': 0.85 } });
     map.addSource('measure', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'measure', type: 'line', source: 'measure', paint: { 'line-color': '#B8F35D', 'line-width': 3, 'line-dasharray': [2, 1.5] } });
     renderMap(); loadVisible();
   });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
   map.on('move', declutter);
-  map.on('idle', () => { declutter(); placeOnWater(true); }); // tiles drawn: put stations on the water
+  map.on('idle', () => { declutter(); placeOnWater(true); supSoon(); }); // tiles drawn: put stations on the water
   map.on('dragstart', () => { userMoved = true; }); map.on('zoomstart', (e) => { if (e.originalEvent) userMoved = true; });
   map.on('moveend', () => { loadVisible(); handlers.moved && handlers.moved(); });
   map.on('click', (e) => { if (e.originalEvent.__mk) return; handlers.water && handlers.water({ lat: e.lngLat.lat, lon: e.lngLat.lng }); });
@@ -185,8 +195,52 @@ export function renderMap() {
   // measurement
   const ms = map.getSource('measure');
   if (ms) ms.setData({ type: 'FeatureCollection', features: S.measure && S.measure.to ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[S.ref.lon, S.ref.lat], [S.measure.to.lon, S.measure.to.lat]] } }] : [] });
-  orient(); declutter();
+  orient(); declutter(); supSoon();
 }
+let supT = null;
+const supSoon = () => { clearTimeout(supT); supT = setTimeout(drawSupports, 250); };
+
+/** Supporting arrows (as in the earlier Explorer): up to 3 small arrows from NOAA's harbor model near each visible
+ *  station arrow, only where the model agrees with the station's direction (within 35°), 40 to 120 px from it and
+ *  within 0.7 nmi. None at Slack, none zoomed far out, none where the model run does not cover the time. */
+function drawSupports() {
+  const src = map && map.getSource('sup2'); if (!src) return;
+  const feats = [];
+  if (S.layers.currents && S.model && map.getZoom() >= 12) {
+    const T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+    const shown = [...markers.cur.entries()].filter(([, m]) => { const e = m.getElement(); return !e.classList.contains('off'); });
+    const taken = shown.map(([, m]) => map.project(m.getLngLat()));
+    for (const [id, m] of shown) {
+      const st = (S.cst || []).find((x) => x.id === id), p = st && pred(st), c = st && currentAt(st, p, T);
+      if (!c || c.type === 'slack' || c.dir == null) continue;
+      const sp = map.project(m.getLngLat()); if (sp.x < -60 || sp.y < -60 || sp.x > W + 60 || sp.y > H + 60) continue;
+      const cand = [];
+      S.model.cells.forEach((cell, i) => {
+        if (Math.abs(cell.lat - st.lat) > 0.015 || Math.abs(cell.lon - st.lon) > 0.02) return;
+        const q = map.project([cell.lon, cell.lat]), d = Math.hypot(q.x - sp.x, q.y - sp.y);
+        if (d < 40 || d > 120 || nm(st, cell) > 0.7) return;
+        const v = modelAt(S.model, i, T); if (!v || v.kt < 0.25) return;
+        const diff = Math.abs(((v.dir - c.dir + 540) % 360) - 180); if (diff > 35) return;
+        cand.push({ q, d, cell, dir: v.dir });
+      });
+      cand.sort((a, b) => a.d - b.d);
+      let n = 0;
+      for (const k of cand) {
+        if (n >= 3) break;
+        if (taken.some((t) => Math.hypot(t.x - k.q.x, t.y - k.q.y) < 34)) continue;
+        taken.push(k.q); n++;
+        feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [k.cell.lon, k.cell.lat] }, properties: { dir: k.dir } });
+      }
+    }
+  }
+  const sig = feats.map((f) => f.geometry.coordinates.join(',') + ':' + Math.round(f.properties.dir)).join('|');
+  if (sig !== supSig) { supSig = sig; src.setData({ type: 'FeatureCollection', features: feats }); } // no redraw loop on idle
+  supCount = feats.length;
+}
+let supSig = '', supCount = 0, waterState = 'not run yet';
+export const markerCount = (k) => [...(markers[k] || new Map()).values()].filter((m) => !m.getElement().classList.contains('off')).length;
+export const markerShown = (id) => { const m = markers.cur.get(id); return !!m && !m.getElement().classList.contains('off'); };
+export const waterCheck = () => `${waterState} · supporting arrows ${supCount}`;
 
 /** Arrows point TO the flow direction relative to geographic north while the map rotates. */
 function orient() {
@@ -225,19 +279,25 @@ function declutter() {
 const waterIds = () => (map.getStyle().layers || []).filter((l) => (l['source-layer'] === 'water' || l['source-layer'] === 'waterway') && l.type !== 'symbol').map((l) => l.id);
 function placeOnWater(search) {
   if (!map) return;
-  const ids = waterIds(); if (!ids.length) return; // no basemap water (offline or tests): leave stations where NOAA puts them
+  const ids = waterIds(); if (!ids.length) { waterState = 'no water layer in the basemap: stations at NOAA positions'; return; }
   const wet = (x, y) => { try { return map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ids }).length > 0; } catch (e) { return true; } };
-  for (const set of [markers.tide, markers.data]) for (const [, m] of set) {
-    const el = m.getElement();
-    if (!search) { el.classList.toggle('off', el.dataset.dry === '1' && !el.classList.contains('sel')); continue; }
-    const q = map.project(m.getLngLat());
-    let off = null;
+  const all = [...markers.tide.values(), ...markers.data.values()];
+  if (!search) { for (const m of all) { const el = m.getElement(); el.classList.toggle('off', el.dataset.dry === '1' && !el.classList.contains('sel')); } return; }
+  const res = all.map((m) => {
+    const q = map.project(m.getLngLat()); let off = null;
     if (wet(q.x, q.y)) off = [0, 0];
     else outer: for (let r = 8; r <= 48; r += 8) for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * Math.PI, dx = Math.round(r * Math.cos(a)), dy = Math.round(r * Math.sin(a)); if (wet(q.x + dx, q.y + dy)) { off = [dx, dy]; break outer; } }
-    el.dataset.dry = off ? '0' : '1';
-    m.setOffset(off || [0, 0]);
-    el.classList.toggle('off', !off && !el.classList.contains('sel'));
+    return { m, off };
+  });
+  // If no marker finds any water, the check itself is not working on this device: never hide them all.
+  const broken = res.length > 0 && res.every((r) => !r.off);
+  for (const { m, off } of res) {
+    const el = m.getElement(), dry = !broken && !off;
+    el.dataset.dry = dry ? '1' : '0';
+    m.setOffset(broken ? [0, 0] : off || [0, 0]);
+    el.classList.toggle('off', dry && !el.classList.contains('sel'));
   }
+  waterState = broken ? `water not found for any of ${res.length} markers: all shown at NOAA positions` : `${res.filter((r) => r.off && (r.off[0] || r.off[1])).length} moved onto water, ${res.filter((r) => !r.off).length} hidden on land`;
 }
 
 export function flyTo(p, padBottom) {

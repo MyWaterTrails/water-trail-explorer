@@ -1,13 +1,14 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
 import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, pred } from './store.js';
-import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap } from './ui/map.js';
+import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck } from './ui/map.js';
+import { stationTypes } from './data/noaa.js';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
 import { I } from './icons.js';
 import { $, $$, esc, timeLabel, dateLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, localMidnight, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
-window.__mwt = { S, set, dayStart }; // test hook
+window.__mwt = { S, set, dayStart, getMap, waterCheck }; // test hook
 
 // ---------- actions ----------
 const actions = {
@@ -43,8 +44,8 @@ function route() {
     const near = (S.cst || []).map((x) => ({ x, d: nm(S.ref, x) })).sort((a, b) => a.d - b.d).slice(0, 12)
       .map(({ x, d }) => `<li>${esc(x.id)} ${esc(shortName(x.name))} · ${x.type} · bin ${x.bin ?? '-'} · ${d.toFixed(1)} nmi · ${S.cev[x.id] ? S.cev[x.id].length + ' events' : S.cfail[x.id] ? 'failed' : 'not loaded'}</li>`).join('');
     scr.innerHTML = `<h1>Diagnostics</h1><p class="sub">Build ${esc(typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev')} · ${esc(new Date().toLocaleString())}</p>
-      <div class="card"><h2>NOAA current stations</h2><p>${vis} listed in the harbor · ${loaded} with predictions loaded · ${Object.keys(S.cfail || {}).length} failed</p><ol class="sub">${near}</ol>${fails ? `<p><strong>Errors</strong></p><ul class="sub">${fails}</ul>` : ''}</div>
-      <div class="card"><h2>Other sources</h2><ul class="sub"><li>Tide stations: ${(S.tst || []).length}</li><li>Data stations: ${S.obs === false ? 'failed' : (S.obs || []).length}</li><li>Reference: ${esc(JSON.stringify({ id: S.ref.id, kind: S.ref.kind, name: S.ref.name }))}</li><li>Layers on: ${esc(Object.keys(S.layers).filter((k) => S.layers[k]).join(', '))}</li><li>Network: ${esc(JSON.stringify(S.net || {}))}</li></ul></div>
+      <div class="card"><h2>NOAA current stations</h2><p>${vis} listed in the harbor · ${loaded} with predictions loaded · ${Object.keys(S.cfail || {}).length} failed · ${(S.cst || []).filter((x) => markerShown(x.id)).length} drawn on the map now</p><p class="sub">NOAA type codes received: ${esc(JSON.stringify(stationTypes))}</p><ol class="sub">${near}</ol>${fails ? `<p><strong>Errors</strong></p><ul class="sub">${fails}</ul>` : ''}</div>
+      <div class="card"><h2>Other sources</h2><ul class="sub"><li>Tide stations: ${(S.tst || []).length} · drawn ${markerCount('tide')}</li><li>Data station markers drawn: ${markerCount('data')}</li><li>Water check: ${esc(waterCheck())}</li><li>Data stations: ${S.obs === false ? 'failed' : (S.obs || []).length}</li><li>Reference: ${esc(JSON.stringify({ id: S.ref.id, kind: S.ref.kind, name: S.ref.name }))}</li><li>Layers on: ${esc(Object.keys(S.layers).filter((k) => S.layers[k]).join(', '))}</li><li>Network: ${esc(JSON.stringify(S.net || {}))}</li></ul></div>
       <a class="btn" href="#explore" style="display:inline-grid;place-items:center;text-decoration:none">Back to Explore</a>`;
   }
   else if (h === 'settings') {
@@ -81,7 +82,7 @@ $('#c-ret').onclick = () => { if (isAway()) actions.returnToRef(); };
 
 // ---------- layers ----------
 const LAYERS = [
-  ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current stations. Arrows point where the water flows and grow with speed; the bar marks Slack. ≈ means estimated between NOAA published times.'],
+  ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current stations. Arrows point where the water flows and grow with speed; the bar marks Slack. ≈ means estimated between NOAA published times. Small arrows nearby come from the NOAA harbor model where it agrees with the station.'],
   ['Environmental conditions', 'data', 'Data stations', 'NOAA stations that measure conditions now: water level, wind, temperature and real-time current meters. Tap for the latest readings.'],
   ['Environmental conditions', 'tides', 'Tide height', 'NOAA tide prediction stations. Tap for Tide Height.'],
   ['Environmental conditions', 'spatial', 'Spatial currents', 'NOAA harbor model vectors (an area forecast, not station predictions).'],
