@@ -34,7 +34,10 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .mk.cur .lbl{top:auto;height:20px;line-height:20px;padding:0 8px;box-sizing:border-box;font-size:11px;font-weight:700;background:#0B2230;color:#fff;border:1px solid #365364;box-shadow:0 1px 3px #0004}
 .mk.cur.sel::after{inset:-4px}
 .mk.sel::after{content:"";position:absolute;inset:4px;border-radius:50%;box-shadow:0 0 0 3px #B8F35D}
-.mk.off{visibility:hidden}
+.mk.off,.mk.yield{visibility:hidden}
+/* MapLibre places markers with position:absolute; .mk must not override it, or every marker after the first is pushed
+   down the page in normal flow (the "only one arrow" bug). Markers outside the map keep position:relative. */
+.mk.maplibregl-marker{position:absolute}
 .mk .slack{position:relative;width:13px;height:13px;border-radius:50%;border:2.4px solid var(--slack-map);box-shadow:0 0 0 1.5px #183E50,inset 0 0 0 1px #183E50}
 .mk .slack::before,.mk .slack::after{content:"";position:absolute;top:3.2px;width:6px;height:2.4px;background:var(--slack-map);box-shadow:0 0 0 1.2px #183E50}
 .mk .slack::before{left:-10px}.mk .slack::after{right:-10px}
