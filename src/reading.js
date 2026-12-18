@@ -2,7 +2,7 @@
 // Forecast) and what it covers (Point, Area), per the Map Flow source-label rules.
 import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor } from './store.js';
 import { currentAt, tideAt, nextEvent } from './data/noaa.js';
-import { modelArea } from './data/model.js';
+import { modelArea, modelAt } from './data/model.js';
 import { valueAt } from './data/nws.js';
 import { nm, fmtDist, floorHour, HOUR } from './util.js';
 
@@ -16,7 +16,10 @@ export function currentReading(T, p = loc()) {
   // Best value rule: the nearest, most certain source for the time. A station prediction within 0.6 nmi wins;
   // otherwise the harbor model area average; otherwise a farther station.
   let primary = null;
-  if (c && (p.kind === 'station' || d <= 0.6)) primary = { ...c, src: stationLine };
+  // a tapped harbor model arrow shows that arrow's own value, so the sheet matches the map (tester feedback, Dec 18)
+  const mi = p.model && S.model ? +String(p.model).slice(1) : NaN, mv = Number.isFinite(mi) ? modelAt(S.model, mi, T) : null;
+  if (mv) primary = { kt: mv.kt, type: null, dir: mv.dir, estimated: true, src: { kind: 'model', label: 'Forecast · Point · NOAA harbor model' } };
+  else if (c && (p.kind === 'station' || d <= 0.6)) primary = { ...c, src: stationLine };
   else if (m && m.kt >= 0.05) primary = { kt: m.kt, type: null, dir: m.dir, estimated: true, src: modelLine }; // the model is an estimate: shown with ≈
   else if (c) primary = { ...c, src: stationLine };
   const loading = !!st && !pr && S.net.noaa !== 'error';

@@ -224,12 +224,19 @@ dialog.dlg::backdrop{background:#00121dc0}
 /* ---------- desktop ---------- */
 @media(min-width:900px){
  #sheet{left:16px;right:auto;width:420px;top:16px;bottom:16px;height:auto;border-radius:18px;transform:none!important}
- #sheet .grab,.sheet-acts{display:none}
+ #sheet .grab{display:none}
+ /* Less and More on desktop too (owner decision, Dec 18): full panel, summary, then a slim bar with the time and slider */
+ .sheet-acts{position:sticky;top:0;left:auto;right:auto;height:36px;margin:0 6px;background:var(--canvas);z-index:3}
+ [data-theme=dark] .sheet-acts{left:auto;right:auto}
+ #sheet[data-state=map],#sheet[data-state=partial]{bottom:auto!important;border-radius:18px!important}
+ #sheet[data-state=map] #exp,#sheet[data-state=partial] #exp{display:none!important}
+ #sheet[data-state=partial] #dock,#sheet[data-state=map] #dock{padding-top:0}
+ body:not([data-sheet=expanded]) #nav{border-radius:18px}
  #sheet[data-state] #exp{display:block;overflow:visible;flex:none}#sheet[data-state] #dock{display:block;padding-top:14px}
  #sheet{overflow-y:auto}.exp-head .back,.exp-head .locrow{display:none}.exp-head{top:0}
  #nav{left:16px;width:420px;bottom:16px;border-radius:0 0 18px 18px;border:0}
  #sheet{bottom:89px;border-radius:18px 18px 0 0}
- body[data-sheet=expanded] #nav{display:block}
+ body[data-sheet] #nav{display:block}
  .ov{left:auto;right:70px;width:360px}
 }
 

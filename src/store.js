@@ -13,7 +13,7 @@ const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: true
 const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon });
 
 export const S = {
-  sheet: innerWidth < 900 ? 'partial' : 'partial',
+  sheet: innerWidth < 900 ? 'partial' : 'expanded', // desktop opens with the full panel
   ref: refFromPlace(placeById[lsGet('mwt14-ref', 'pier-4-beach')] || placeById['pier-4-beach']),
   focus: null, // inspected location; null = the reference
   t: null, // null = Now; otherwise ms (a 15-minute step, or an exact published event time)
