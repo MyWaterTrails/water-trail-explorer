@@ -17,7 +17,7 @@ export function currentReading(T, p = loc()) {
   // otherwise the harbor model area average; otherwise a farther station.
   let primary = null;
   if (c && (p.kind === 'station' || d <= 0.6)) primary = { ...c, src: stationLine };
-  else if (m && m.kt >= 0.05) primary = { kt: m.kt, type: null, dir: m.dir, estimated: false, src: modelLine };
+  else if (m && m.kt >= 0.05) primary = { kt: m.kt, type: null, dir: m.dir, estimated: true, src: modelLine }; // the model is an estimate: shown with ≈
   else if (c) primary = { ...c, src: stationLine };
   const loading = !!st && !pr && S.net.noaa !== 'error';
   return { primary, station: st, stationLine, model: m, modelLine, loading, nextSlack: pr ? nextEvent(pr, T, 'slack') : null, pred: pr };

@@ -71,14 +71,14 @@ export async function currentEvents(s, from = Date.now() - DAY, hours = 16 * 24)
 }
 /** Merge event lists by time, keeping one entry per published event. */
 export function mergeEvents(a, b) { const m = new Map(); for (const e of [...(a || []), ...(b || [])]) m.set(e.t + e.ty, e); return [...m.values()].sort((x, y) => x.t - y.t); }
-/** NOAA's 6-minute series for the 36 hours starting at `from` (ms). Harmonic stations always have one; NOAA may also
+/** NOAA's 6-minute series for the 60 hours starting at `from` (ms), enough for today's slider, which runs 24 hours ahead of now. Harmonic stations always have one; NOAA may also
  *  compute one for a subordinate station. If NOAA declines, return [] and the map estimates between published events. */
 export async function currentSeries(s, from) {
-  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), range: '36', interval: '6' };
+  const p = { product: 'currents_predictions', station: s.id, begin_date: ymd(from), range: '60', interval: '6' };
   if (s.bin != null) p.bin = s.bin;
   const get = async () => parseCurrent(await api(p), false);
-  if (s.type === 'H') return cached(`mwt14-cps-${s.id}-${ymd(from)}`, 6 * 3600e3, get);
-  return cached(`mwt14-cps-${s.id}-${ymd(from)}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
+  if (s.type === 'H') return cached(`mwt14-cps3-${s.id}-${ymd(from)}`, 6 * 3600e3, get);
+  return cached(`mwt14-cps3-${s.id}-${ymd(from)}`, 6 * 3600e3, async () => { try { return await get(); } catch (e) { return []; } });
 }
 /** Merge series chunks into one sorted, de-duplicated array. */
 export const mergeSeries = (...arrs) => { const m = new Map(); for (const a of arrs) for (const e of a || []) m.set(e.t, e); return [...m.values()].sort((a, b) => a.t - b.t); };
@@ -133,7 +133,7 @@ export async function tideHilo(id) {
 }
 /** Tide 6-minute series for 36 hours from `from`. */
 export async function tideSeries(id, from) {
-  return cached(`mwt14-ts-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '36' })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+  return cached(`mwt14-ts3-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '60' })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
 }
 /** Tide Height at t: from the 6-minute series when covered, else cosine between published high/low (estimated). */
 export function tideAt(tp, t) {

@@ -281,7 +281,6 @@ function sourcesHTML(p, st, nt, w, wv) {
   if (S.buoy) li.push('Observed waves: NDBC 44065 via NERACOOS ERDDAP.');
   if (S.water) li.push(`Water temperature: NOAA ${esc(S.water.name)} (${S.water.id}), measured ${timeLabel(S.water.t)}.`);
   li.push('Sunset: calculated from the sun position.');
-  li.push('Places: 2023 NYC Parks paddling map, with My Water Trails type corrections.');
   return `<div class="ghead"><h2>Data & sources</h2></div><ul class="srclist">${li.map((x) => `<li>${x}</li>`).join('')}</ul><p class="note">Testing prototype. Conditions inform your decision; they do not say whether a trip is safe. Not for navigation.</p>`;
 }
 
