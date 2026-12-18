@@ -1,6 +1,6 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
 import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER } from './store.js';
-import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, waterNames } from './ui/map.js';
+import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, waterNames, arrowCheck, placeNow } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
@@ -8,7 +8,7 @@ import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js'
 import { I, arrowG, slackBar } from './icons.js';
 import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
-window.__mwt = { S, set, dayStart, getMap, waterCheck }; // test hook
+window.__mwt = { S, set, dayStart, getMap, waterCheck, arrowCheck, placeNow }; // test hook
 
 // ---------- actions ----------
 const actions = {
