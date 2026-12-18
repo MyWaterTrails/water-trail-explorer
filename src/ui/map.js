@@ -167,7 +167,7 @@ export function renderMap() {
   // measurement
   const ms = map.getSource('measure');
   if (ms) ms.setData({ type: 'FeatureCollection', features: S.measure && S.measure.to ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[S.ref.lon, S.ref.lat], [S.measure.to.lon, S.measure.to.lat]] } }] : [] });
-  orient(); declutter(); supSoon();
+  refreshModelValues(); orient(); declutter(); supSoon();
 }
 let supT = null;
 const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { placeOnWater(); declutter(); drawModelArrows(); drawSpatial(); }, 250); };
@@ -185,39 +185,75 @@ function syncWaterRing() {
     else markers.water.setLngLat([sel.lon, sel.lat]);
   } else if (markers.water) { markers.water.remove(); markers.water = null; }
 }
+/** Model arrows sit on a fixed, nested grid of NOAA harbor model cells (owner feedback, Dec 18: arrows jumped or
+ *  vanished on zoom). Level 0 = squares of about 1.5 km (about 105 px at zoom 12); each level halves the square. A cell
+ *  picked at a level stays picked at every closer zoom, so an arrow never moves when zooming in, it only gains
+ *  neighbours. Cells within 0.75 nmi of a live NOAA current station are left to the station. */
+const MODEL_LEVEL0_M = 1520, MODEL_LEVELS = 6;
+let modelRank = null, modelRankKey = '';
+function rankModel(M, live) {
+  const key = M.cells.length + '|' + live.map((s) => s.id).join(',');
+  if (modelRank && modelRankKey === key) return modelRank;
+  const kx = 111320 * Math.cos((40.7 * Math.PI) / 180), ky = 111320, rank = new Uint8Array(M.cells.length).fill(255);
+  const ok = M.cells.map((c) => !live.some((st) => Math.abs(st.lat - c.lat) < 0.02 && nm(st, c) < 0.75));
+  const picked = []; // [x, y] in metres of cells already chosen at this or a coarser level
+  for (let L = 0; L < MODEL_LEVELS; L++) {
+    const size = MODEL_LEVEL0_M / 2 ** L, minGap = size * 0.75, sq = new Map();
+    M.cells.forEach((c, i) => {
+      if (!ok[i]) return;
+      const x = c.lon * kx, y = c.lat * ky, k = Math.floor(x / size) + ':' + Math.floor(y / size);
+      const d = Math.hypot(x - (Math.floor(x / size) + 0.5) * size, y - (Math.floor(y / size) + 0.5) * size);
+      const o = sq.get(k) || { has: false, cand: [] }; sq.set(k, o);
+      if (rank[i] <= L) o.has = true; else o.cand.push({ i, x, y, d });
+    });
+    // one cell per square, nearest its centre, but never closer than 3/4 of a square to an arrow already placed
+    for (const o of sq.values()) {
+      if (o.has) continue;
+      for (const c of o.cand.sort((a, b) => a.d - b.d)) {
+        if (picked.some(([px, py]) => Math.hypot(px - c.x, py - c.y) < minGap)) continue;
+        rank[c.i] = L; picked.push([c.x, c.y]); break;
+      }
+    }
+  }
+  modelRank = rank; modelRankKey = key; return rank;
+}
+/** Arrow, badge and label for one model arrow at the slider time; under 0.1 kt it rests hidden until the flow returns. */
+function paintModel(m, i, T) {
+  const el = m.getElement(), v = modelAt(S.model, i, T), id = 'm' + i;
+  el.classList.toggle('still', !v || v.kt < 0.1); if (!v || v.kt < 0.1) return;
+  const size = Math.round(32 + 14 * Math.min(1, v.kt / 3.5));
+  const html = `<span class="arw" data-dir="${v.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">≈${v.kt.toFixed(1)} kt</span>`;
+  el.style.setProperty('--s', size + 'px'); el.classList.toggle('sel', !!(S.focus && S.focus.model === id));
+  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+  el.setAttribute('aria-label', `NOAA harbor model: about ${v.kt.toFixed(1)} knots toward ${card(v.dir)}, estimate`);
+}
+/** Live while scrubbing: model arrows and spatial arrows follow the slider without waiting for the map to settle. */
+function refreshModelValues() {
+  if (!map || !S.model) return;
+  const T = viewT();
+  for (const [id, m] of markers.model) paintModel(m, +id.slice(1), T);
+  refreshSpatial(T);
+  orient();
+}
 function drawModelArrows() {
   const keep = new Set();
   if (map && S.layers.currents && S.model && S.cst) {
-    const T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, b = map.getBounds(), z = map.getZoom();
-    const live = S.cst.filter((st) => !S.cgone[st.id]);
-    const taken = [...markers.cur.values()].filter((m) => !m.getElement().classList.contains('off')).map((m) => map.project(m.getLngLat()));
-    const gap = z >= 14 ? 120 : 105, buckets = new Map(), ids = waterIds();
+    const T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, z = map.getZoom();
+    const rank = rankModel(S.model, S.cst.filter((st) => !S.cgone[st.id]));
+    const level = Math.max(0, Math.min(MODEL_LEVELS - 1, Math.round(z - 12))), ids = waterIds();
     const wetP = (x, y) => { try { return map.queryRenderedFeatures([[x - 2, y - 2], [x + 2, y + 2]], { layers: ids }).length > 0; } catch (e) { return true; } };
     const modelWet = (q) => !ids.length || [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [0, 32], [-28, 32], [28, 32]].every(([dx, dy]) => wetP(q.x + dx, q.y + dy));
-    const modelSpot = (q) => { if (modelWet(q)) return q; for (let r = 12; r <= 60; r += 12) for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * Math.PI, c = { x: q.x + r * Math.cos(a), y: q.y + r * Math.sin(a) }; if (modelWet(c)) return c; } return null; };
+    // nudge up to 60 px so the arrow and badge clear piers and shore; if no clear spot, stay on the model cell (never dropped)
+    const modelSpot = (q) => { if (modelWet(q)) return q; for (let r = 12; r <= 60; r += 12) for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * Math.PI, c = { x: q.x + r * Math.cos(a), y: q.y + r * Math.sin(a) }; if (modelWet(c)) return c; } return q; };
     S.model.cells.forEach((cell, i) => {
-      if (!b.contains([cell.lon, cell.lat])) return;
-      const q = map.project([cell.lon, cell.lat]); if (q.x < 20 || q.y < 20 || q.x > W - 20 || q.y > H - 20) return;
-      if (live.some((st) => Math.abs(st.lat - cell.lat) < 0.02 && nm(st, cell) < 0.75)) return;
-      if (taken.some((t) => Math.hypot(t.x - q.x, t.y - q.y) < 80)) return;
-      const qw = modelSpot(q); if (!qw) return; // arrow and badge clear of piers and shore, nudged up to 60 px (owner decision, Dec 18)
-      const key = Math.floor(q.x / gap) + ':' + Math.floor(q.y / gap), cx = (Math.floor(q.x / gap) + 0.5) * gap, cy = (Math.floor(q.y / gap) + 0.5) * gap;
-      const d = Math.hypot(q.x - cx, q.y - cy), o = buckets.get(key);
-      if (!o || d < o.d) buckets.set(key, { i, cell, q: qw, d });
+      if (rank[i] > level) return;
+      const q = map.project([cell.lon, cell.lat]); if (q.x < -40 || q.y < -40 || q.x > W + 40 || q.y > H + 40) return;
+      const id = 'm' + i; keep.add(id);
+      const m = upsert(markers.model, id, [cell.lon, cell.lat], () => mk('cur model', '', 'Harbor model', () => handlers.water && handlers.water({ lat: cell.lat, lon: cell.lon, model: id })));
+      const el = m.getElement(); el.dataset.mid = id;
+      if (!el.dataset.wz || Math.abs(z - +el.dataset.wz) >= 0.75) { const qw = modelSpot(q), ll = map.unproject([qw.x, qw.y]); m.setLngLat([ll.lng, ll.lat]); el.dataset.wz = z.toFixed(2); }
+      paintModel(m, i, T);
     });
-    const picked = [];
-    for (const o of [...buckets.values()].sort((a, b) => a.d - b.d)) {
-      if (picked.some((p) => Math.hypot(p.q.x - o.q.x, p.q.y - o.q.y) < gap * 0.8)) continue;
-      const v = modelAt(S.model, o.i, T); if (!v || v.kt < 0.1) continue;
-      picked.push(o);
-      const id = 'm' + o.i; keep.add(id);
-      const at = map.unproject([o.q.x, o.q.y]), m = upsert(markers.model, id, [at.lng, at.lat], () => mk('cur model', '', 'Harbor model', () => handlers.water && handlers.water({ lat: o.cell.lat, lon: o.cell.lon, model: 'm' + o.i })));
-      m.setLngLat([at.lng, at.lat]); const el = m.getElement(), size = Math.round(32 + 14 * Math.min(1, v.kt / 3.5));
-      const html = `<span class="arw" data-dir="${v.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">≈${v.kt.toFixed(1)} kt</span>`;
-      el.style.setProperty('--s', size + 'px'); el.classList.toggle('sel', !!(S.focus && S.focus.model === id));
-      if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
-      el.setAttribute('aria-label', `NOAA harbor model: about ${v.kt.toFixed(1)} knots toward ${card(v.dir)}, estimate`);
-    }
   }
   drop(markers.model, keep);
   if (map) syncWaterRing();
@@ -247,16 +283,22 @@ function modelBlend(M, lat, lon, T) {
   if (n < 2) return null;
   u /= w; v /= w; return { kt: Math.hypot(u, v), dir: ((Math.atan2(u, v) * 180) / Math.PI + 360) % 360 };
 }
-let spatialCount = 0, spatialSig = '';
+let spatialCount = 0, spatialSig = '', spatialPts = [];
+function refreshSpatial(T) {
+  const src = map && map.getSource('sup'); if (!src || !spatialPts.length || !S.layers.spatial) return;
+  const feats = [];
+  for (const p of spatialPts) { const v = modelBlend(S.model, p.lat, p.lng, T); if (v && v.kt >= SPATIAL.minKt) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { dir: v.dir, op: p.op } }); }
+  spatialCount = feats.length; spatialSig = ''; src.setData({ type: 'FeatureCollection', features: feats });
+}
 function drawSpatial() {
   const src = map && map.getSource('sup'); if (!src) return;
-  const feats = [];
+  const feats = [], pts = [];
   if (S.layers.spatial && S.model && map.getZoom() >= SPATIAL.minZoom) {
     const ids = waterIds(), T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, z = map.getZoom();
     const tier = z >= 14 ? SPATIAL.near : SPATIAL.mid, gap = tier.gap, rowH = gap * 0.866;
     const wetAt = (x, y) => { try { return map.queryRenderedFeatures([[x - 1, y - 1], [x + 1, y + 1]], { layers: ids }).length > 0; } catch (e) { return false; } };
     const arrows = [], pins = [];
-    for (const m of [...markers.cur.values(), ...markers.model.values()]) { const e = m.getElement(); if (e.classList.contains('off')) continue; const p = map.project(m.getLngLat()); const l = e.querySelector('.lbl'); arrows.push({ p, badge: l && !e.classList.contains('compact') ? l.getBoundingClientRect() : null }); }
+    for (const m of [...markers.cur.values(), ...markers.model.values()]) { const e = m.getElement(); if (e.classList.contains('off') || e.classList.contains('still')) continue; const p = map.project(m.getLngLat()); const l = e.querySelector('.lbl'); arrows.push({ p, badge: l && !e.classList.contains('compact') ? l.getBoundingClientRect() : null }); }
     for (const st of [markers.tide, markers.data, markers.place]) for (const m of st.values()) { if (m.getElement().classList.contains('yield')) continue; pins.push(map.project(m.getLngLat())); }
     const box = map.getContainer().getBoundingClientRect();
     let row = 0;
@@ -266,11 +308,13 @@ function drawSpatial() {
         if (arrows.some((a) => Math.hypot(a.p.x - x, a.p.y - y) < tier.clear || (a.badge && x > a.badge.left - box.left - 10 && x < a.badge.right - box.left + 10 && y > a.badge.top - box.top - 10 && y < a.badge.bottom - box.top + 10))) continue;
         if (pins.some((q) => Math.hypot(q.x - x, q.y - y) < SPATIAL.clearPin)) continue;
         const R = SPATIAL.ring; if (!wetAt(x, y) || !wetAt(x + R, y) || !wetAt(x - R, y) || !wetAt(x, y + R) || !wetAt(x, y - R)) continue;
-        const ll = map.unproject([x, y]), v = modelBlend(S.model, ll.lat, ll.lng, T); if (!v || v.kt < SPATIAL.minKt) continue;
+        const ll = map.unproject([x, y]), v = modelBlend(S.model, ll.lat, ll.lng, T); if (!v) continue;
+        pts.push({ lng: ll.lng, lat: ll.lat, op: tier.op }); if (v.kt < SPATIAL.minKt) continue;
         feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] }, properties: { dir: v.dir, op: tier.op } });
       }
     }
   }
+  spatialPts = pts;
   spatialCount = feats.length;
   const sig = feats.map((f) => f.geometry.coordinates.map((n) => n.toFixed(5)).join(',') + ':' + Math.round(f.properties.dir)).join('|');
   if (sig !== spatialSig) { spatialSig = sig; src.setData({ type: 'FeatureCollection', features: feats }); } // no redraw loop on idle
@@ -307,7 +351,7 @@ function declutter() {
   for (const [, m] of markers.model) {
     const el = m.getElement(); if (el.classList.contains('sel')) { el.classList.remove('off'); continue; }
     const p = map.project(m.getLngLat());
-    el.classList.toggle('off', placed.some((q) => Math.abs(q.x - p.x) < q.w && Math.abs(q.y - p.y) < q.h));
+    el.classList.toggle('off', placed.some((q) => Math.abs(q.x - p.x) < 48 && Math.abs(q.y - p.y) < 56));
   }
   // tide and data markers give way where they would cover a current arrow or its speed badge
   for (const set of [markers.tide, markers.data]) for (const [, m] of set) {

@@ -371,3 +371,4 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .grab::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
 #map{isolation:isolate} /* marker stacking order stays inside the map, under panels */
 .mk.cur::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%}
+.mk.still{visibility:hidden}
