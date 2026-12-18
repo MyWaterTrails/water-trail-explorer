@@ -139,6 +139,7 @@ export async function loadOnce() {
   const tasks = [
     loadModel().then((m) => { S.model = m; S.modelErr = null; }).catch((e) => { S.modelErr = String(e.message || e); }),
     buoy44065().then((b) => { S.buoy = b; }).catch(() => { S.buoy = false; }),
+    noaa.windToday(['8518750', '8530973', '8516945']).then((w) => { S.windObs = w; }).catch(() => { S.windObs = false; }), // observed wind before the NWS forecast
     noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w; }).catch(() => { S.water = false; }),
     nws.alerts(r.lat, r.lon).then((a) => { S.alerts = a; ok('nws'); }).catch(() => { S.alerts = false; }),
     nws.marineZone('ANZ338').then((z) => { S.zone = z; }).catch(() => { S.zone = false; }),

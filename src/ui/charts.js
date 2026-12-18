@@ -32,7 +32,7 @@ function el(tag, attrs, parent, text) {
  */
 export function timeChart(host, o) {
   host.innerHTML = '';
-  const H = (o.height || 190) + BAND, top = 26 + BAND, bot = H - 22, pid = 'past' + ++uid;
+  const H = (o.height || 190) + BAND, top = 26 + BAND, bot = H - 22;
   const svg = el('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'slider', tabindex: '0', 'aria-label': o.aria || 'Inspect chart by time', 'aria-valuemin': o.t0, 'aria-valuemax': o.t1 }, host);
   const X = (t) => PADL + ((t - o.t0) / (o.t1 - o.t0)) * (W - PADL - PADR);
   const Y = (v) => bot - ((v - o.yMin) / (o.yMax - o.yMin)) * (bot - top);
@@ -45,12 +45,6 @@ export function timeChart(host, o) {
   if (o.topLabel) el('text', { x: W - PADR, y: top - 14, 'text-anchor': 'end', style: `fill:${o.topLabel[1]};font-weight:600` }, svg, o.topLabel[0]);
   if (o.botLabel) el('text', { x: W - PADR, y: bot - 4, 'text-anchor': 'end', style: `fill:${o.botLabel[1]};font-weight:600` }, svg, o.botLabel[0]);
   // past shading for today
-  // today's past: light hatching (the day stays one even background), and a thin line at now (owner decision, Dec 17)
-  if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) {
-    const defs = el('defs', {}, svg), pat = el('pattern', { id: pid, width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-    el('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: 'var(--grid)', 'stroke-width': 2, opacity: 0.9 }, pat);
-    el('rect', { x: PADL, y: top, width: X(o.nowT) - PADL, height: bot - top, fill: `url(#${pid})`, class: 'past' }, svg);
-  }
   // bars
   for (const b of o.bars || []) for (const p of b.pts) {
     if (p.v == null) continue; const x = X(p.t), w = Math.max(2, X(p.t + (p.w || HOUR)) - x - 2);
@@ -79,6 +73,8 @@ export function timeChart(host, o) {
       el('path', { d, fill: 'none', stroke: col, 'stroke-width': opt.width || 2.3, 'stroke-dasharray': opt.dash || '', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
     }
   }
+  // today's past: dimmed, still scrubbable (owner decision, Dec 17, as in Apple Weather)
+  if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) el('rect', { x: PADL, y: top - 6, width: X(o.nowT) - PADL, height: bot - top + 6, fill: 'var(--surface)', opacity: 0.5, class: 'past', 'pointer-events': 'none' }, svg);
   if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) el('line', { x1: X(o.nowT), x2: X(o.nowT), y1: top - 6, y2: bot, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0.55, class: 'nowline' }, svg);
   // event dots
   for (const d of o.dots || []) {
