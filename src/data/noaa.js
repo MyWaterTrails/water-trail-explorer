@@ -129,10 +129,12 @@ export function currentAt(s, pred, t) {
 export const nextEvent = (pred, t, ty) => (pred?.events || []).find((e) => e.t > t && (!ty || e.ty === ty)) || null;
 
 /** Tide high/low events for 16 days, MLLW, feet. */
-export async function tideHilo(id) {
-  const start = new Date(Date.now() - DAY);
-  return cached(`mwt14-th-${id}-${ymd(start)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(16 * 24) })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v, type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
+export async function tideHilo(id, from = Date.now() - DAY, hours = 16 * 24) {
+  const start = new Date(from);
+  return cached(`mwt14-th-${id}-${ymd(start)}-${hours}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(start), interval: 'hilo', range: String(hours) })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v, type: p.type })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));
 }
+/** Merge high/low lists by time. */
+export const mergeHilo = (a = [], b = []) => { const m = new Map(); for (const e of [...a, ...b]) m.set(e.t, e); return [...m.values()].sort((x, y) => x.t - y.t); };
 /** Tide 6-minute series for 36 hours from `from`. */
 export async function tideSeries(id, from) {
   return cached(`mwt14-ts3-${id}-${ymd(from)}`, 6 * 3600e3, async () => ((await api({ product: 'predictions', station: id, datum: 'MLLW', begin_date: ymd(from), interval: '6', range: '60' })).predictions || []).map((p) => ({ t: gmt(p.t), v: +p.v })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)));

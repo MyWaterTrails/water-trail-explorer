@@ -66,7 +66,7 @@ function safe(title, fn) {
 
 function daysHTML() {
   const q = [0, 1, 2, 3, 4].map((i) => { const t = dayStart(i) + 12 * HOUR; return `<button data-day="${i}" aria-pressed="${S.day === i}" aria-label="${i === 0 ? 'Today' : dateLabel(t)}">${i === 0 ? 'Today' : weekday(t)}<br>${parts(t).day}</button>`; }).join('');
-  return `<div class="days"><div class="q" role="group" aria-label="Forecast date">${q}</div><button class="cal" id="x-cal" aria-label="Choose another date, up to 14 days ahead" aria-pressed="${S.day > 4}">${svgSm(I.cal, 19)}</button></div>`;
+  return `<div class="days"><div class="q" role="group" aria-label="Forecast date">${q}</div><button class="cal" id="x-cal" aria-label="Choose another date, up to 12 months ahead" aria-pressed="${S.day > 4}">${svgSm(I.cal, 19)}</button></div>`;
 }
 
 // ---------------- Tidal Conditions ----------------

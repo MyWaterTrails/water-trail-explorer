@@ -210,6 +210,9 @@ body[data-sheet=expanded] #nav{display:none}
 .key span{display:flex;align-items:center;gap:5px}.key svg{width:20px;height:20px}.key .kdown svg{transform:rotate(180deg)}.key .kb{display:inline-grid;place-items:center;min-width:22px;height:18px;border-radius:9px;background:#0B2230;border:1px solid #365364;font-size:12px}
 dialog.dlg{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:16px;width:min(380px,calc(100% - 24px));padding:16px;max-height:85dvh;overflow:auto}
 dialog.dlg::backdrop{background:#00121dc0}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px}.calnav b{font-size:15px}
+.calnav button{min-width:44px;min-height:44px;border:0;background:none;color:var(--act);display:grid;place-items:center}.calnav button:disabled{color:var(--muted);opacity:.4}
+.calnav .mprev .i{transform:rotate(90deg)}.calnav .mnext .i{transform:rotate(-90deg)}.calnote{margin:8px 0 10px}
 .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;margin-top:6px}
 .calgrid .w{font-size:11px;color:var(--muted);padding:4px 0}
 .calgrid button{min-height:44px;border:0;border-radius:8px;background:transparent;position:relative;font-size:13px}

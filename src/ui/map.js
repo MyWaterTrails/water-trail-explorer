@@ -409,6 +409,25 @@ export function setPadding(bottom) {
   const padding = { top: 0, left: innerWidth >= 900 ? 450 : 0, right: 0, bottom };
   if (!userMoved && !S.focus) map.easeTo({ center: [S.ref.lon, S.ref.lat], padding, duration: 300 }); else map.setPadding(padding);
 }
+
+/** Nearest water names from the basemap's own labels (OpenMapTiles water_name): the nearest small cove or inlet
+ *  (point label) and the nearest larger bay (line label), each with its distance in nmi, within 2.5 nmi. */
+export function waterNames(pt) {
+  const out = { small: null, large: null };
+  if (!map) return out;
+  const st = map.getStyle(), src = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector');
+  if (!src) return out;
+  let feats = [];
+  try { feats = map.querySourceFeatures(src, { sourceLayer: 'water_name' }); } catch (e) { return out; }
+  for (const f of feats) {
+    const name = (f.properties && (f.properties['name:en'] || f.properties['name:latin'] || f.properties.name)) || ''; if (!name) continue;
+    const g = f.geometry, small = g.type === 'Point' || g.type === 'MultiPoint';
+    const pts = g.type === 'Point' ? [g.coordinates] : g.type === 'MultiPoint' || g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' ? g.coordinates.flat() : [];
+    for (const [lon, lat] of pts) { const d = nm(pt, { lat, lon }); const k = small ? 'small' : 'large'; if (d <= 2.5 && (!out[k] || d < out[k].d)) out[k] = { name, d }; }
+  }
+  return out;
+}
+
 export const resetNorth = () => map && map.easeTo({ bearing: 0, duration: 250 });
 export const bearing = () => (map ? map.getBearing() : 0);
 export const resize = () => map && map.resize();

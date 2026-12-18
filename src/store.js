@@ -71,6 +71,7 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     let ev = S.cev[s.id];
     if (full && !S.cevFull[s.id]) { ev = noaa.mergeEvents(ev, await noaa.currentEvents(s)); }
     else if (!full && !S.cevFull[s.id]) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72));
+    if (from - Date.now() > 13 * DAY) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
     const ser = await noaa.currentSeries(s, from);
     S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = ev; if (full) S.cevFull[s.id] = true;
     delete S.cfail[s.id]; delete S.cgone[s.id]; ok('noaa');
@@ -95,6 +96,7 @@ export async function ensureTide(id, from = dayStart()) {
   if (pending.has(k)) return; pending.add(k);
   try {
     if (!S.thl[id]) S.thl[id] = await noaa.tideHilo(id);
+    if (from - Date.now() > 13 * DAY) S.thl[id] = noaa.mergeHilo(S.thl[id], await noaa.tideHilo(id, from - DAY, 72)); // a day past the 16-day list
     S.tser[id] = noaa.mergeSeries(S.tser[id], await noaa.tideSeries(id, from));
     ok('noaa');
   } catch (e) { fail('noaa'); pending.delete(k); }
@@ -150,5 +152,5 @@ export function primaryStation(p = loc()) {
   const near = stationsNear(p, 1.5);
   return (near.find((x) => x.s.type === 'H') || near[0] || {}).s || null;
 }
-export const DAYS_WEATHER = 7, DAYS_TIDE = 14;
+export const DAYS_WEATHER = 7, DAYS_TIDE = 365; // tides and currents 12 months ahead (owner decision, Dec 18)
 export const tidalOnly = () => S.day >= DAYS_WEATHER;

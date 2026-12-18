@@ -1,6 +1,6 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, set, on, emit, loc, isAway, placeById, loadStations, loadOnce, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER } from './store.js';
-import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck } from './ui/map.js';
+import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER } from './store.js';
+import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
@@ -177,18 +177,29 @@ function showMeasure(p) {
   ov.hidden = false; ov.querySelector('.x').onclick = () => { ov.hidden = true; set({ measure: null }); };
 }
 
-// ---------- date dialog: 7 quick days (weather) + 14-day calendar (tidal predictions) ----------
-function openDate() {
-  const dlg = $('#dlg'), first = dayStart(0) + 12 * HOUR, wd = parts(first);
-  const cells = []; for (let i = 0; i <= DAYS_TIDE; i++) cells.push(i);
-  const lead = new Date(first).getUTCDay(); // weekday of today (NY noon ≈ same weekday in UTC)
+// ---------- date dialog: month by month, 12 months ahead (owner decision, Dec 18). NOAA publishes tide and current
+// predictions a year out; NWS weather covers the next 7 days. ----------
+const fMonth = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', year: 'numeric' });
+function openDate(page) {
+  const dlg = $('#dlg'), noon = (i) => dayStart(i) + 12 * HOUR;
+  const mk = (i) => { const q = parts(noon(i)); return q.year * 12 + q.month - 1; };
+  const first = mk(0), last = mk(DAYS_TIDE);
+  if (page == null) page = mk(S.day);
+  page = Math.max(first, Math.min(last, page));
+  const days = []; for (let i = 0; i <= DAYS_TIDE; i++) if (mk(i) === page) days.push(i);
+  const lead = (() => { const q = parts(noon(days[0])); return new Date(Date.UTC(q.year, q.month - 1, q.day)).getUTCDay(); })(); // weekday of the first shown day
   dlg.innerHTML = `<div class="ovh"><h2>Choose a date</h2><button class="x" aria-label="Close">${I.close}</button></div>
-    <p class="sub">Weather, wind and waves are forecast 7 days ahead. Tidal predictions are shown 14 days ahead (marked with a dot).</p>
-    <div class="calgrid">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((x) => `<span class="w">${x}</span>`).join('')}${'<span></span>'.repeat(lead)}${cells.map((i) => { const t = dayStart(i) + 12 * HOUR; return `<button data-d="${i}" class="${i >= DAYS_WEATHER ? 'tidal' : ''}" aria-pressed="${S.day === i}" aria-label="${dateLong(t)}${i >= DAYS_WEATHER ? ', tidal predictions only' : ''}">${parts(t).day}</button>`; }).join('')}</div>`;
+    <div class="calnav"><button class="mprev" aria-label="Previous month" ${page <= first ? 'disabled' : ''}>${I.down}</button><b>${fMonth.format(noon(days[0]))}</b><button class="mnext" aria-label="Next month" ${page >= last ? 'disabled' : ''}>${I.down}</button></div>
+    <div class="calgrid">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((x) => `<span class="w">${x}</span>`).join('')}${'<span></span>'.repeat(lead)}${days.map((i) => { const t = noon(i); return `<button data-d="${i}" aria-pressed="${S.day === i}" aria-label="${dateLong(t)}${i >= DAYS_WEATHER ? ', tides and currents only' : ''}">${parts(t).day}</button>`; }).join('')}</div>
+    <p class="sub calnote">Tides and currents: 12 months ahead. Weather: next 7 days.</p>
+    <button class="btn" id="cal-today" style="width:100%">Today</button>`;
   dlg.querySelector('.x').onclick = () => dlg.close();
+  dlg.querySelector('.mprev').onclick = () => openDate(page - 1);
+  dlg.querySelector('.mnext').onclick = () => openDate(page + 1);
+  dlg.querySelector('#cal-today').onclick = () => { dlg.close(); set({ day: 0, t: null, exact: false }); };
   dlg.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { dlg.close(); set({ day: +b.dataset.d, t: null, exact: false }); }));
-  dlg.showModal();
-  dlg.querySelector('[aria-pressed=true]')?.focus({ focusVisible: false });
+  if (!dlg.open) dlg.showModal();
+  (dlg.querySelector('[aria-pressed=true]') || dlg.querySelector('.calnav b'))?.focus?.({ focusVisible: false });
 }
 function marineInfo() {
   const dlg = $('#dlg');
@@ -207,10 +218,18 @@ onMap('place', (p) => openPlace(p));
 onMap('data', (o) => openStation(o));
 onMap('water', (pt) => {
   if (!$('#ov-place').hidden || !$('#ov-layers').hidden) { closePlace(); toggleLayers(false); return; }
-  // Named after the NOAA station whose data the reading uses (owner decision: station names, shortened)
-  const stns = [...(S.cst || []), ...(S.obs || []), ...(S.tst || [])].map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d);
-  const cur = (S.cst || []).map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
-  const name = cur && cur.d <= 0.6 ? shortName(cur.x.name) : stns[0] ? 'Near ' + shortName(stns[0].x.name) : 'Selected point';
+  // Named by place, not by station (owner decision, Dec 18), in this order: a launch or landing within 0.3 nmi ("Off
+  // Valentino Pier"); a small named cove or inlet within 0.2 nmi; the waterway of a launch or landing within 0.6 nmi;
+  // a larger bay on the map within 2.5 nmi; a cove or inlet within 1.5 nmi; else "Open water". Coordinates always
+  // sit on the second line.
+  const near = PLACES.filter((x) => x.type === 'launch' || x.type === 'landing').map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
+  const wn = waterNames(pt);
+  const name = near && near.d <= 0.3 ? 'Off ' + near.x.name
+    : wn.small && wn.small.d <= 0.2 ? wn.small.name
+    : near && near.d <= 0.6 ? near.x.waterway.split(',')[0]
+    : wn.large ? wn.large.name
+    : wn.small && wn.small.d <= 1.5 ? wn.small.name
+    : 'Open water';
   set({ focus: { kind: 'water', id: 'w' + pt.lat.toFixed(4) + pt.lon.toFixed(4), name, sub: `Area reading · ${coordLabel(pt.lat, pt.lon)}`, lat: pt.lat, lon: pt.lon, model: pt.model || null }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
 });
 onMap('rotate', (b) => { const n = $('#needle'); if (n) n.setAttribute('transform', `rotate(${-b} 16 16)`); });
