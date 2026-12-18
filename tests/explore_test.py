@@ -154,7 +154,7 @@ async def checks(p, w, h, dpr):
 
     # expanded
     await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(800)
-    heads = await ev("[...document.querySelectorAll('#exp .ghead h2')].map(e=>e.textContent)")
+    heads = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>e.textContent)")
     want = ['Tidal Conditions', 'Weather Conditions', 'Swell & Wave Energy', 'Marine Activity', 'Nearby launches & landings', 'Data & sources']
     ok(f'{tag} expanded sections in order', heads == want, str(heads))
     ok(f'{tag} current and tide charts drawn', await ev("document.querySelectorAll('#p-current svg.chart, #p-tide svg.chart').length") == 2)
@@ -174,16 +174,24 @@ async def checks(p, w, h, dpr):
     box = await ev("(()=>{const r=document.querySelector('#p-tide svg.chart').getBoundingClientRect();return [r.left+r.width*0.6,r.top+r.height*0.5]})()")
     await pg.mouse.click(box[0], box[1]); await pg.wait_for_timeout(200)
     ro = (await ev("(()=>{const t=document.querySelector('#p-tide .ctip');return t&&!t.hidden?t.textContent:''})()")).strip()
-    ok(f'{tag} tide chart cursor shows its value in the bubble at the top of the line', 'ft' in ro and ('rising' in ro or 'falling' in ro), ro)
+    ok(f'{tag} tide chart cursor shows time and value in the bubble', 'ft' in ro and ('AM' in ro or 'PM' in ro), ro)
     tp = await ev("(()=>{const t=document.querySelector('#p-tide .ctip'),c=document.querySelector('#p-tide svg.chart').getBoundingClientRect(),r=t.getBoundingClientRect(),line=document.querySelector('#p-tide svg.chart g[visibility=visible] line');const l=line.getBoundingClientRect();return {tipMid:Math.round(r.left+r.width/2),line:Math.round(l.left),tipTop:Math.round(r.top-c.top),inside:r.left>=c.left-1&&r.right<=c.right+1}})()")
     ok(f'{tag} bubble sits at the top of the cursor line and inside the chart', tp['inside'] and abs(tp['tipMid'] - tp['line']) < 60 and tp['tipTop'] < 10, str(tp))
+    ab = await ev("(()=>{const t=document.querySelector('#p-tide .ctip').getBoundingClientRect(),dot=document.querySelector('#p-tide svg.chart g[visibility=visible] circle').getBoundingClientRect(),grid=[...document.querySelectorAll('#p-tide svg.chart line')].map(l=>l.getBoundingClientRect().top);return {tipBottom:Math.round(t.bottom),dotTop:Math.round(dot.top),plotTop:Math.round(Math.min(...grid.filter(y=>y>t.bottom-60)))}})()")
+    ok(f'{tag} bubble sits above the plot and never covers the dot', ab['tipBottom'] <= ab['dotTop'], str(ab))
+    pz = await ev("(()=>{const c=document.querySelector('#p-tide svg.chart');return {hatch:!!c.querySelector('rect.past'),now:!!c.querySelector('line.nowline')}})()")
+    ok(f'{tag} today chart: past hatched and a thin Now line', pz['hatch'] and pz['now'], str(pz))
+    acc = await ev("(()=>{const d=document.querySelector('#exp details.srcacc');return {exists:!!d,open:d&&d.open,disclaimer:!!d&&/Not for navigation/.test(d.nextElementSibling.textContent)}})()")
+    ok(f'{tag} Data & sources collapsed by default, safety line visible', acc['exists'] and not acc['open'] and acc['disclaimer'], str(acc))
     ok(f'{tag} local cursor leaves global time alone', await S('t') == t_before)
     # list mode and event inspection lowers the sheet
     await pg.click('[data-group=tidal][data-mode=list]'); await pg.wait_for_timeout(500)
     rows = await ev("document.querySelectorAll('#g-tidal .evlist tbody tr').length")
+    tw = await ev("(()=>{const th=[...document.querySelectorAll('#g-tidal .evlist thead th')].map(e=>e.textContent);const d=[...document.querySelectorAll('#g-tidal .evlist tr.flood td.tw, #g-tidal .evlist tr.ebb td.tw')].map(e=>e.textContent);return {th,d}})()")
+    ok(f'{tag} tidal list has a Toward column with compass and degrees', tw['th'] == ['Time', 'Event', 'Toward', 'Value'] and all(re.fullmatch(r'[NSEW]{1,3} \d{3}°', x) for x in tw['d']), str(tw))
     names = await ev("[...document.querySelectorAll('#g-tidal .evlist .slackr .lab span')].map(x=>x.textContent)")
-    ok(f'{tag} event list names each slack before Flood or Ebb', names and all(n in ('Slack before Flood','Slack before Ebb') for n in names), str(names))
-    ok(f'{tag} tidal list has events', rows >= 2, str(rows))  # today's list starts at the last current event, so late in the day it is short
+    ok(f'{tag} event list names each slack before Flood or Ebb', all(n in ('Slack before Flood','Slack before Ebb') for n in names), str(names))  # late in the day there may be none left
+    ok(f'{tag} tidal list has events', rows >= 1, str(rows))  # today's list starts at the last current event, so late in the day it is short
     fl = await ev("""(()=>{const S=window.__mwt.S, now=Date.now(); const evs=[...document.querySelectorAll('#g-tidal .evlist [data-event]')].map(b=>+b.dataset.event);
       const ids=Object.keys(S.cev); const all=ids.flatMap(k=>S.cev[k]).filter(e=>e.t<=now).map(e=>e.t); const past=evs.filter(t=>t<=now);
       return {first:evs[0], pastCur: past.filter(t=>all.includes(t)).length, earliestPast: past.length?Math.min(...past):null}})()""")
