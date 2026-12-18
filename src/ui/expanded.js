@@ -28,7 +28,6 @@ export function initExpanded(actions) {
     else if (d.place) actions.openPlace(d.place);
     else if (b.id === 'x-cal') actions.openDate();
     else if (b.id === 'x-ret') { if (isAway()) actions.returnToRef(); }
-    else if (b.id === 'x-back') set({ sheet: 'partial' });
     else if (b.id === 'm-info') actions.marineInfo();
     else if (b.id === 'm-notices') actions.openNotices();
     else if (b.id === 'm-toggle') { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); $('#m-types').hidden = !o; b.querySelector('span').textContent = o ? 'Hide details' : 'View details'; }
@@ -45,7 +44,6 @@ export function renderExpanded(force) {
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;
   $('#exp').innerHTML = `
     <div class="exp-head">
-      <button class="back" id="x-back" aria-label="Show the map with partial conditions">${svgSm(I.down, 16)} Map</button>
       <div class="locrow"><div class="nm"><h1>${esc(p.name)}</h1><p>${esc(p.sub || '')}</p></div><button class="retbtn" id="x-ret" data-state="${isAway() ? 'away' : 'at'}" aria-disabled="${!isAway()}" aria-label="${isAway() ? 'Return to ' + esc(S.ref.name) : 'At reference: ' + esc(S.ref.name)}">${I.ret}</button></div>
       ${daysHTML()}
     </div>

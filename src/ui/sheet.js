@@ -2,6 +2,7 @@
 // the finger while dragging and settles on the nearest state, or the next one in the direction of a fast flick.
 import { S, set } from '../store.js';
 import { $ } from '../util.js';
+import { I } from '../icons.js';
 
 const sheet = () => $('#sheet');
 const ORDER = ['map', 'partial', 'expanded'];
@@ -26,7 +27,11 @@ export function place(state, animate = true) {
   requestAnimationFrame(() => { el.style.setProperty('--y', yFor(state) + 'px'); onChange(state, visible(state)); });
   const grab = $('#grab');
   grab.setAttribute('aria-label', state === 'map' ? 'Show conditions' : state === 'partial' ? 'Show detailed conditions' : 'Show the map');
-  $('#to-part').hidden = state !== 'map'; $('#to-map').hidden = true; $('#to-exp').hidden = true;
+  // Less on the left, More on the right, one step each (owner decision, Dec 18); dragging still works
+  const less = $('#s-less'), more = $('#s-more');
+  $('#s-title').hidden = state !== 'map'; less.hidden = state === 'map'; more.hidden = state === 'expanded';
+  less.setAttribute('aria-label', state === 'expanded' ? 'Show less: back to the summary' : 'Show less: map only');
+  more.setAttribute('aria-label', state === 'map' ? 'Show more: conditions summary' : 'Show more: detailed conditions');
 }
 
 export function initSheet(changed) {
@@ -37,9 +42,10 @@ export function initSheet(changed) {
     if (e.key === 'ArrowUp') { e.preventDefault(); set({ sheet: ORDER[Math.min(2, ORDER.indexOf(S.sheet) + 1)] }); }
     if (e.key === 'ArrowDown') { e.preventDefault(); set({ sheet: ORDER[Math.max(0, ORDER.indexOf(S.sheet) - 1)] }); }
   });
-  $('#to-map').onclick = () => set({ sheet: 'map' });
-  $('#to-part').onclick = () => set({ sheet: 'partial' });
-  $('#to-exp').onclick = () => set({ sheet: 'expanded' });
+  const less = $('#s-less'), more = $('#s-more');
+  less.innerHTML = `${I.down}<span>Less</span>`; more.innerHTML = `<span>More</span>${I.up}`;
+  less.onclick = () => set({ sheet: ORDER[Math.max(0, ORDER.indexOf(S.sheet) - 1)] });
+  more.onclick = () => set({ sheet: ORDER[Math.min(2, ORDER.indexOf(S.sheet) + 1)] });
 
   const start = (e, fromScroll) => {
     if (innerWidth >= 900) return;
