@@ -134,7 +134,19 @@ def event_window(text):
     """'ON DECEMBER 11, 2026, FROM 6:00 PM UNTIL 8:00 PM' (New York time) -> (start, end) as datetimes, else (None, None)."""
     m = re.search(r"(?:ON\s+)?([A-Z]+)\s+(\d{1,2}),?\s+(\d{4}),?\s+FROM\s+(?:APPROXIMATELY\s+)?(\d{1,2}(?::\d{2})?)\s*([AP])\.?\s*M\.?\s+(?:UNTIL|TO|THROUGH)\s+(?:APPROXIMATELY\s+)?(\d{1,2}(?::\d{2})?)\s*([AP])\.?\s*M", text or "", re.I)
     if not m:
-        return None, None
+        m2 = re.search(r"FROM\s+(\d{1,2}(?::\d{2})?)\s*([AP])\.?\s*M\.?\s+ON\s+([A-Z]+)\s+(\d{1,2}),?\s+(\d{4}),?\s+(?:THROUGH|UNTIL|TO)\s+(\d{1,2}(?::\d{2})?)\s*([AP])\.?\s*M\.?\s+ON\s+([A-Z]+)\s+(\d{1,2}),?\s+(\d{4})", text or "", re.I)
+        if not m2:
+            return None, None
+        t1, ap1, mo1, d1, y1, t2, ap2, mo2, d2, y2 = m2.groups()
+
+        def at2(t, ap, mo, d, y):
+            h, _, mi = t.partition(":")
+            return datetime(int(y), MONTHS[mo[:3].upper()], int(d), int(h) % 12 + (12 if ap.upper() == "P" else 0), int(mi or 0), tzinfo=ET_TZ)
+
+        try:
+            return at2(t1, ap1, mo1, d1, y1), at2(t2, ap2, mo2, d2, y2)
+        except (KeyError, ValueError):
+            return None, None
     mon, day, year, t1, ap1, t2, ap2 = m.groups()
     try:
         month = MONTHS[mon[:3].upper()]
@@ -201,7 +213,7 @@ def bnm():
         if not end and issued and (NOW - issued).days > KEEP_OPEN_DAYS:
             continue
         aids = re.search(r"AID NAMES?(?:\(S\))?:\s*(.+?)(?:\s+\d\.\s|\s+LLNR|$)", full, re.I)
-        aid_list = [a.strip() for a in re.split(r"\s*[/,]\s*", aids.group(1))] if aids else []
+        aid_list = [a.strip(" :;.") for a in re.split(r"\s*[/,]\s*", aids.group(1))] if aids else []
         kind = bnm_kind(full)
         if typ in ("Security zone",) or (typ == "Marine event" and "ZONE" in full.upper()):
             kind = "zone"
@@ -236,11 +248,15 @@ def bnm():
     return out
 
 
+standing = []
+
+
 def federal_register():
     q = [("conditions[agencies][]", "coast-guard"), ("conditions[type][]", "RULE"), ("conditions[term]", '"Sector New York"'),
          ("order", "newest"), ("per_page", "40")]
     for f in ["title", "abstract", "html_url", "publication_date", "effective_on", "dates", "document_number"]:
         q.append(("fields[]", f))
+    standing.clear()
     data = json.loads(get(FR_API + "?" + urllib.parse.urlencode(q)))
     out = []
     for d in data.get("results", []):
@@ -256,6 +272,9 @@ def federal_register():
             except ValueError:
                 ends = None
         if ends and ends < NOW:
+            continue
+        if not ends:  # standing rules (recurring events, permanent zones) belong to the map's zones layer, not notices
+            standing.append({"title": title, "url": d.get("html_url"), "published": d.get("publication_date")})
             continue
         place = title.split(";", 1)[1].strip() if ";" in title else None
         out.append({
@@ -281,6 +300,7 @@ def main():
             result["sources"].append({"name": name, "ok": True, "count": len(items)})
         except Exception as e:  # one failed source never stops the rest
             result["sources"].append({"name": name, "ok": False, "count": 0, "error": f"{type(e).__name__}: {e}"[:200]})
+    result["standing_rules"] = standing
     result["notices"].sort(key=lambda n: {"urgent": 0, "advisory": 1, "info": 2}.get(n["level"], 3))
     import os
     os.makedirs("out", exist_ok=True)
