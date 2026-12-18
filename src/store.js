@@ -9,7 +9,7 @@ import { waveGrid, buoy44065 } from './data/waves.js';
 export { PLACES };
 export const placeById = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
-const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: false, launch: false, landing: false, pullin: false };
+const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: true, launch: false, landing: false, pullin: false };
 const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon });
 
 export const S = {
@@ -20,7 +20,7 @@ export const S = {
   exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
   day: 0, // 0 = today, up to 14
   tideView: 'charts', weatherView: 'charts', atmoTab: 'wind',
-  layers: { ...DEFAULT_LAYERS, ...lsGet('mwt14-layers2', {}) },
+  layers: { ...DEFAULT_LAYERS, ...lsGet('mwt14-layers3', {}) },
   place: null, // open place overlay
   measure: null, // {to:{lat,lon}} straight-line measurement from the reference launch
   screen: 'explore', // explore | notifications | route | trip | settings
@@ -36,7 +36,7 @@ const subs = new Set();
 let queued = false;
 export const on = (fn) => subs.add(fn);
 export function emit() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; for (const f of subs) f(S); }); }
-export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers2', S.layers); emit(); }
+export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers3', S.layers); emit(); }
 
 export const loc = () => S.focus || S.ref;
 export const isAway = () => !!S.focus;

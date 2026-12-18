@@ -4,7 +4,7 @@
 import { S, set, PLACES, loc, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
-import { eventsSquare, arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
+import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
 import { esc, card, nm, shortName } from '../util.js';
 
 let map = null, ready = false, userMoved = false;
@@ -43,13 +43,6 @@ function supArrowImage() {
   return x.getImageData(0, 0, n, n);
 }
 
-function supGreenImage() {
-  const c = document.createElement('canvas'), n = 40; c.width = c.height = n; const x = c.getContext('2d');
-  x.beginPath(); x.moveTo(16, 34); x.lineTo(16, 18); x.lineTo(10, 18); x.lineTo(20, 5); x.lineTo(30, 18); x.lineTo(24, 18); x.lineTo(24, 34); x.closePath();
-  x.fillStyle = '#B8F35D'; x.strokeStyle = '#0B2230'; x.lineWidth = 2; x.lineJoin = 'round'; x.fill(); x.stroke();
-  return x.getImageData(0, 0, n, n);
-}
-
 export function initMap(status) {
   if (!window.maplibregl) { status('The map library could not load. Conditions below still work.'); return; }
   const r = S.ref;
@@ -61,10 +54,7 @@ export function initMap(status) {
     clearTimeout(timer); ready = true; status(null); restyle();
     map.addImage('mwt-sup', supArrowImage(), { pixelRatio: 2 });
     map.addSource('sup', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 0.9 }, paint: { 'icon-opacity': 0.9 } });
-    map.addImage('mwt-sup2', supGreenImage(), { pixelRatio: 2 });
-    map.addSource('sup2', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'sup2', type: 'symbol', source: 'sup2', layout: { 'icon-image': 'mwt-sup2', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 1.1 }, paint: { 'icon-opacity': 0.85 } });
+    map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 0.9 }, paint: { 'icon-opacity': ['coalesce', ['get', 'op'], 0.9] } });
     map.addSource('measure', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'measure', type: 'line', source: 'measure', paint: { 'line-color': '#B8F35D', 'line-width': 3, 'line-dasharray': [2, 1.5] } });
     renderMap(); loadVisible();
@@ -175,31 +165,18 @@ export function renderMap() {
   }
   drop(markers.place, keepP);
   // tapped water point
-  if (sel && sel.kind === 'water') {
+  // a tapped model arrow carries the ring itself; open water gets a ring of its own (owner decision, Dec 18: one ring for all)
+  if (sel && sel.kind === 'water' && !(sel.model && markers.model.has(sel.model))) {
     if (!markers.water) markers.water = new maplibregl.Marker({ element: mk('water', '<i></i>', 'Selected water point', null), anchor: 'center' }).setLngLat([sel.lon, sel.lat]).addTo(map);
     else markers.water.setLngLat([sel.lon, sel.lat]);
   } else if (markers.water) { markers.water.remove(); markers.water = null; }
-  // spatial currents (harbor model)
-  const src = map.getSource('sup');
-  if (src) {
-    const feats = [];
-    if (L.spatial && S.model) {
-      const b = map.getBounds(), z = map.getZoom(), stride = z < 13 ? 3 : z < 14 ? 2 : 1;
-      S.model.cells.forEach((c, i) => {
-        if ((c.r % stride) || (c.c % stride) || !b.contains([c.lon, c.lat])) return;
-        const v = modelAt(S.model, i, T); if (!v || v.kt < 0.1) return;
-        feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c.lon, c.lat] }, properties: { dir: v.dir } });
-      });
-    }
-    src.setData({ type: 'FeatureCollection', features: feats });
-  }
   // measurement
   const ms = map.getSource('measure');
   if (ms) ms.setData({ type: 'FeatureCollection', features: S.measure && S.measure.to ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[S.ref.lon, S.ref.lat], [S.measure.to.lon, S.measure.to.lat]] } }] : [] });
   orient(); declutter(); supSoon();
 }
 let supT = null;
-const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { drawModelArrows(); drawSupports(); }, 250); };
+const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { drawModelArrows(); drawSpatial(); }, 250); };
 
 /** Harbor model arrows (owner decision, Dec 17): where NOAA has no current station within 0.75 nmi (Buttermilk
  *  Channel, the Brooklyn piers), or a station failed to load after a retry, an arrow from NOAA's harbor model
@@ -211,15 +188,19 @@ function drawModelArrows() {
     const T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, b = map.getBounds(), z = map.getZoom();
     const live = S.cst.filter((st) => !S.cgone[st.id]);
     const taken = [...markers.cur.values()].filter((m) => !m.getElement().classList.contains('off')).map((m) => map.project(m.getLngLat()));
-    const gap = z >= 14 ? 120 : 105, buckets = new Map();
+    const gap = z >= 14 ? 120 : 105, buckets = new Map(), ids = waterIds();
+    const wetP = (x, y) => { try { return map.queryRenderedFeatures([[x - 2, y - 2], [x + 2, y + 2]], { layers: ids }).length > 0; } catch (e) { return true; } };
+    const modelWet = (q) => !ids.length || [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [0, 32], [-28, 32], [28, 32]].every(([dx, dy]) => wetP(q.x + dx, q.y + dy));
+    const modelSpot = (q) => { if (modelWet(q)) return q; for (let r = 12; r <= 60; r += 12) for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * Math.PI, c = { x: q.x + r * Math.cos(a), y: q.y + r * Math.sin(a) }; if (modelWet(c)) return c; } return null; };
     S.model.cells.forEach((cell, i) => {
       if (!b.contains([cell.lon, cell.lat])) return;
       const q = map.project([cell.lon, cell.lat]); if (q.x < 20 || q.y < 20 || q.x > W - 20 || q.y > H - 20) return;
       if (live.some((st) => Math.abs(st.lat - cell.lat) < 0.02 && nm(st, cell) < 0.75)) return;
       if (taken.some((t) => Math.hypot(t.x - q.x, t.y - q.y) < 80)) return;
+      const qw = modelSpot(q); if (!qw) return; // arrow and badge clear of piers and shore, nudged up to 60 px (owner decision, Dec 18)
       const key = Math.floor(q.x / gap) + ':' + Math.floor(q.y / gap), cx = (Math.floor(q.x / gap) + 0.5) * gap, cy = (Math.floor(q.y / gap) + 0.5) * gap;
       const d = Math.hypot(q.x - cx, q.y - cy), o = buckets.get(key);
-      if (!o || d < o.d) buckets.set(key, { i, cell, q, d });
+      if (!o || d < o.d) buckets.set(key, { i, cell, q: qw, d });
     });
     const picked = [];
     for (const o of [...buckets.values()].sort((a, b) => a.d - b.d)) {
@@ -227,10 +208,10 @@ function drawModelArrows() {
       const v = modelAt(S.model, o.i, T); if (!v || v.kt < 0.1) continue;
       picked.push(o);
       const id = 'm' + o.i; keep.add(id);
-      const m = upsert(markers.model, id, [o.cell.lon, o.cell.lat], () => mk('cur model', '', 'Harbor model', () => handlers.water && handlers.water({ lat: o.cell.lat, lon: o.cell.lon })));
-      const el = m.getElement(), size = Math.round(32 + 14 * Math.min(1, v.kt / 3.5));
+      const at = map.unproject([o.q.x, o.q.y]), m = upsert(markers.model, id, [at.lng, at.lat], () => mk('cur model', '', 'Harbor model', () => handlers.water && handlers.water({ lat: o.cell.lat, lon: o.cell.lon, model: 'm' + o.i })));
+      m.setLngLat([at.lng, at.lat]); const el = m.getElement(), size = Math.round(32 + 14 * Math.min(1, v.kt / 3.5));
       const html = `<span class="arw" data-dir="${v.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">≈${v.kt.toFixed(1)} kt</span>`;
-      el.style.setProperty('--s', size + 'px');
+      el.style.setProperty('--s', size + 'px'); el.classList.toggle('sel', !!(S.focus && S.focus.model === id));
       if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
       el.setAttribute('aria-label', `NOAA harbor model: about ${v.kt.toFixed(1)} knots toward ${card(v.dir)}, estimate`);
     }
@@ -239,47 +220,62 @@ function drawModelArrows() {
   orient();
 }
 
-/** Supporting arrows (as in the earlier Explorer): up to 3 small arrows from NOAA's harbor model near each visible
- *  station arrow, only where the model agrees with the station's direction (within 35°), 40 to 120 px from it and
- *  within 0.7 nmi. None at Slack, none zoomed far out, none where the model run does not cover the time. */
-function drawSupports() {
-  const src = map && map.getSource('sup2'); if (!src) return;
+/** Spatial currents (owner decisions, Dec 18): fixed-size direction arrows, like particles, filling open water. Not tied
+ *  to speed; they replace the small green supporting arrows. Formula:
+ *  1. Zoomed out (below 12.5): none; the primary arrows carry the picture.
+ *  2. Default (12.5 to 14): a staggered grid every 72 px, kept 90 px clear of primary arrows, so they fill the gaps
+ *     between stations; slightly faded.
+ *  3. Zoomed in (14 and closer): every 48 px, kept 48 px clear, fully visible, wrapping around a single station arrow.
+ *  4. A point is used only if it and 4 points 9 px around it are water on the basemap.
+ *  5. Direction is blended from the surrounding NOAA harbor model cells (east and north parts, bilinear); at least 2 of
+ *     the 4 must have data, so nothing is drawn beyond the model's coverage. None under 0.1 kt (no real direction).
+ *  6. Off speed badges, 26 px clear of pins and station markers, out from under the map buttons, at most 90. */
+const SPATIAL = { minZoom: 12.5, mid: { gap: 72, clear: 90, op: 0.7 }, near: { gap: 48, clear: 48, op: 0.95 }, ring: 9, minKt: 0.1, clearPin: 26, max: 90 };
+function modelBlend(M, lat, lon, T) {
+  const g = M.g, fr = (lat - g.oy) / g.dy, fc = (lon - g.ox) / g.dx, r0 = Math.floor(fr), c0 = Math.floor(fc);
+  let u = 0, v = 0, w = 0, n = 0;
+  for (const [dr, dc] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+    const i = M.idx.get((r0 + dr) * g.nx + (c0 + dc)); if (i == null) continue;
+    const m = modelAt(M, i, T); if (!m) continue;
+    const wt = (dr ? fr - r0 : 1 - (fr - r0)) * (dc ? fc - c0 : 1 - (fc - c0)) + 1e-6, a = (m.dir * Math.PI) / 180;
+    u += wt * m.kt * Math.sin(a); v += wt * m.kt * Math.cos(a); w += wt; n++;
+  }
+  if (n < 2) return null;
+  u /= w; v /= w; return { kt: Math.hypot(u, v), dir: ((Math.atan2(u, v) * 180) / Math.PI + 360) % 360 };
+}
+let spatialCount = 0, spatialSig = '';
+function drawSpatial() {
+  const src = map && map.getSource('sup'); if (!src) return;
   const feats = [];
-  if (S.layers.currents && S.model && map.getZoom() >= 12) {
-    const T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
-    const shown = [...markers.cur.entries()].filter(([, m]) => { const e = m.getElement(); return !e.classList.contains('off'); });
-    const taken = shown.map(([, m]) => map.project(m.getLngLat())).concat([...markers.model.values()].map((m) => map.project(m.getLngLat())));
-    for (const [id, m] of shown) {
-      const st = (S.cst || []).find((x) => x.id === id), p = st && pred(st), c = st && currentAt(st, p, T);
-      if (!c || c.type === 'slack' || c.dir == null) continue;
-      const sp = map.project(m.getLngLat()); if (sp.x < -60 || sp.y < -60 || sp.x > W + 60 || sp.y > H + 60) continue;
-      const cand = [];
-      S.model.cells.forEach((cell, i) => {
-        if (Math.abs(cell.lat - st.lat) > 0.015 || Math.abs(cell.lon - st.lon) > 0.02) return;
-        const q = map.project([cell.lon, cell.lat]), d = Math.hypot(q.x - sp.x, q.y - sp.y);
-        if (d < 40 || d > 120 || nm(st, cell) > 0.7) return;
-        const v = modelAt(S.model, i, T); if (!v || v.kt < 0.25) return;
-        const diff = Math.abs(((v.dir - c.dir + 540) % 360) - 180); if (diff > 35) return;
-        cand.push({ q, d, cell, dir: v.dir });
-      });
-      cand.sort((a, b) => a.d - b.d);
-      let n = 0;
-      for (const k of cand) {
-        if (n >= 3) break;
-        if (taken.some((t) => Math.hypot(t.x - k.q.x, t.y - k.q.y) < 34)) continue;
-        taken.push(k.q); n++;
-        feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [k.cell.lon, k.cell.lat] }, properties: { dir: k.dir } });
+  if (S.layers.spatial && S.model && map.getZoom() >= SPATIAL.minZoom) {
+    const ids = waterIds(), T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, z = map.getZoom();
+    const tier = z >= 14 ? SPATIAL.near : SPATIAL.mid, gap = tier.gap, rowH = gap * 0.866;
+    const wetAt = (x, y) => { try { return map.queryRenderedFeatures([[x - 1, y - 1], [x + 1, y + 1]], { layers: ids }).length > 0; } catch (e) { return false; } };
+    const arrows = [], pins = [];
+    for (const m of [...markers.cur.values(), ...markers.model.values()]) { const e = m.getElement(); if (e.classList.contains('off')) continue; const p = map.project(m.getLngLat()); const l = e.querySelector('.lbl'); arrows.push({ p, badge: l && !e.classList.contains('compact') ? l.getBoundingClientRect() : null }); }
+    for (const st of [markers.tide, markers.data, markers.place]) for (const m of st.values()) { if (m.getElement().classList.contains('yield')) continue; pins.push(map.project(m.getLngLat())); }
+    const box = map.getContainer().getBoundingClientRect();
+    let row = 0;
+    for (let y = gap / 2; y < H && feats.length < SPATIAL.max; y += rowH, row++) {
+      for (let x = (row % 2 ? gap : gap / 2); x < W && feats.length < SPATIAL.max; x += gap) {
+        if (x > W - 64 && y < 230) continue; // under the map buttons
+        if (arrows.some((a) => Math.hypot(a.p.x - x, a.p.y - y) < tier.clear || (a.badge && x > a.badge.left - box.left - 10 && x < a.badge.right - box.left + 10 && y > a.badge.top - box.top - 10 && y < a.badge.bottom - box.top + 10))) continue;
+        if (pins.some((q) => Math.hypot(q.x - x, q.y - y) < SPATIAL.clearPin)) continue;
+        const R = SPATIAL.ring; if (!wetAt(x, y) || !wetAt(x + R, y) || !wetAt(x - R, y) || !wetAt(x, y + R) || !wetAt(x, y - R)) continue;
+        const ll = map.unproject([x, y]), v = modelBlend(S.model, ll.lat, ll.lng, T); if (!v || v.kt < SPATIAL.minKt) continue;
+        feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] }, properties: { dir: v.dir, op: tier.op } });
       }
     }
   }
-  const sig = feats.map((f) => f.geometry.coordinates.join(',') + ':' + Math.round(f.properties.dir)).join('|');
-  if (sig !== supSig) { supSig = sig; src.setData({ type: 'FeatureCollection', features: feats }); } // no redraw loop on idle
-  supCount = feats.length;
+  spatialCount = feats.length;
+  const sig = feats.map((f) => f.geometry.coordinates.map((n) => n.toFixed(5)).join(',') + ':' + Math.round(f.properties.dir)).join('|');
+  if (sig !== spatialSig) { spatialSig = sig; src.setData({ type: 'FeatureCollection', features: feats }); } // no redraw loop on idle
 }
-let supSig = '', supCount = 0, waterState = 'not run yet';
+
+let waterState = 'not run yet';
 export const markerCount = (k) => [...(markers[k] || new Map()).values()].filter((m) => !m.getElement().classList.contains('off')).length;
 export const markerShown = (id) => { const m = markers.cur.get(id); return !!m && !m.getElement().classList.contains('off'); };
-export const waterCheck = () => `${waterState} · supporting arrows ${supCount}`;
+export const waterCheck = () => `${waterState} · spatial arrows ${spatialCount}`;
 
 /** Arrows point TO the flow direction relative to geographic north while the map rotates. */
 function orient() {
@@ -301,13 +297,13 @@ function declutter() {
   const placed = [], list = [...markers.cur.values()].map((m) => ({ m, el: m.getElement(), p: map.project(m.getLngLat()) }));
   list.sort((a, z) => (z.el.classList.contains('sel') - a.el.classList.contains('sel')) || (+z.el.dataset.focus - +a.el.dataset.focus) || (+z.el.dataset.h - +a.el.dataset.h) || (a.el.classList.contains('ev') - z.el.classList.contains('ev')));
   const W = map.getContainer().clientWidth;
-  // Full marker (arrow + label) where it fits; otherwise the arrow alone; hidden only when even the arrow would overlap.
-  for (const o of list) {
-    const sel = o.el.classList.contains('sel'), underCtrls = o.p.x > W - 64 && o.p.y < 230;
-    const full = sel || (!underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 64) / 2 && Math.abs(q.y - o.p.y) < (q.h + 76) / 2));
-    const compact = !full && !underCtrls && !placed.some((q) => Math.abs(q.x - o.p.x) < (q.w + 44) / 2 && Math.abs(q.y - o.p.y) < (q.h + 44) / 2);
-    o.el.classList.toggle('off', !full && !compact); o.el.classList.toggle('compact', !full && compact);
-    if (full) placed.push({ ...o.p, w: 64, h: 76 }); else if (compact) placed.push({ ...o.p, w: 44, h: 44 });
+  // Station arrows are never hidden, badge included; when crowded they may touch or overlap, as in DeepZoom (owner
+  // decision, Dec 18). Higher-priority arrows draw on top. Model arrows (fill-ins) give way instead.
+  list.forEach((o, i) => { o.el.classList.remove('off', 'compact'); o.el.style.zIndex = String(100 - Math.min(i, 99)); placed.push({ ...o.p, w: 64, h: 76 }); });
+  for (const [, m] of markers.model) {
+    const el = m.getElement(); if (el.classList.contains('sel')) { el.classList.remove('off'); continue; }
+    const p = map.project(m.getLngLat());
+    el.classList.toggle('off', placed.some((q) => Math.abs(q.x - p.x) < q.w && Math.abs(q.y - p.y) < q.h));
   }
   // tide and data markers give way where they would cover a current arrow or its speed badge
   for (const set of [markers.tide, markers.data]) for (const [, m] of set) {
@@ -328,22 +324,30 @@ function placeOnWater() {
   const ids = waterIds(); if (!ids.length) { waterState = 'no water layer in the basemap: stations at NOAA positions'; return; }
   const W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, z = map.getZoom();
   const wet = (x, y) => { if (x < 3 || y < 3 || x > W - 3 || y > H - 3) return null; try { return map.queryRenderedFeatures([[x - 2, y - 2], [x + 2, y + 2]], { layers: ids }).length > 0; } catch (e) { return true; } };
+  // the whole marker must sit on water: current arrows check the arrow and their speed badge (owner decision, Dec 18)
+  const dryAt = (x, y, el) => { for (const [dx, dy] of footprint(el)) if (wet(x + dx, y + dy) === false) return true; return false; };
   let moved = 0, kept = 0, same = 0;
-  for (const m of [...markers.tide.values(), ...markers.data.values()]) {
+  for (const m of [...markers.cur.values(), ...markers.tide.values(), ...markers.data.values()]) {
     const el = m.getElement(), orig = m._orig; if (!orig) continue;
-    if (el.dataset.wz && z <= +el.dataset.wz + 1.5) continue; // placed at this level of detail already
+    if (el.dataset.wz && Math.abs(z - +el.dataset.wz) < 0.75) continue; // placed at this level of detail already
     const p = map.project(orig); if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) continue; // judged once it is on screen
     const mpp = (40075016.686 * Math.cos((orig[1] * Math.PI) / 180)) / (512 * 2 ** z); // metres per screen pixel
-    let at = wet(p.x, p.y) ? orig : null;
+    let at = !dryAt(p.x, p.y, el) ? orig : null;
     if (at) same++;
-    else outer: for (let r = 25; r <= 2000; r += r < 200 ? 25 : 50) {
+    else outer: for (let r = 15; r <= 2000; r += r < 200 ? 15 : 50) {
       const px = r / mpp; if (px > Math.max(W, H)) break;
-      for (let k = 0; k < 24; k++) { const a = (k / 24) * 2 * Math.PI, x = p.x + px * Math.cos(a), y = p.y + px * Math.sin(a); if (wet(x, y)) { const ll = map.unproject([x, y]); at = [ll.lng, ll.lat]; moved++; break outer; } }
+      for (let k = 0; k < 24; k++) { const a = (k / 24) * 2 * Math.PI, x = p.x + px * Math.cos(a), y = p.y + px * Math.sin(a); if (wet(x, y) && !dryAt(x, y, el)) { const ll = map.unproject([x, y]); at = [ll.lng, ll.lat]; moved++; break outer; } }
     }
-    if (!at) { at = orig; kept++; } // no water found nearby: NOAA's own position, never hidden
+    if (!at) { at = orig; kept++; } // no clear water found nearby: NOAA's own position, never hidden
     m.setLngLat(at); el.dataset.wz = z.toFixed(2);
   }
   waterState = `on screen this pass: ${same} already on water, ${moved} moved to the nearest water, ${kept} at NOAA position (no water found)`;
+}
+/** Screen offsets that must be water for a marker: centre, arrow tips, and the speed badge for current arrows. */
+function footprint(el) {
+  if (!el.classList.contains('cur')) return [[0, 0]];
+  const s = parseFloat(el.style.getPropertyValue('--s')) || 32, r = s * 0.42, by = s / 2 + 14;
+  return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [0, by], [-26, by], [26, by]];
 }
 
 export function flyTo(p, padBottom) {
