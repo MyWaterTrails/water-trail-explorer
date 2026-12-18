@@ -43,14 +43,6 @@ export const isAway = () => !!S.focus;
 export const dayStart = (d = S.day) => localMidnight(Date.now(), d);
 /** The time shown on the map and in readings. */
 export const viewT = () => S.t ?? (S.day === 0 ? Date.now() : dayStart() + 12 * HOUR);
-/** Hours on the scrubber for the selected day (UTC ms of each whole hour). */
-export function dayHours() {
-  const a = dayStart(), b = dayStart(S.day + 1), out = [];
-  const first = S.day === 0 ? Math.floor(Date.now() / HOUR) * HOUR : a;
-  for (let t = first; t < b; t += HOUR) out.push(t);
-  return out;
-}
-
 // ---------- network bookkeeping ----------
 function ok(src) { S.net[src] = 'ok'; S.net.lastOk = Date.now(); }
 function fail(src) { S.net[src] = 'error'; }
@@ -159,8 +151,4 @@ export function primaryStation(p = loc()) {
   return (near.find((x) => x.s.type === 'H') || near[0] || {}).s || null;
 }
 export const DAYS_WEATHER = 7, DAYS_TIDE = 14;
-export const lastDay = () => DAYS_TIDE;
 export const tidalOnly = () => S.day >= DAYS_WEATHER;
-export const dayOf = (d) => dayStart(d);
-export const inDay = (t) => t >= dayStart() && t < dayStart(S.day + 1);
-export const DAYMS = DAY;

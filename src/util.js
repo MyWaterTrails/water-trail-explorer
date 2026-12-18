@@ -28,12 +28,10 @@ export function localMidnight(t, addDays = 0) {
   u = wall - tzOffset(u);
   return u;
 }
-export const dayKey = (t) => { const p = parts(t); return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`; };
 export const floorHour = (t) => Math.floor(t / HOUR) * HOUR;
 
 export const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 export const card = (d) => (d == null || !Number.isFinite(d) ? '' : CARD[Math.round((((d % 360) + 360) % 360) / 22.5) % 16]);
-export const cardDeg = (c) => { const i = CARD.indexOf(String(c || '').toUpperCase()); return i < 0 ? null : i * 22.5; };
 export const deg3 = (d) => String(Math.round(((d % 360) + 360) % 360)).padStart(3, '0') + '°';
 
 /** nautical miles between {lat,lon} points */
@@ -68,8 +66,6 @@ export function cached(key, maxMs, fn) {
 }
 export function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
 export function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-export const round1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
 
 /** Short station name for labels: NOAA names like "Brooklyn Bridge, 0.1 mi SE of" or "The Narrows (depth 20 ft)" become "Brooklyn Bridge", "The Narrows". */
 export function shortName(n) {

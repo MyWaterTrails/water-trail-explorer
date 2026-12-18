@@ -1,6 +1,6 @@
 // Area readings for the inspected location at time T. Each value carries how it was produced (Actual, Predicted,
 // Forecast) and what it covers (Point, Area), per the Map Flow source-label rules.
-import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor, stationsNear } from './store.js';
+import { S, loc, pred, tidePred, primaryStation, nearestTide, wxFor } from './store.js';
 import { currentAt, tideAt, nextEvent } from './data/noaa.js';
 import { modelArea } from './data/model.js';
 import { valueAt } from './data/nws.js';
@@ -42,4 +42,3 @@ export function wxReading(T, p = loc()) {
   };
 }
 
-export const nearbyStations = (p = loc()) => stationsNear(p, 1.0).slice(0, 4);

@@ -1,18 +1,17 @@
 // The dock: location header (Return to Reference lives on the map controls and the Expanded header, not here),
 // the time row (live time label, desktop Play, date button, Now), a DeepZoom-style slider (today: now to 24 hours
 // ahead with a midnight tick; other days: the whole day) in 15-minute steps, and the four readings.
-import { S, set, loc, viewT, dayStart, primaryStation, pred, tidalOnly } from '../store.js';
+import { S, set, loc, viewT, dayStart, pred, tidalOnly } from '../store.js';
 import { currentReading, tideReading, wxReading } from '../reading.js';
 import { slackName } from '../data/noaa.js';
 import { I, wxIcon } from '../icons.js';
-import { $, esc, timeLabel, dateLabel, card, clamp, HOUR, parts, wv, windU, shortName } from '../util.js';
+import { $, esc, timeLabel, dateLabel, card, clamp, HOUR, parts, wv, windU } from '../util.js';
 
 let playTimer = null;
 const dash = '—';
 
 export const STEP = 15 * 60e3; // DeepZoom-style 15-minute steps
 const EV_NAME = { slack: 'Slack', flood: 'Max Flood', ebb: 'Max Ebb' };
-const EV_SHORT = { slack: 'Slack', flood: 'Flood', ebb: 'Ebb' };
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 export const dateShort = (t) => { const p = parts(t); return `${MONTHS[p.month - 1]} ${ordinal(p.day)}`; };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

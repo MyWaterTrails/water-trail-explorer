@@ -46,7 +46,6 @@ export function wxIcon(text, day = true) {
   return day ? I.sun : I.moon;
 }
 /** Option C current arrow (30 x 30), pointing up; rotate the svg to the TO direction. */
-export const arrowC = (col) => `<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 25.667V4.333M8.5 10.833L15 4.333L21.5 10.833" stroke="#183E50" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 25.667V4.333M8.5 10.833L15 4.333L21.5 10.833" stroke="${col}" stroke-width="4.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 // Map current arrow (block arrow, points up = toward north before rotation) and the Slack bar: the same shape at rest.
 // Both drawn in a -18..18 box; ARROW_PTS / BAR_PTS let the map place the speed badge 3 px below the drawn shape.
 export const ARROW_PTS = [[-6, 14], [-6, -2], [-14, -2], [0, -18], [14, -2], [6, -2], [6, 14]];
