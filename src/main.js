@@ -110,10 +110,10 @@ function toggleLayers(open) {
 function renderLayers() {
   const cats = [...new Set(LAYERS.map((l) => l[0]))];
   $('#ov-layers').innerHTML = `<div class="ovh"><h2>Layers</h2><button class="x" aria-label="Close layers">${I.close}</button></div>
-    <div class="key" aria-label="Current marker key"><span>${arrowG}Flood or Ebb</span><span>${slackBar}Slack</span><span><b class="kb">≈</b>Estimate</span><span><svg viewBox="0 0 26 26"><path d="M13 21V8M8 12l5-6 5 6" stroke="#DCE6E6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Direction</span></div>
+    <div class="key" aria-label="Current marker key"><span>${arrowG}Flood</span><span class="kdown">${arrowG}Ebb</span><span>${slackBar}Slack</span><span><b class="kb">≈</b>Estimate</span><span><svg viewBox="0 0 26 26"><path d="M13 21V8M8 12l5-6 5 6" stroke="#DCE6E6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Direction</span></div>
     ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
     <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>
-    <p class="note">Launches, landings and pull-ins are off by default. They are still used when you choose a point of departure or landing, and your reference launch always shows.</p>`;
+    <p class="note">Pull-ins are off by default. Your reference launch always shows.</p>`;
   const ov = $('#ov-layers');
   ov.querySelector('.x').onclick = () => toggleLayers(false);
   ov.querySelectorAll('[data-layer]').forEach((b) => (b.onclick = () => set({ layers: { ...S.layers, [b.dataset.layer]: !S.layers[b.dataset.layer] } })));
@@ -157,6 +157,7 @@ function openPlace(p) {
   ov.innerHTML = `<div class="ovh"><h2 id="ov-place-t">${esc(p.name)}</h2><button class="x" aria-label="Close ${esc(p.name)}">${I.close}</button></div>
     <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}${isRef ? ' · Your reference launch' : ` · ${fmtDist(d)} straight line from ${esc(S.ref.name)}`}</p>
     ${p.condition ? `<div class="cond"><b>Condition:</b> ${esc(p.condition)}</div>` : ''}
+    ${p.access ? `<div class="cond"><b>Access:</b> ${esc(p.access)}</div>` : ''}
     <p class="desc">${esc(p.desc)}</p><p class="sub" style="margin:-4px 0 10px">${esc(p.manager ? 'Managed by ' + p.manager + '. ' : '')}Confirm access and conditions before you go.</p>
     <div class="acts">${isRef ? '' : '<button class="btn pri" data-a="ref">Set as launch</button>'}<button class="btn" data-a="cond">View conditions here</button>${isRef ? '' : '<button class="btn" data-a="measure">Distance from launch</button>'}</div>`;
   ov.hidden = false; set({ place: p });
