@@ -6,7 +6,9 @@ import { getJSON, cached, lsGet, lsSet, DAY, nm } from '../util.js';
 
 export const NOAA = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 export const MDAPI = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json';
-const BOX = { s: 40.45, n: 40.95, w: -74.3, e: -73.65 };
+// NYC harbor plus Long Island's south shore inlets (Jones, Fire Island / Democrat Point) and western Long Island Sound
+// (owner decision, Dec 18). Only stations on screen load their predictions.
+const BOX = { s: 40.45, n: 41.05, w: -74.3, e: -72.9 };
 const inBox = (x) => x.lat > BOX.s && x.lat < BOX.n && x.lon > BOX.w && x.lon < BOX.e;
 const gmt = (t) => Date.parse(String(t).trim().replace(' ', 'T') + 'Z');
 const ymd = (d) => new Date(d).toISOString().slice(0, 10).replace(/-/g, '');
