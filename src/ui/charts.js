@@ -4,7 +4,6 @@ import { timeLabel, hourLabel, clamp, HOUR } from '../util.js';
 const NS = 'http://www.w3.org/2000/svg';
 const W = 344, PADL = 28, PADR = 10;
 const BAND = 44; // band above the plot for the value bubble, so it never covers the curve (owner decision, Dec 17)
-let uid = 0;
 /** Smooth path through the points that never overshoots them (monotone cubic), for wind and gusts. */
 function smoothD(P) {
   const n = P.length; if (n < 3) return P.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');

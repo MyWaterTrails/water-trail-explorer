@@ -1,7 +1,7 @@
 // MapLibre map: OpenFreeMap basemap restyled to the MWT marine palette, current arrows (Option C), Slack markers,
 // event-only station squares, tide stations, places by type, the reference, a tapped water point, spatial currents
 // (harbor model vectors, a symbol layer) and the straight-line measurement.
-import { S, set, PLACES, loc, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
+import { S, set, PLACES, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
@@ -12,7 +12,6 @@ const markers = { model: new Map(), cur: new Map(), tide: new Map(), data: new M
 const handlers = {};
 export const getMap = () => map;
 export const onMap = (name, fn) => { handlers[name] = fn; };
-const COL = { flood: '#79D1FF', ebb: '#75F2BD' };
 
 function restyle() {
   for (const l of map.getStyle().layers || []) {
@@ -83,7 +82,6 @@ function pump() {
     active++; ensureCurrent(s, dayStart(), false).finally(() => { active--; pump(); });
   }
 }
-const inView = (s) => { if (!map) return false; try { return map.getBounds().contains([s.lon, s.lat]); } catch (e) { return false; } };
 let loadedFor = '';
 
 function mk(cls, html, label, onClick) {
@@ -114,13 +112,13 @@ export function renderMap() {
     keepC.add(s.id);
     const m = upsert(markers.cur, s.id, [s.lon, s.lat], () => mk('cur', '', nmS, () => handlers.station && handlers.station(s)));
     const el = m.getElement();
-    let html, label, kind, size = 32;
+    let html, label, size = 32;
     if (c.type === 'slack') {
-      kind = 'slack'; size = 32;
+      size = 32;
       html = `<span class="arw" data-dir="${c.dir ?? 0}" data-shape="bar">${slackBar}</span><span class="lbl">Slack</span>`;
       label = `${nmS}: ${slackName(p.events, c.event)}${c.event ? ', NOAA published time' : ', estimated'}`;
     } else {
-      kind = c.type; size = Math.round(32 + 14 * Math.min(1, c.kt / 3.5)); // 32 px at slack-ish speeds up to 46 px at 3.5 kt and over (owner decision, Dec 17)
+      size = Math.round(32 + 14 * Math.min(1, c.kt / 3.5)); // 32 px at slack-ish speeds up to 46 px at 3.5 kt and over (owner decision, Dec 17)
       const sp = (c.kt < 0.05 ? '<0.1' : c.kt.toFixed(1)) + ' kt';
       html = `<span class="arw" data-dir="${c.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">${c.estimated ? '≈' : ''}${sp}</span>`;
       label = `${nmS}: ${c.type} ${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, ${c.source === 'table3' ? 'estimated between NOAA published times' : 'NOAA prediction'}`;
@@ -129,7 +127,7 @@ export function renderMap() {
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
     // classList, never className: MapLibre's own marker classes position the element (replacing them stacked every
     // arrow after the first off screen, the cause of "only one arrow")
-    el.classList.toggle('ev', kind === 'ev'); el.classList.toggle('sel', !!(sel && sel.kind === 'station' && sel.id === s.id));
+    el.classList.toggle('sel', !!(sel && sel.kind === 'station' && sel.id === s.id));
     el.dataset.h = s.type === 'H' ? 1 : 0; el.dataset.focus = focusSt && focusSt.id === s.id ? 1 : 0;
     el.setAttribute('aria-label', label);
   }
@@ -165,23 +163,28 @@ export function renderMap() {
   }
   drop(markers.place, keepP);
   // tapped water point
-  // a tapped model arrow carries the ring itself; open water gets a ring of its own (owner decision, Dec 18: one ring for all)
-  if (sel && sel.kind === 'water' && !(sel.model && markers.model.has(sel.model))) {
-    if (!markers.water) markers.water = new maplibregl.Marker({ element: mk('water', '<i></i>', 'Selected water point', null), anchor: 'center' }).setLngLat([sel.lon, sel.lat]).addTo(map);
-    else markers.water.setLngLat([sel.lon, sel.lat]);
-  } else if (markers.water) { markers.water.remove(); markers.water = null; }
+  syncWaterRing();
   // measurement
   const ms = map.getSource('measure');
   if (ms) ms.setData({ type: 'FeatureCollection', features: S.measure && S.measure.to ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[S.ref.lon, S.ref.lat], [S.measure.to.lon, S.measure.to.lat]] } }] : [] });
   orient(); declutter(); supSoon();
 }
 let supT = null;
-const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { drawModelArrows(); drawSpatial(); }, 250); };
+const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { placeOnWater(); declutter(); drawModelArrows(); drawSpatial(); }, 250); };
 
 /** Harbor model arrows (owner decision, Dec 17): where NOAA has no current station within 0.75 nmi (Buttermilk
  *  Channel, the Brooklyn piers), or a station failed to load after a retry, an arrow from NOAA's harbor model
  *  (NYOFS) fills the gap. Same style as station arrows; the badge shows ≈ and the tap card names the source.
  *  Spaced about 110 px apart on screen, none at under 0.1 kt, none outside the model run's time range. */
+/** A tapped model arrow carries the ring itself; open water, or a model arrow no longer drawn after a pan, gets a ring
+ *  of its own (owner decision, Dec 18: one ring for all). */
+function syncWaterRing() {
+  const sel = S.focus;
+  if (sel && sel.kind === 'water' && !(sel.model && markers.model.has(sel.model))) {
+    if (!markers.water) markers.water = new maplibregl.Marker({ element: mk('water', '<i></i>', 'Selected water point', null), anchor: 'center' }).setLngLat([sel.lon, sel.lat]).addTo(map);
+    else markers.water.setLngLat([sel.lon, sel.lat]);
+  } else if (markers.water) { markers.water.remove(); markers.water = null; }
+}
 function drawModelArrows() {
   const keep = new Set();
   if (map && S.layers.currents && S.model && S.cst) {
@@ -217,6 +220,7 @@ function drawModelArrows() {
     }
   }
   drop(markers.model, keep);
+  if (map) syncWaterRing();
   orient();
 }
 
@@ -295,11 +299,11 @@ function orient() {
 function declutter() {
   if (!map) return;
   const placed = [], list = [...markers.cur.values()].map((m) => ({ m, el: m.getElement(), p: map.project(m.getLngLat()) }));
-  list.sort((a, z) => (z.el.classList.contains('sel') - a.el.classList.contains('sel')) || (+z.el.dataset.focus - +a.el.dataset.focus) || (+z.el.dataset.h - +a.el.dataset.h) || (a.el.classList.contains('ev') - z.el.classList.contains('ev')));
+  list.sort((a, z) => (z.el.classList.contains('sel') - a.el.classList.contains('sel')) || (+z.el.dataset.focus - +a.el.dataset.focus) || (+z.el.dataset.h - +a.el.dataset.h));
   const W = map.getContainer().clientWidth;
   // Station arrows are never hidden, badge included; when crowded they may touch or overlap, as in DeepZoom (owner
   // decision, Dec 18). Higher-priority arrows draw on top. Model arrows (fill-ins) give way instead.
-  list.forEach((o, i) => { o.el.classList.remove('off', 'compact'); o.el.style.zIndex = String(100 - Math.min(i, 99)); placed.push({ ...o.p, w: 64, h: 76 }); });
+  list.forEach((o, i) => { o.el.classList.remove('off'); o.el.style.zIndex = String(100 - Math.min(i, 99)); placed.push({ ...o.p, w: 64, h: 76 }); });
   for (const [, m] of markers.model) {
     const el = m.getElement(); if (el.classList.contains('sel')) { el.classList.remove('off'); continue; }
     const p = map.project(m.getLngLat());
@@ -329,7 +333,8 @@ function placeOnWater() {
   let moved = 0, kept = 0, same = 0;
   for (const m of [...markers.cur.values(), ...markers.tide.values(), ...markers.data.values()]) {
     const el = m.getElement(), orig = m._orig; if (!orig) continue;
-    if (el.dataset.wz && Math.abs(z - +el.dataset.wz) < 0.75) continue; // placed at this level of detail already
+    const shape = (el.style.getPropertyValue('--s') || '') + (el.querySelector('[data-shape]') || { dataset: {} }).dataset.shape;
+    if (el.dataset.wz && Math.abs(z - +el.dataset.wz) < 0.75 && el.dataset.ws === shape) continue; // placed at this zoom, size and shape already
     const p = map.project(orig); if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) continue; // judged once it is on screen
     const mpp = (40075016.686 * Math.cos((orig[1] * Math.PI) / 180)) / (512 * 2 ** z); // metres per screen pixel
     let at = !dryAt(p.x, p.y, el) ? orig : null;
@@ -339,7 +344,7 @@ function placeOnWater() {
       for (let k = 0; k < 24; k++) { const a = (k / 24) * 2 * Math.PI, x = p.x + px * Math.cos(a), y = p.y + px * Math.sin(a); if (wet(x, y) && !dryAt(x, y, el)) { const ll = map.unproject([x, y]); at = [ll.lng, ll.lat]; moved++; break outer; } }
     }
     if (!at) { at = orig; kept++; } // no clear water found nearby: NOAA's own position, never hidden
-    m.setLngLat(at); el.dataset.wz = z.toFixed(2);
+    m.setLngLat(at); el.dataset.wz = z.toFixed(2); el.dataset.ws = shape;
   }
   waterState = `on screen this pass: ${same} already on water, ${moved} moved to the nearest water, ${kept} at NOAA position (no water found)`;
 }
