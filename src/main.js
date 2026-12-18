@@ -5,7 +5,7 @@ import { stationTypes } from './data/noaa.js';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
-import { I } from './icons.js';
+import { I, arrowG, slackBar } from './icons.js';
 import { $, $$, esc, timeLabel, dateLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, localMidnight, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
 window.__mwt = { S, set, dayStart, getMap, waterCheck }; // test hook
@@ -94,10 +94,10 @@ $('#c-ret').onclick = () => { if (isAway()) actions.returnToRef(); };
 
 // ---------- layers ----------
 const LAYERS = [
-  ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current stations. Arrows point where the water flows and grow with speed; the bar marks Slack. ≈ means estimated between NOAA published times. Small arrows nearby come from the NOAA harbor model where it agrees with the station.'],
+  ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current stations and the NOAA harbor model (≈). Arrows grow with speed.'],
   ['Environmental conditions', 'data', 'Data stations', 'NOAA stations that measure conditions now: water level, wind, temperature and real-time current meters. Tap for the latest readings.'],
   ['Environmental conditions', 'tides', 'Tide height', 'NOAA tide prediction stations. Tap for Tide Height.'],
-  ['Environmental conditions', 'spatial', 'Spatial currents', 'NOAA harbor model vectors (an area forecast, not station predictions).'],
+  ['Environmental conditions', 'spatial', 'Spatial currents', 'Small arrows showing the direction of the water between stations, from the NOAA harbor model.'],
   ['Places & access', 'launch', 'Launches', 'Known public put-ins.'],
   ['Places & access', 'landing', 'Landings', 'Known places to land.'],
   ['Places & access', 'pullin', 'Pull-ins', 'Possible places to get out under a stated condition (tide, mud, steps).'],
@@ -110,7 +110,7 @@ function toggleLayers(open) {
 function renderLayers() {
   const cats = [...new Set(LAYERS.map((l) => l[0]))];
   $('#ov-layers').innerHTML = `<div class="ovh"><h2>Layers</h2><button class="x" aria-label="Close layers">${I.close}</button></div>
-    <div class="key" aria-label="Current marker key"><span><svg viewBox="0 0 26 26"><path d="M13 22V5M6 11l7-7 7 7" stroke="#79D1FF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Flood</span><span><svg viewBox="0 0 26 26"><path d="M13 22V5M6 11l7-7 7 7" stroke="#75F2BD" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ebb</span><span><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="5" stroke="#D2D5D7" stroke-width="2.4" fill="none"/><path d="M2 13h4M20 13h4" stroke="#D2D5D7" stroke-width="2.4"/></svg>Slack (published)</span><span><svg viewBox="0 0 26 26"><rect x="6" y="6" width="14" height="14" rx="2" fill="#fff"/><path d="M10 13h6" stroke="#183E50" stroke-width="2"/></svg>Event times only</span></div>
+    <div class="key" aria-label="Current marker key"><span>${arrowG}Flood or Ebb</span><span>${slackBar}Slack</span><span><b class="kb">≈</b>Estimate</span><span><svg viewBox="0 0 26 26"><path d="M13 21V8M8 12l5-6 5 6" stroke="#DCE6E6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Direction</span></div>
     ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
     <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>
     <p class="note">Launches, landings and pull-ins are off by default. They are still used when you choose a point of departure or landing, and your reference launch always shows.</p>`;
@@ -210,7 +210,7 @@ onMap('water', (pt) => {
   const stns = [...(S.cst || []), ...(S.obs || []), ...(S.tst || [])].map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d);
   const cur = (S.cst || []).map((x) => ({ x, d: nm(pt, x) })).sort((a, b) => a.d - b.d)[0];
   const name = cur && cur.d <= 0.6 ? shortName(cur.x.name) : stns[0] ? 'Near ' + shortName(stns[0].x.name) : 'Selected point';
-  set({ focus: { kind: 'water', id: 'w' + pt.lat.toFixed(4) + pt.lon.toFixed(4), name, sub: `Area reading · ${coordLabel(pt.lat, pt.lon)}`, lat: pt.lat, lon: pt.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
+  set({ focus: { kind: 'water', id: 'w' + pt.lat.toFixed(4) + pt.lon.toFixed(4), name, sub: `Area reading · ${coordLabel(pt.lat, pt.lon)}`, lat: pt.lat, lon: pt.lon, model: pt.model || null }, sheet: S.sheet === 'map' ? 'partial' : S.sheet });
 });
 onMap('rotate', (b) => { const n = $('#needle'); if (n) n.setAttribute('transform', `rotate(${-b} 16 16)`); });
 
@@ -264,3 +264,10 @@ place(S.sheet, false);
 loadStations(); loadOnce();
 setInterval(() => { if (S.t == null) emit(); }, 60e3); // keep "Now" current
 emit();
+
+// Escape closes the open panel: Layers, or a place or station card (audit, Dec 18)
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (!$('#ov-layers').hidden) { toggleLayers(false); $('#c-layers').focus(); return; }
+  if (!$('#ov-place').hidden) closePlace();
+});

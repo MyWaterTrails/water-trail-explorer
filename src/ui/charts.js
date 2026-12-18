@@ -79,14 +79,24 @@ export function timeChart(host, o) {
   // event dots
   for (const d of o.dots || []) {
     if (d.t < o.t0 || d.t > o.t1) continue;
-    const c = el('circle', { cx: X(d.t), cy: Y(clamp(d.v, o.yMin, o.yMax)), r: d.r || 3.2, fill: 'var(--surface)', stroke: d.color, 'stroke-width': 1.8 }, svg);
+    const cx = X(d.t), cy = Y(clamp(d.v, o.yMin, o.yMax));
+    const c = el('circle', { cx, cy, r: d.r || 3.2, fill: 'var(--surface)', stroke: d.color, 'stroke-width': 1.8 }, svg);
     if (d.label) el('title', {}, c, d.label);
+    // event time at the dot, value on the other side (owner decision, Dec 18, as in Tide Guide and Tideline)
+    if (o.eventTimes && d.time) {
+      const lx = clamp(cx, PADL + 20, W - PADR - 20), up = d.up ?? d.v >= 0, past = o.nowT && d.t < o.nowT ? { opacity: 0.5 } : {};
+      if (past.opacity) c.setAttribute('opacity', 0.5);
+      el('text', { x: lx, y: up ? cy - 10 : cy + 19, 'text-anchor': 'middle', class: 'evt', ...past }, svg, d.time);
+      if (d.val) el('text', { x: lx, y: up ? cy + 17 : cy - 9, 'text-anchor': 'middle', class: 'evv', ...past }, svg, d.val);
+    }
   }
-  // time axis
-  const span = o.t1 - o.t0, step = span > 20 * HOUR ? 6 * HOUR : 3 * HOUR;
-  for (let t = Math.ceil(o.t0 / step) * step; t <= o.t1; t += step) {
-    el('line', { x1: X(t), x2: X(t), y1: bot, y2: bot + 4, stroke: 'var(--axis)' }, svg);
-    el('text', { x: X(t), y: H - 6, 'text-anchor': 'middle' }, svg, hourLabel(t));
+  // time axis (charts without event times: wind, rain, weather)
+  if (!o.eventTimes) {
+    const span = o.t1 - o.t0, step = span > 20 * HOUR ? 6 * HOUR : 3 * HOUR;
+    for (let t = Math.ceil(o.t0 / step) * step; t <= o.t1; t += step) {
+      el('line', { x1: X(t), x2: X(t), y1: bot, y2: bot + 4, stroke: 'var(--axis)' }, svg);
+      el('text', { x: X(t), y: H - 6, 'text-anchor': 'middle' }, svg, hourLabel(t));
+    }
   }
   // cursor
   const cur = el('g', { visibility: 'hidden' }, svg);
