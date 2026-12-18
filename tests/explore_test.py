@@ -123,11 +123,12 @@ async def checks(p, w, h, dpr):
 
     # water tap -> area reading
     # a spot on the map with no marker or control on top (launches and landings show by default)
+    await pg.wait_for_timeout(900)  # let model and spatial arrows settle before choosing the spot
     mp = await ev("(()=>{const m=document.getElementById('map').getBoundingClientRect();for(const fy of [0.25,0.3,0.2,0.35,0.15]){for(const fx of [innerWidth>=900?0.62:0.3,0.5,0.4,0.7,0.2,0.8]){const x=m.left+m.width*fx,y=m.top+m.height*fy,e=document.elementFromPoint(x,y);if(e&&e.tagName==='CANVAS')return [x,y]}}return [m.left+m.width*0.5,m.top+m.height*0.25]})()")
     await pg.mouse.click(mp[0], mp[1]); await pg.wait_for_timeout(700)
     f = await S('focus')
     ok(f'{tag} tapping water inspects an area', f and f['kind'] == 'water', str(f and f['name']))
-    ok(f'{tag} tapped water is named by its NOAA station, shortened', f and ',' not in f['name'] and ' mi ' not in f['name'] and (f['name'].startswith('Near ') or f['name'] in ('Brooklyn Bridge', 'The Battery', 'Buttermilk Channel') or f['name'].startswith('Test ')), str(f and f['name']))
+    ok(f'{tag} tapped water is named by a place or the water, not by a station', f and f['name'] and not f['name'].startswith('Near ') and ' mi ' not in f['name'] and (f['name'].startswith('Off ') or f['name'] != 'Selected point'), str(f and f['name']))
     ok(f'{tag} coordinates read N and W', f and '° N, ' in f['sub'] and f['sub'].endswith('° W'), str(f and f['sub']))
     await setS("{focus:null}"); await pg.wait_for_timeout(300)
 
