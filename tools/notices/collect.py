@@ -10,6 +10,7 @@ Each source is fetched on its own; a failed source is recorded in "sources" with
 Text is kept as published (in a readable case); nothing is invented. Times are ISO 8601 UTC where they can be parsed.
 Standard library only, so it runs on a plain GitHub Actions runner.
 """
+import html
 import json
 import re
 import sys
@@ -18,6 +19,11 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
+
+ET_TZ = ZoneInfo("America/New_York")
+NOW = datetime.now(timezone.utc)
+KEEP_OPEN_DAYS = 60  # notices with no end date are dropped after this; the feed has no cancellation for every one
 
 UA = {"User-Agent": "MyWaterTrails notices collector (github.com/MyWaterTrails/water-trail-explorer)", "Accept": "*/*"}
 NWS_ZONES = ["ANZ338", "ANZ335", "ANZ345", "ANZ353", "ANZ355"]
@@ -71,6 +77,11 @@ def dtg(text):
 def positions(text):
     """Positions written as 40-34-22.20N, 074-01-08.25W or 40-17.183N, 073-38.287W -> [[lat, lon], ...]."""
     out = []
+    for m in re.finditer(r"(\d{2})\s*°\s*(\d{1,2}(?:\.\d+)?)\s*['’]\s*(?:(\d{1,2}(?:\.\d+)?)\s*[\"”])?\s*N[,\s]+0?(\d{2,3})\s*°\s*(\d{1,2}(?:\.\d+)?)\s*['’]\s*(?:(\d{1,2}(?:\.\d+)?)\s*[\"”])?\s*W", text or ""):
+        d1, m1, s1, d2, m2, s2 = m.groups()
+        lat = int(d1) + float(m1) / 60 + (float(s1) / 3600 if s1 else 0)
+        lon = -(int(d2) + float(m2) / 60 + (float(s2) / 3600 if s2 else 0))
+        out.append([round(lat, 5), round(lon, 5)])
     for m in re.finditer(r"(\d{2})-(\d{2}(?:\.\d+)?)(?:-(\d{2}(?:\.\d+)?))?\s*N[,\s]+0?(\d{2,3})-(\d{2}(?:\.\d+)?)(?:-(\d{2}(?:\.\d+)?))?\s*W", text or "", re.I):
         d1, m1, s1, d2, m2, s2 = m.groups()
         lat = int(d1) + float(m1) / 60 + (float(s1) / 3600 if s1 else 0)
@@ -115,34 +126,113 @@ def nws():
     return out
 
 
+def iso(dt):
+    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z") if dt else None
+
+
+def event_window(text):
+    """'ON DECEMBER 11, 2026, FROM 6:00 PM UNTIL 8:00 PM' (New York time) -> (start, end) as datetimes, else (None, None)."""
+    m = re.search(r"(?:ON\s+)?([A-Z]+)\s+(\d{1,2}),?\s+(\d{4}),?\s+FROM\s+(?:APPROXIMATELY\s+)?(\d{1,2}(?::\d{2})?)\s*([AP])\.?\s*M\.?\s+(?:UNTIL|TO|THROUGH)\s+(?:APPROXIMATELY\s+)?(\d{1,2}(?::\d{2})?)\s*([AP])\.?\s*M", text or "", re.I)
+    if not m:
+        return None, None
+    mon, day, year, t1, ap1, t2, ap2 = m.groups()
+    try:
+        month = MONTHS[mon[:3].upper()]
+    except KeyError:
+        return None, None
+
+    def at(t, ap):
+        h, _, mi = t.partition(":")
+        h = int(h) % 12 + (12 if ap.upper() == "P" else 0)
+        return datetime(int(year), month, int(day), h, int(mi or 0), tzinfo=ET_TZ)
+
+    try:
+        start, end = at(t1, ap1), at(t2, ap2)
+    except ValueError:
+        return None, None
+    return start, end
+
+
+BNM_TYPES = {"aton": "Aid to navigation", "bridge": "Bridge", "marine event": "Marine event", "security": "Security zone",
+             "hazard": "Hazard", "safety zone": "Safety zone", "pollution": "Pollution", "dredging": "Dredging"}
+
+
 def bnm():
-    out = []
+    raw = []
     for sector, url in BNM_FEEDS.items():
         root = ET.fromstring(get(url))
         for it in root.iter("item"):
-            title = (it.findtext("title") or "").strip()
-            desc = re.sub(r"<[^>]+>", " ", it.findtext("description") or "")
-            link = (it.findtext("link") or "").strip()
+            title = html.unescape(it.findtext("title") or "").strip()
+            desc = html.unescape(re.sub(r"<[^>]+>", " ", it.findtext("description") or "")).replace("\u200e", "")
+            desc = re.sub(r"\s+", " ", desc).replace(" BT", "").strip()
             pub = it.findtext("pubDate")
             try:
-                issued = parsedate_to_datetime(pub).astimezone(timezone.utc).isoformat().replace("+00:00", "Z") if pub else None
+                issued = parsedate_to_datetime(pub) if pub else None
             except (TypeError, ValueError):
                 issued = None
-            full = title + " " + desc
-            cancel = re.search(r"CANCEL\s*AT\s*//?\s*([^/]+)//", full, re.I)
-            aid = re.search(r"AID NAME:\s*(.+?)(?:\s+\d\.\s|\s+LLNR|$)", full, re.I)
-            llnr = re.search(r"LLNR[:\s]*([\d.]+)", full, re.I)
-            out.append({
-                "id": "bnm:" + (link or title)[-120:],
-                "source": "USCG " + sector, "kind": bnm_kind(full), "level": "advisory",
-                "title": name_case(aid.group(1)) if aid else readable(title),
-                "area": sector,
-                "summary": (lambda t: re.sub(re.escape(readable(aid.group(1))), name_case(aid.group(1)), t, flags=re.I) if aid else t)(readable(desc))[:400],
-                "text": re.sub(r"\s+", " ", desc).strip(),
-                "issued": issued, "starts": issued, "ends": dtg(cancel.group(1)) if cancel else None,
-                "llnr": llnr.group(1) if llnr else None,
-                "points": positions(full), "url": link or url,
-            })
+            raw.append((sector, url, title, desc, (it.findtext("link") or "").strip(), issued))
+
+    # Cancellations name the notice they cancel; drop both.
+    cancelled = set()
+    for _, _, title, desc, _, _ in raw:
+        full = title + " " + desc
+        if re.match(r"cancel", title, re.I) or re.search(r"\bCANCEL\s+(?:SEC\s*SNY\s*|SEC[- ]?NY\s*)?BNM", desc, re.I):
+            for n in re.findall(r"BNM\s*(?:SEC[- ]?)?(\d{3,4}-\d{2})", full, re.I):
+                cancelled.add(n)
+
+    out = []
+    for sector, url, title, desc, link, issued in raw:
+        if re.match(r"cancel", title, re.I):
+            continue
+        num = re.search(r"BNM\s*(?:SEC[- ]?(?:NY\s*)?)?(\d{3,4}-\d{2})", title + " " + desc, re.I)
+        num = num.group(1) if num else None
+        if num in cancelled:
+            continue
+        full = title + " " + desc
+        parts = [p.strip() for p in title.split("/")]
+        typ = BNM_TYPES.get(parts[2].lower()) if len(parts) >= 4 else None
+        place = parts[1] if len(parts) >= 4 else None
+        start, end = event_window(desc)
+        cancel = re.search(r"CANCEL\s*AT\s*//?\s*([^/]+)//", full, re.I)
+        if cancel and dtg(cancel.group(1)):
+            end = datetime.fromisoformat(dtg(cancel.group(1)).replace("Z", "+00:00"))
+        if end and end < NOW:
+            continue
+        if not end and issued and (NOW - issued).days > KEEP_OPEN_DAYS:
+            continue
+        aids = re.search(r"AID NAMES?(?:\(S\))?:\s*(.+?)(?:\s+\d\.\s|\s+LLNR|$)", full, re.I)
+        aid_list = [a.strip() for a in re.split(r"\s*[/,]\s*", aids.group(1))] if aids else []
+        kind = bnm_kind(full)
+        if typ in ("Security zone",) or (typ == "Marine event" and "ZONE" in full.upper()):
+            kind = "zone"
+        elif typ == "Bridge":
+            kind = "bridge"
+        elif typ == "Aid to navigation" and kind == "general":
+            kind = "aid-to-navigation"
+        if aid_list and len(aid_list) == 1:
+            headline = name_case(aid_list[0])
+        elif aid_list:
+            headline = f"{len(aid_list)} aids to navigation"
+        else:
+            headline = typ or "Notice"
+        level = "advisory"
+        if kind == "zone" and start and start <= NOW <= (end or start):
+            level = "urgent"
+        elif kind == "bridge":
+            level = "info"
+        out.append({
+            "id": "bnm:" + (num or link[-24:]),
+            "source": "USCG " + sector, "kind": kind, "level": level,
+            "number": f"BNM {num}" if num else None,
+            "title": headline, "type": typ, "place": name_case(place) if place else None,
+            "area": sector,
+            "summary": readable(desc)[:420],
+            "text": desc,
+            "aids": [name_case(a) for a in aid_list][:30],
+            "issued": iso(issued), "starts": iso(start), "ends": iso(end),
+            "until_cancelled": end is None,
+            "points": positions(full), "url": link or url,
+        })
     return out
 
 
@@ -157,13 +247,25 @@ def federal_register():
         title = d.get("title") or ""
         if not re.search(r"safety zone|security zone|special local regulation|regulated navigation area", title, re.I):
             continue
+        dates = d.get("dates") or ""
+        ends = None
+        thr = re.findall(r"through\s+(?:[\d:apm. ]+on\s+)?([A-Z][a-z]+\s+\d{1,2},\s+\d{4})", dates)
+        if thr:
+            try:
+                ends = datetime.strptime(thr[-1], "%B %d, %Y").replace(hour=23, minute=59, tzinfo=ET_TZ)
+            except ValueError:
+                ends = None
+        if ends and ends < NOW:
+            continue
+        place = title.split(";", 1)[1].strip() if ";" in title else None
         out.append({
             "id": "fr:" + (d.get("document_number") or title),
             "source": "Federal Register (Coast Guard)", "kind": "zone", "level": "advisory",
-            "title": title, "area": "Sector New York",
+            "title": title.split(";")[0].strip(), "place": place, "area": "Sector New York",
             "summary": (d.get("abstract") or "").strip(),
-            "text": (d.get("dates") or "").strip(),
-            "issued": d.get("publication_date"), "starts": d.get("effective_on"), "ends": None,
+            "text": dates.strip(),
+            "issued": d.get("publication_date"), "starts": d.get("effective_on"), "ends": iso(ends),
+            "until_cancelled": False,
             "points": positions(d.get("abstract") or ""), "url": d.get("html_url"),
         })
     return out
