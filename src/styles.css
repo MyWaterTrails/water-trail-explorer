@@ -354,7 +354,7 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .swwrap{position:relative;margin-top:6px}.swchart{display:block;width:100%;height:auto}
 .swchart .ax{font-size:10px;fill:var(--muted)}.swchart .sv{font-size:10px;font-weight:700;fill:#79D1FF}
 .swchart .tt1{font-size:10px;fill:#0d3840}.swchart .tt2{font-size:14px;font-weight:700;fill:#0d3840}
-.swhit{position:absolute;left:17.95%;right:0;top:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.swhit{position:absolute;left:0;right:0;top:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .swhit button{background:none;border:0;min-height:44px}.swhit button:focus-visible{outline:2px solid var(--line);outline-offset:-2px;border-radius:6px}
 .swt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px;margin-top:4px}
 .swt th{width:17.95%;text-align:left;font-weight:400;color:var(--muted);padding:7px 0;vertical-align:top}
@@ -373,3 +373,15 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .rainsum{margin:6px 0 2px;font-size:14px}
 .legend .bar{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--line);margin-right:6px;vertical-align:-1px}
 .legend .ln.g{border-top-color:var(--gust)}
+
+/* Swell: whole day, scrolling sideways with fixed scale and row labels (owner decision, Dec 17) */
+.swgrid{display:grid;grid-template-columns:63px minmax(0,1fr);align-items:start}
+.swfix .swaxis{display:block;width:63px;height:auto}
+.swscroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.swscroll::-webkit-scrollbar{display:none}
+.swscroll .swchart{display:block;height:auto}
+.swt.swth{width:63px;table-layout:fixed}.swt.swth th{width:auto}
+.swt.swtd{table-layout:fixed}.swt.swtd td{width:72px}
+.swt tr td,.swt tr th{height:32px;box-sizing:border-box;padding-top:0;padding-bottom:0;vertical-align:middle}
+.swt tr.two td,.swt tr.two th{height:46px}
+.swt.swth tr th{border-bottom:1px solid transparent}
+.swfix .swaxis{margin-top:6px}

@@ -226,3 +226,24 @@ export async function obsLatest(s) {
     cur: fresh(cur) && Number.isFinite(num(cur.s)) ? { kt: num(cur.s), dir: num(cur.d), t: gmt(cur.t) } : null,
   };
 }
+
+/** Observed wind for the past 24 hours (6-minute data, averaged by hour), for the hours of today before the NWS
+ *  forecast begins. Tries each station in order and uses the first that reports (The Battery's wind sensor is not
+ *  always reporting; Robbins Reef is in Upper New York Bay). CO-OPS english units: knots, direction FROM.
+ *  Returns { id, name, rows: [{t, kt, gust, dir}] }. */
+export async function windToday(ids) {
+  return cached(`mwt14-wobs2-${ids.join('-')}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
+    for (const id of ids) {
+      let j; try { j = await api({ product: 'wind', station: id, range: '24' }); } catch (e) { continue; }
+      const by = new Map();
+      for (const r of j.data || []) {
+        const t = gmt(r.t), kt = num(r.s); if (!Number.isFinite(t) || !Number.isFinite(kt)) continue;
+        const h = Math.floor(t / 3600e3) * 3600e3, o = by.get(h) || { t: h, n: 0, kt: 0, gust: null, dir: num(r.d) };
+        o.n++; o.kt += kt; const g = num(r.g); if (Number.isFinite(g)) o.gust = Math.max(o.gust ?? 0, g); by.set(h, o);
+      }
+      const rows = [...by.values()].map((o) => ({ t: o.t, kt: o.kt / o.n, gust: o.gust, dir: o.dir })).sort((a, b) => a.t - b.t);
+      if (rows.length) return { id, name: (j.metadata && j.metadata.name) || id, rows };
+    }
+    return null;
+  });
+}
