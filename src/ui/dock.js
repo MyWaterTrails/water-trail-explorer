@@ -1,6 +1,6 @@
 // The dock: location header (Return to Reference lives on the map controls and the Expanded header, not here),
-// the time row (live time label, desktop Play, date button, Now), a DeepZoom-style slider over the whole selected day
-// in 15-minute steps (no event marks), and the four readings.
+// the time row (live time label, desktop Play, date button, Now), a DeepZoom-style slider (today: now to 24 hours
+// ahead with a midnight tick; other days: the whole day) in 15-minute steps, and the four readings.
 import { S, set, loc, viewT, dayStart, primaryStation, pred, tidalOnly } from '../store.js';
 import { currentReading, tideReading, wxReading } from '../reading.js';
 import { slackName } from '../data/noaa.js';
@@ -25,7 +25,7 @@ export function initDock(actions) {
     <button class="pill" id="play" aria-label="Play through the day">${I.play}</button>
     <button class="pill" id="t-date" aria-haspopup="dialog"><span></span></button>
     <button class="pill" id="t-now">Now</button></div>
-  <div class="scrub" id="scrub"><div class="track"></div><div class="thumb"></div>
+  <div class="scrub" id="scrub"><div class="track"></div><div class="tick" aria-hidden="true" hidden></div><div class="thumb"></div>
     <input type="range" id="t-range" min="0" max="95" step="1" aria-label="Time of day"></div>
   <div class="readings partial-only" id="readings">
     <button class="reading" data-go="current"></button><button class="reading" data-go="wind"></button>
@@ -35,10 +35,10 @@ export function initDock(actions) {
   $('#play').onclick = () => (playTimer ? stopPlay() : startPlay());
   for (const b of d.querySelectorAll('[data-go]')) b.onclick = () => actions.expandTo(b.dataset.go);
   const range = $('#t-range');
-  range.addEventListener('input', () => { stopPlay(); toTime(dayStart() + +range.value * STEP); });
+  range.addEventListener('input', () => { stopPlay(); toTime(sliderSpan().a + +range.value * STEP); });
   const scrub = $('#scrub');
   let drag = false;
-  const at = (e) => { const r = scrub.getBoundingClientRect(), f = clamp((e.clientX - r.left) / r.width, 0, 1); toTime(dayStart() + f * (dayStart(S.day + 1) - dayStart())); };
+  const at = (e) => { const r = scrub.getBoundingClientRect(), f = clamp((e.clientX - r.left) / r.width, 0, 1), w = sliderSpan(); toTime(w.a + f * (w.b - w.a)); };
   scrub.addEventListener('pointerdown', (e) => {
     drag = true; scrub.classList.add('drag'); scrub.setPointerCapture(e.pointerId); stopPlay(); at(e); e.preventDefault(); e.stopPropagation();
   });
@@ -46,15 +46,23 @@ export function initDock(actions) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) scrub.addEventListener(n, () => { drag = false; scrub.classList.remove('drag'); });
 }
 
-/** Move to time t (raw ms), on the 15-minute step. (Owner decision, Dec 16: no event marks or snapping on the slider.) */
+/** The slider's span. Today: from now (far left) to 24 hours ahead, so an evening look still reaches tomorrow
+ *  morning (owner decision, Dec 17, option B). Other days: midnight to midnight. */
+export function sliderSpan() {
+  if (S.day === 0) { const a = Math.floor(Date.now() / STEP) * STEP; return { a, b: a + 24 * HOUR, today: true }; }
+  const a = dayStart(); return { a, b: dayStart(S.day + 1) - STEP, today: false };
+}
+/** Move to time t (raw ms), on the 15-minute step. (Owner decision, Dec 16: no event marks or snapping on the slider.)
+ *  On today's slider the far left is Now. */
 function toTime(raw) {
-  const a = dayStart(), b = dayStart(S.day + 1) - STEP;
+  const { a, b, today } = sliderSpan();
   const t = clamp(Math.round((raw - a) / STEP) * STEP + a, a, b);
+  if (today && t <= a) { if (S.t != null || S.exact) set({ t: null, exact: false }); return; }
   if (t !== S.t || S.exact) set({ t, exact: false });
 }
 function startPlay() {
   $('#play').innerHTML = I.pause;
-  playTimer = setInterval(() => { const a = dayStart(), cur = viewT(), next = (Math.floor((cur - a) / STEP) + 1) * STEP + a; if (next >= dayStart(S.day + 1)) return stopPlay(); set({ t: next, exact: false }); }, 250);
+  playTimer = setInterval(() => { const { a, b } = sliderSpan(), cur = viewT(), next = (Math.floor((cur - a) / STEP) + 1) * STEP + a; if (next > b) return stopPlay(); set({ t: next, exact: false }); }, 250);
 }
 function stopPlay() { clearInterval(playTimer); playTimer = null; const p = $('#play'); if (p) p.innerHTML = I.play; }
 
@@ -66,14 +74,20 @@ export function renderDock() {
   $('#t-label').textContent = (ex ? ex + ' ' : '') + timeLabel(T);
   $('#t-label').setAttribute('aria-label', (now ? 'Now, ' : ex ? 'Published ' + ex + ', ' : 'Showing ') + timeLabel(T));
   $('#t-now').setAttribute('aria-pressed', String(now)); $('#t-now').setAttribute('aria-label', now ? 'Showing now' : 'Return to now');
-  $('#t-date span').textContent = dateShort(dayStart() + 12 * HOUR);
-  $('#t-date').setAttribute('aria-label', 'Choose date, ' + (S.day === 0 ? 'today, ' : '') + dateLabel(dayStart() + 12 * HOUR));
-  // slider: whole selected day, 15-minute steps
-  const a = dayStart(), span = dayStart(S.day + 1) - a, range = $('#t-range');
-  const frac = clamp((T - a) / span, 0, 1);
-  range.value = Math.round(clamp((T - a) / STEP, 0, 95));
-  range.setAttribute('aria-valuetext', `${dateLabel(a + 12 * HOUR)} ${timeLabel(T)}${ex ? ', published ' + ex : ''}`);
+  // the date button follows the time shown, so it reads Dec 18th once today's slider passes midnight
+  const shownDay = S.day === 0 && T >= dayStart(1) ? dayStart(1) : dayStart();
+  $('#t-date span').textContent = dateShort(shownDay + 12 * HOUR);
+  $('#t-date').setAttribute('aria-label', 'Choose date, ' + (S.day === 0 && shownDay === dayStart() ? 'today, ' : '') + dateLabel(shownDay + 12 * HOUR));
+  // slider: today from now to 24 hours ahead, other days midnight to midnight; 15-minute steps
+  const w = sliderSpan(), steps = Math.round((w.b - w.a) / STEP), range = $('#t-range');
+  range.max = String(steps);
+  const atNow = w.today && S.t == null; // Now is always the far left of today's slider
+  const frac = atNow ? 0 : clamp((T - w.a) / (w.b - w.a), 0, 1);
+  range.value = atNow ? 0 : Math.round(clamp((T - w.a) / STEP, 0, steps));
+  range.setAttribute('aria-valuetext', `${dateLabel(T)} ${timeLabel(T)}${ex ? ', published ' + ex : ''}`);
   $('#scrub .thumb').style.left = frac * 100 + '%';
+  const tick = $('#scrub .tick'), mid = dayStart(1);
+  tick.hidden = !w.today; if (w.today) tick.style.left = clamp((mid - w.a) / (w.b - w.a), 0, 1) * 100 + '%';
   renderReadings(T);
 }
 
@@ -84,9 +98,9 @@ function renderReadings(T) {
   const c = cr.primary;
   if (c) {
     const sp = (c.kt < 0.05 ? '&lt;0.1' : c.kt.toFixed(1));
-    const ph = c.type === 'slack' ? slackName(cr.pred && cr.pred.events, c.event).replace(/^Slack/, '<b>Slack</b>') : c.type ? `<b>${c.type === 'flood' ? 'Flood' : 'Ebb'}</b> · ${card(c.dir)}` : `Toward ${card(c.dir)} · model`;
+    const ph = c.type === 'slack' ? slackName(cr.pred && cr.pred.events, c.event).replace(/^Slack/, '<b>Slack</b>') : c.type ? `<b>${c.type === 'flood' ? 'Flood' : 'Ebb'}</b> · ${card(c.dir)}` : `Toward ${card(c.dir)} · harbor model`;
     put('current', 'Current', I.current, c.type === 'slack' ? '0 <small>kt</small>' : `${c.estimated ? '≈ ' : ''}${sp} <small>kt</small>`, ph);
-  } else put('current', 'Current', I.current, dash, cr.loading ? 'Loading' : cr.station && cr.station.type === 'S' ? 'Event times only' : 'No prediction');
+  } else put('current', 'Current', I.current, dash, cr.loading ? 'Loading' : 'No prediction');
   // Wind
   if (far) put('wind', 'Wind', I.wind, dash, 'Forecast to 7 days');
   else if (wr.wind != null) put('wind', 'Wind', I.wind, `${Math.round(wv(wr.wind))} <small>${windU()}</small>`, `From ${card(wr.dir)}${wr.gust != null && wr.gust > wr.wind + 1 ? ` · G${Math.round(wv(wr.gust))}` : ''}`);

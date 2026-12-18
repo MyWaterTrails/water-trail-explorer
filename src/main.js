@@ -99,7 +99,7 @@ const LAYERS = [
   ['Environmental conditions', 'tides', 'Tide height', 'NOAA tide prediction stations. Tap for Tide Height.'],
   ['Environmental conditions', 'spatial', 'Spatial currents', 'NOAA harbor model vectors (an area forecast, not station predictions).'],
   ['Places & access', 'launch', 'Launches', 'Known public put-ins.'],
-  ['Places & access', 'landing', 'Landings', 'Known places to land; no condition stated in the source.'],
+  ['Places & access', 'landing', 'Landings', 'Known places to land.'],
   ['Places & access', 'pullin', 'Pull-ins', 'Possible places to get out under a stated condition (tide, mud, steps).'],
 ];
 function toggleLayers(open) {
@@ -156,8 +156,8 @@ function openPlace(p) {
   const tn = p.type === 'launch' ? 'Launch' : p.type === 'pullin' ? 'Pull-in' : 'Landing', isRef = S.ref.id === p.id, d = nm(S.ref, p);
   ov.innerHTML = `<div class="ovh"><h2 id="ov-place-t">${esc(p.name)}</h2><button class="x" aria-label="Close ${esc(p.name)}">${I.close}</button></div>
     <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}${isRef ? ' · Your reference launch' : ` · ${fmtDist(d)} straight line from ${esc(S.ref.name)}`}</p>
-    ${p.condition ? `<div class="cond"><b>Condition stated in source:</b> “${esc(p.condition)}”</div>` : ''}
-    <p class="desc">${esc(p.desc)}</p><p class="sub" style="margin:-4px 0 10px">${esc(p.manager ? 'Managed by ' + p.manager + '. ' : '')}Source: ${esc(p.source)}. Confirm access and conditions before you go.</p>
+    ${p.condition ? `<div class="cond"><b>Condition:</b> ${esc(p.condition)}</div>` : ''}
+    <p class="desc">${esc(p.desc)}</p><p class="sub" style="margin:-4px 0 10px">${esc(p.manager ? 'Managed by ' + p.manager + '. ' : '')}Confirm access and conditions before you go.</p>
     <div class="acts">${isRef ? '' : '<button class="btn pri" data-a="ref">Set as launch</button>'}<button class="btn" data-a="cond">View conditions here</button>${isRef ? '' : '<button class="btn" data-a="measure">Distance from launch</button>'}</div>`;
   ov.hidden = false; set({ place: p });
   ov.querySelector('.x').onclick = closePlace;
@@ -200,7 +200,7 @@ function marineInfo() {
 }
 
 // ---------- map handlers ----------
-onMap('station', (s) => { closePlace(); set({ focus: { kind: 'station', id: s.id, name: shortName(s.name), sub: `NOAA current station ${s.id}${s.type === 'S' ? ' · event times only' : ''}`, lat: s.lat, lon: s.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
+onMap('station', (s) => { closePlace(); set({ focus: { kind: 'station', id: s.id, name: shortName(s.name), sub: `NOAA current station ${s.id}`, lat: s.lat, lon: s.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
 onMap('tide', (t) => { closePlace(); set({ focus: { kind: 'tide', id: t.id, name: shortName(t.name), sub: `NOAA tide station ${t.id}`, lat: t.lat, lon: t.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });
 onMap('place', (p) => openPlace(p));
 onMap('data', (o) => openStation(o));
@@ -232,6 +232,7 @@ function renderNet() {
   else if (n.noaa === 'error' && n.nws === 'error') m = 'NOAA and NWS could not be reached. Readings without data show a dash.';
   else if (n.noaa === 'error') m = 'NOAA predictions could not be reached. Current and Tide Height may be missing.';
   else if (n.nws === 'error') m = 'NWS forecast could not be reached. Wind and Weather may be missing.';
+  else if (Object.keys(S.cgone || {}).length) m = 'Some NOAA current stations could not be loaded. The harbor model fills in where it covers.';
   el.hidden = !m; if (m) el.innerHTML = `<i aria-hidden="true"></i><span>${m}</span>`;
 }
 

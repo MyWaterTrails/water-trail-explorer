@@ -9,7 +9,7 @@ import { waveGrid, buoy44065 } from './data/waves.js';
 export { PLACES };
 export const placeById = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
-const DEFAULT_LAYERS = { currents: true, data: true, tides: true, spatial: false, launch: false, landing: false, pullin: false };
+const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: false, launch: false, landing: false, pullin: false };
 const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon });
 
 export const S = {
@@ -20,10 +20,11 @@ export const S = {
   exact: false, // false, or the type of the exact published event at t: 'slack' | 'flood' | 'ebb'
   day: 0, // 0 = today, up to 14
   tideView: 'charts', weatherView: 'charts', atmoTab: 'wind',
-  layers: { ...DEFAULT_LAYERS, ...lsGet('mwt14-layers', {}) },
+  layers: { ...DEFAULT_LAYERS, ...lsGet('mwt14-layers2', {}) },
   place: null, // open place overlay
   measure: null, // {to:{lat,lon}} straight-line measurement from the reference launch
   screen: 'explore', // explore | notifications | route | trip | settings
+  cgone: {}, // current stations that failed after a retry (harbor model stands in)
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
@@ -35,7 +36,7 @@ const subs = new Set();
 let queued = false;
 export const on = (fn) => subs.add(fn);
 export function emit() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; for (const f of subs) f(S); }); }
-export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers', S.layers); emit(); }
+export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers2', S.layers); emit(); }
 
 export const loc = () => S.focus || S.ref;
 export const isAway = () => !!S.focus;
@@ -66,15 +67,26 @@ export async function loadStations() {
 }
 /** NOAA current predictions for a station. full = 16 days of events (the inspected location's station);
  *  otherwise a light 3-day window around the selected day, so many map stations load quickly. */
+/** Loads a station's events and its 6-minute series together, and only then makes the station available, so an
+ *  arrow appears once with its final value instead of changing a moment later (owner decision, Dec 17: nothing is
+ *  shown until a station has its speed). A failed station is retried once; if it still fails it is listed in
+ *  S.cgone and the harbor model stands in for it on the map. */
+const retried = new Set();
 export async function ensureCurrent(s, from = dayStart(), full = true) {
   const k = s.id + '|' + from + '|' + full;
   if (pending.has(k)) return; pending.add(k);
   try {
-    if (full && !S.cevFull[s.id]) { S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], await noaa.currentEvents(s)); S.cevFull[s.id] = true; }
-    else if (!full && !S.cevFull[s.id]) S.cev[s.id] = noaa.mergeEvents(S.cev[s.id], await noaa.currentEvents(s, from - DAY, 72));
-    S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], await noaa.currentSeries(s, from));
-    delete S.cfail[s.id]; ok('noaa');
-  } catch (e) { S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); fail('noaa'); pending.delete(k); }
+    let ev = S.cev[s.id];
+    if (full && !S.cevFull[s.id]) { ev = noaa.mergeEvents(ev, await noaa.currentEvents(s)); }
+    else if (!full && !S.cevFull[s.id]) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72));
+    const ser = await noaa.currentSeries(s, from);
+    S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = ev; if (full) S.cevFull[s.id] = true;
+    delete S.cfail[s.id]; delete S.cgone[s.id]; ok('noaa');
+  } catch (e) {
+    S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
+    if (!retried.has(k)) { retried.add(k); setTimeout(() => ensureCurrent(s, from, full), 8000); }
+    else { S.cgone[s.id] = true; fail('noaa'); }
+  }
   emit();
 }
 /** Latest Actual readings for a NOAA observation station, refreshed at most every 6 minutes. */

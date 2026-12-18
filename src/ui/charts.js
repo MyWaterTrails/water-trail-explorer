@@ -77,14 +77,21 @@ export function timeChart(host, o) {
   const dot = el('circle', { r: 4.6, fill: 'var(--lime)', stroke: 'var(--cursor)', 'stroke-width': 1.3 }, cur);
   let sel = null, drag = false;
   const out = host.parentElement.querySelector('.readout');
+  // value bubble at the top of the cursor line, following the finger (owner decision, Dec 17; as in the Figma swell
+  // card). The readout row above the chart keeps the overview instead of a value pinned to the left.
+  host.style.position = 'relative';
+  const tip = document.createElement('div'); tip.className = 'ctip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true'); host.appendChild(tip);
   function select(t, announce) {
-    if (t == null) { sel = null; cur.setAttribute('visibility', 'hidden'); if (out) out.innerHTML = o.summary ? o.summary() : ''; svg.setAttribute('aria-valuetext', 'Overview'); return; }
+    if (t == null) { sel = null; tip.hidden = true; cur.setAttribute('visibility', 'hidden'); if (out) out.innerHTML = o.summary ? o.summary() : ''; svg.setAttribute('aria-valuetext', 'Overview'); return; }
     sel = clamp(t, o.t0, o.t1);
     const r = o.readout(sel) || {}; const x = X(sel);
     rule.setAttribute('x1', x); rule.setAttribute('x2', x);
     if (r.v != null) { dot.setAttribute('cx', x); dot.setAttribute('cy', Y(clamp(r.v, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
     cur.setAttribute('visibility', 'visible');
-    if (out) out.innerHTML = `<strong>${r.a ?? ''}</strong><span>${timeLabel(sel)}${r.b ? ' · ' + r.b : ''}</span>`;
+    if (out) out.innerHTML = o.summary ? o.summary() : '';
+    tip.innerHTML = `<span>${timeLabel(sel)}${r.b ? ' · ' + r.b : ''}</span><strong>${r.a ?? ''}</strong>`; tip.hidden = false;
+    const hw = host.clientWidth || W, px = (x / W) * hw, tw = tip.offsetWidth || 90;
+    tip.style.left = clamp(px - tw / 2, 0, Math.max(0, hw - tw)) + 'px';
     svg.setAttribute('aria-valuenow', sel); svg.setAttribute('aria-valuetext', `${timeLabel(sel)}, ${r.text || r.a || ''}`);
   }
   const snap = o.snap || 6 * 60e3;
