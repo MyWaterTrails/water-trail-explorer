@@ -1,0 +1,32 @@
+name: Notices (NWS, USCG, Federal Register)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 * * * *"
+  push:
+    branches: [prototype/mwt-explore-v14]
+    paths: [tools/notices/**, .github/workflows/notices.yml]
+permissions:
+  contents: write
+concurrency:
+  group: notices-data
+  cancel-in-progress: true
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/notices/collect.py
+      - name: Publish to the notices-data branch (single commit, no history)
+        run: |
+          mkdir pub && cp out/notices.json pub/
+          cd pub
+          git init -q -b notices-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Notices $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" notices-data
