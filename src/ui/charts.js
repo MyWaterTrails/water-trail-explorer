@@ -3,6 +3,20 @@ import { timeLabel, hourLabel, clamp, HOUR } from '../util.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = 344, PADL = 28, PADR = 10;
+const BAND = 44; // band above the plot for the value bubble, so it never covers the curve (owner decision, Dec 17)
+let uid = 0;
+/** Smooth path through the points that never overshoots them (monotone cubic), for wind and gusts. */
+function smoothD(P) {
+  const n = P.length; if (n < 3) return P.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  const d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / ((P[i + 1][0] - P[i][0]) || 1));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b; if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
+  let out = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const dx = (P[i + 1][0] - P[i][0]) / 3; out += ` C${(P[i][0] + dx).toFixed(1)} ${(P[i][1] + m[i] * dx).toFixed(1)} ${(P[i + 1][0] - dx).toFixed(1)} ${(P[i + 1][1] - m[i + 1] * dx).toFixed(1)} ${P[i + 1][0].toFixed(1)} ${P[i + 1][1].toFixed(1)}`; }
+  return out;
+}
 
 function el(tag, attrs, parent, text) {
   const n = document.createElementNS(NS, tag);
@@ -18,7 +32,7 @@ function el(tag, attrs, parent, text) {
  */
 export function timeChart(host, o) {
   host.innerHTML = '';
-  const H = o.height || 190, top = 26, bot = H - 22;
+  const H = (o.height || 190) + BAND, top = 26 + BAND, bot = H - 22, pid = 'past' + ++uid;
   const svg = el('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'slider', tabindex: '0', 'aria-label': o.aria || 'Inspect chart by time', 'aria-valuemin': o.t0, 'aria-valuemax': o.t1 }, host);
   const X = (t) => PADL + ((t - o.t0) / (o.t1 - o.t0)) * (W - PADL - PADR);
   const Y = (v) => bot - ((v - o.yMin) / (o.yMax - o.yMin)) * (bot - top);
@@ -27,11 +41,16 @@ export function timeChart(host, o) {
     el('line', { x1: PADL, x2: W - PADR, y1: Y(v), y2: Y(v), stroke: Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)', 'stroke-dasharray': Math.abs(v) < 1e-9 ? '' : '3 3' }, svg);
     el('text', { x: 2, y: Y(v) + 3.5 }, svg, o.yFmt ? o.yFmt(v) : v);
   }
-  if (o.unit) el('text', { x: 2, y: 12 }, svg, o.unit);
-  if (o.topLabel) el('text', { x: W - PADR, y: 12, 'text-anchor': 'end', style: `fill:${o.topLabel[1]};font-weight:600` }, svg, o.topLabel[0]);
+  if (o.unit) el('text', { x: 2, y: top - 14 }, svg, o.unit);
+  if (o.topLabel) el('text', { x: W - PADR, y: top - 14, 'text-anchor': 'end', style: `fill:${o.topLabel[1]};font-weight:600` }, svg, o.topLabel[0]);
   if (o.botLabel) el('text', { x: W - PADR, y: bot - 4, 'text-anchor': 'end', style: `fill:${o.botLabel[1]};font-weight:600` }, svg, o.botLabel[0]);
   // past shading for today
-  if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) el('rect', { x: PADL, y: top, width: X(o.nowT) - PADL, height: bot - top, fill: 'var(--canvas)', opacity: 0.55 }, svg);
+  // today's past: light hatching (the day stays one even background), and a thin line at now (owner decision, Dec 17)
+  if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) {
+    const defs = el('defs', {}, svg), pat = el('pattern', { id: pid, width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    el('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: 'var(--grid)', 'stroke-width': 2, opacity: 0.9 }, pat);
+    el('rect', { x: PADL, y: top, width: X(o.nowT) - PADL, height: bot - top, fill: `url(#${pid})`, class: 'past' }, svg);
+  }
   // bars
   for (const b of o.bars || []) for (const p of b.pts) {
     if (p.v == null) continue; const x = X(p.t), w = Math.max(2, X(p.t + (p.w || HOUR)) - x - 2);
@@ -54,11 +73,13 @@ export function timeChart(host, o) {
       flush();
     } else drawSeg(pts, l.color, l);
     function drawSeg(seg, col, opt = l) {
-      const d = seg.map((p, i) => `${i ? 'L' : 'M'}${X(clamp(p.t, o.t0, o.t1)).toFixed(1)} ${Y(clamp(p.v, o.yMin, o.yMax)).toFixed(1)}`).join(' ');
+      const P = seg.map((p) => [X(clamp(p.t, o.t0, o.t1)), Y(clamp(p.v, o.yMin, o.yMax))]);
+      const d = opt.smooth ? smoothD(P) : P.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
       if (opt.fill) el('path', { d: `${d} L${X(clamp(seg[seg.length - 1].t, o.t0, o.t1))} ${Y(Math.max(o.yMin, 0))} L${X(clamp(seg[0].t, o.t0, o.t1))} ${Y(Math.max(o.yMin, 0))}Z`, fill: col, opacity: 0.14 }, svg);
       el('path', { d, fill: 'none', stroke: col, 'stroke-width': opt.width || 2.3, 'stroke-dasharray': opt.dash || '', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
     }
   }
+  if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) el('line', { x1: X(o.nowT), x2: X(o.nowT), y1: top - 6, y2: bot, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0.55, class: 'nowline' }, svg);
   // event dots
   for (const d of o.dots || []) {
     if (d.t < o.t0 || d.t > o.t1) continue;
@@ -73,7 +94,7 @@ export function timeChart(host, o) {
   }
   // cursor
   const cur = el('g', { visibility: 'hidden' }, svg);
-  const rule = el('line', { y1: top - 4, y2: bot, stroke: 'var(--cursor)', 'stroke-width': 1.2 }, cur);
+  const rule = el('line', { y1: BAND - 4, y2: bot, stroke: 'var(--cursor)', 'stroke-width': 1.2 }, cur);
   const dot = el('circle', { r: 4.6, fill: 'var(--lime)', stroke: 'var(--cursor)', 'stroke-width': 1.3 }, cur);
   let sel = null, drag = false;
   const out = host.parentElement.querySelector('.readout');
@@ -89,9 +110,9 @@ export function timeChart(host, o) {
     if (r.v != null) { dot.setAttribute('cx', x); dot.setAttribute('cy', Y(clamp(r.v, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
     cur.setAttribute('visibility', 'visible');
     if (out) out.innerHTML = o.summary ? o.summary() : '';
-    tip.innerHTML = `<span>${timeLabel(sel)}${r.b ? ' · ' + r.b : ''}</span><strong>${r.a ?? ''}</strong>`; tip.hidden = false;
+    tip.innerHTML = `<span>${timeLabel(sel)}</span><strong>${r.a ?? ''}</strong>`; tip.hidden = false; // time and value only
     const hw = host.clientWidth || W, px = (x / W) * hw, tw = tip.offsetWidth || 90;
-    tip.style.left = clamp(px - tw / 2, 0, Math.max(0, hw - tw)) + 'px';
+    tip.style.left = clamp(px - tw / 2, 0, Math.max(0, hw - tw)) + 'px'; tip.style.top = '0px';
     svg.setAttribute('aria-valuenow', sel); svg.setAttribute('aria-valuetext', `${timeLabel(sel)}, ${r.text || r.a || ''}`);
   }
   const snap = o.snap || 6 * 60e3;
