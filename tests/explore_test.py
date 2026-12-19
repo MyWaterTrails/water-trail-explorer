@@ -58,7 +58,7 @@ async def checks(p, w, h, dpr):
     if w >= 1280:
         sc = await ev("(()=>{const off=[...document.querySelectorAll('.mk.cur:not(.model).off')].length;const n=+(/spatial arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1];return {off,n,green:!!window.__mwt.getMap().getLayer('sup2')}})()")
         ok(f'{tag} station arrows are never hidden', sc['off'] == 0, str(sc))
-        ok(f'{tag} spatial arrows: at most 90, and the small green supporting arrows are gone', 0 <= sc['n'] <= 90 and not sc['green'], str(sc))
+        ok(f'{tag} spatial arrows: at most 140, and the small green supporting arrows are gone', 0 <= sc["n"] <= 140 and not sc['green'], str(sc))
         await ev("window.__mwt.getMap().jumpTo({zoom:11})"); await pg.wait_for_timeout(1500)
         z11 = await ev("+(/spatial arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1]")
         ok(f'{tag} spatial arrows: none when zoomed far out', z11 == 0, str(z11))
@@ -143,8 +143,16 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} removed places are gone (Pier 101, Buttermilk Beach)', not await ev("[...document.querySelectorAll('.mk.place')].some(e=>/Pier 101|Buttermilk Beach/.test(e.getAttribute('aria-label')))"))
     await pg.click('#ov-layers [data-layer=launch]'); await pg.wait_for_timeout(500)
     ok(f'{tag} Launches switch turns launches off (the reference launch stays)', await ev("document.querySelectorAll('.mk.place.launch:not(.ref)').length") == 0)
-    await pg.click('#ov-layers [data-layer=spatial]'); await pg.wait_for_timeout(500)
-    nsup = await ev("window.__mwt && (()=>{try{return document.querySelector('#map canvas')?1:0}catch(e){return 0}})()")
+    sup = "+(/spatial arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1]"
+    n_on = await ev(sup)
+    await pg.click('#ov-layers [data-layer=spatial]'); await pg.wait_for_timeout(800)
+    n_off = await ev(sup); feats_off = await ev("window.__mwt.getMap().querySourceFeatures('sup').length")
+    ok(f'{tag} Spatial currents switch hides the spatial arrows', n_off == 0 and feats_off == 0, f'on {n_on}, off {n_off}, features {feats_off}')
+    await pg.click('#ov-layers [data-layer=spatial]'); await pg.wait_for_timeout(1200)
+    await ev("window.__mwt.getMap().fire('idle')"); await pg.wait_for_timeout(600)
+    n_back = await ev(sup)
+    ok(f'{tag} Spatial currents switch brings them back', n_on <= 0 or n_back > 0, f'on {n_on}, back {n_back}')
+    await pg.click('#ov-layers [data-layer=spatial]'); await pg.wait_for_timeout(300)
     await pg.click('#ov-layers #l-reset'); await pg.wait_for_timeout(300)
     await pg.click('#ov-layers .x'); await pg.wait_for_timeout(200)
 

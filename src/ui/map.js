@@ -34,11 +34,13 @@ function restyle() {
   }
 }
 
+/** Spatial arrow image (owner decisions, Dec 18): thin open arrow, soft 0.9 px blur, drawn once at 2x.
+ *  The blur is drawn as a shadow of an off-canvas copy, which every browser supports. */
 function supArrowImage() {
-  const c = document.createElement('canvas'), n = 40; c.width = c.height = n; const x = c.getContext('2d');
-  x.strokeStyle = '#DCE6E6'; x.fillStyle = '#DCE6E6'; x.lineWidth = 3.5; x.lineCap = 'round'; x.lineJoin = 'round';
-  x.beginPath(); x.moveTo(20, 34); x.lineTo(20, 12); x.stroke();
-  x.beginPath(); x.moveTo(12, 16); x.lineTo(20, 6); x.lineTo(28, 16); x.closePath(); x.fill();
+  const c = document.createElement('canvas'), n = 40, k = 2; c.width = c.height = n; const x = c.getContext('2d');
+  const OFF = 1000; x.shadowColor = '#F3F7F8'; x.shadowBlur = 0.9 * 2 * k; x.shadowOffsetX = OFF;
+  x.strokeStyle = '#F3F7F8'; x.lineWidth = 1.4 * k; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(20 - OFF, 33); x.lineTo(20 - OFF, 7); x.moveTo(13 - OFF, 15); x.lineTo(20 - OFF, 7); x.lineTo(27 - OFF, 15); x.stroke();
   return x.getImageData(0, 0, n, n);
 }
 
@@ -53,7 +55,7 @@ export function initMap(status) {
     clearTimeout(timer); ready = true; status(null); restyle();
     map.addImage('mwt-sup', supArrowImage(), { pixelRatio: 2 });
     map.addSource('sup', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': 0.9 }, paint: { 'icon-opacity': ['coalesce', ['get', 'op'], 0.9] } });
+    map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['coalesce', ['get', 's'], 0.8] }, paint: { 'icon-opacity': ['coalesce', ['get', 'op'], 0.6] } });
     map.addSource('measure', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'measure', type: 'line', source: 'measure', paint: { 'line-color': '#B8F35D', 'line-width': 3, 'line-dasharray': [2, 1.5] } });
     renderMap(); loadVisible();
@@ -260,17 +262,23 @@ function drawModelArrows() {
   orient();
 }
 
-/** Spatial currents (owner decisions, Dec 18): fixed-size direction arrows, like particles, filling open water. Not tied
- *  to speed; they replace the small green supporting arrows. Formula:
+/** Spatial currents (owner decisions, Dec 18): direction-only arrows, textural and subtle, filling open water. Not tied
+ *  to speed. Formula:
  *  1. Zoomed out (below 12.5): none; the primary arrows carry the picture.
- *  2. Default (12.5 to 14): a staggered grid every 72 px, kept 90 px clear of primary arrows, so they fill the gaps
- *     between stations; slightly faded.
- *  3. Zoomed in (14 and closer): every 48 px, kept 48 px clear, fully visible, wrapping around a single station arrow.
- *  4. A point is used only if it and 4 points 9 px around it are water on the basemap.
- *  5. Direction is blended from the surrounding NOAA harbor model cells (east and north parts, bilinear); at least 2 of
- *     the 4 must have data, so nothing is drawn beyond the model's coverage. None under 0.1 kt (no real direction).
- *  6. Off speed badges, 26 px clear of pins and station markers, out from under the map buttons, at most 90. */
-const SPATIAL = { minZoom: 12.5, mid: { gap: 72, clear: 90, op: 0.7 }, near: { gap: 48, clear: 48, op: 0.95 }, ring: 9, minKt: 0.1, clearPin: 26, max: 90 };
+ *  2. Organic spacing: one arrow per cell of a grid fixed to the map (not the screen), jittered inside its cell by a
+ *     fixed hash, so the pattern is irregular but even, and does not move or shimmer when panning. Cells are 32 px at
+ *     12.5 to 14 and 28 px from 14, measured at the start of each zoom step, so spacing grows up to 2x until the next step.
+ *  3. Kept clear of primary arrows and their badges (60 px, 40 px from zoom 14), 26 px from pins and stations, and
+ *     out from under the map buttons; at most 140.
+ *  4. A point is used only if it and 4 points 8 px around it are water on the basemap (tested at the exact point).
+ *  5. Direction is blended from the surrounding NOAA harbor model cells (bilinear); at least 2 of the 4 must have data,
+ *     so nothing is drawn beyond the model's coverage. None under 0.1 kt (no real direction).
+ *  6. Look: soft 0.9 px blur, thin open arrow; length varies slightly (fixed per point) for texture. Size is not tied
+ *     to speed; opacity is: 5 to 7% near slack, rising on a gentle curve (power 1.5) to 36% from 1.5 kt (max flood or ebb), so
+ *     almost-still water reads as almost still and the arrows never compete with the station arrows. */
+const SPATIAL = { minZoom: 12.5, mid: { cell: 32, clear: 60 }, near: { cell: 28, clear: 40 }, op: 0.36, opSlack: 0.05, opFullKt: 1.5, opCurve: 1.5, ring: 8, minKt: 0.1, clearPin: 26, max: 140 };
+const spatialOp = (kt) => SPATIAL.opSlack + (SPATIAL.op - SPATIAL.opSlack) * Math.min(1, Math.max(0, (kt - SPATIAL.minKt) / (SPATIAL.opFullKt - SPATIAL.minKt))) ** SPATIAL.opCurve;
+const hash01 = (i, j, k) => { let h = (i * 374761393 + j * 668265263 + k * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function modelBlend(M, lat, lon, T) {
   const g = M.g, fr = (lat - g.oy) / g.dy, fc = (lon - g.ox) / g.dx, r0 = Math.floor(fr), c0 = Math.floor(fc);
   let u = 0, v = 0, w = 0, n = 0;
@@ -287,7 +295,7 @@ let spatialCount = 0, spatialSig = '', spatialPts = [];
 function refreshSpatial(T) {
   const src = map && map.getSource('sup'); if (!src || !spatialPts.length || !S.layers.spatial) return;
   const feats = [];
-  for (const p of spatialPts) { const v = modelBlend(S.model, p.lat, p.lng, T); if (v && v.kt >= SPATIAL.minKt) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { dir: v.dir, op: p.op } }); }
+  for (const p of spatialPts) { const v = modelBlend(S.model, p.lat, p.lng, T); if (v && v.kt >= SPATIAL.minKt) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { dir: v.dir, op: spatialOp(v.kt), s: p.s } }); }
   spatialCount = feats.length; spatialSig = ''; src.setData({ type: 'FeatureCollection', features: feats });
 }
 function drawSpatial() {
@@ -295,23 +303,28 @@ function drawSpatial() {
   const feats = [], pts = [];
   if (S.layers.spatial && S.model && map.getZoom() >= SPATIAL.minZoom) {
     const ids = waterIds(), T = viewT(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight, z = map.getZoom();
-    const tier = z >= 14 ? SPATIAL.near : SPATIAL.mid, gap = tier.gap, rowH = gap * 0.866;
-    const wetAt = (x, y) => { try { return map.queryRenderedFeatures([[x - 1, y - 1], [x + 1, y + 1]], { layers: ids }).length > 0; } catch (e) { return false; } };
+    const tier = z >= 14 ? SPATIAL.near : SPATIAL.mid, L = Math.floor(z), wc = tier.cell; // cell size in world px at zoom L
+    const wetAt = (x, y) => { try { return map.queryRenderedFeatures([x, y], { layers: ids }).length > 0; } catch (e) { return false; } };
     const arrows = [], pins = [];
     for (const m of [...markers.cur.values(), ...markers.model.values()]) { const e = m.getElement(); if (e.classList.contains('off') || e.classList.contains('still')) continue; const p = map.project(m.getLngLat()); const l = e.querySelector('.lbl'); arrows.push({ p, badge: l && !e.classList.contains('compact') ? l.getBoundingClientRect() : null }); }
     for (const st of [markers.tide, markers.data, markers.place]) for (const m of st.values()) { if (m.getElement().classList.contains('yield')) continue; pins.push(map.project(m.getLngLat())); }
     const box = map.getContainer().getBoundingClientRect();
-    let row = 0;
-    for (let y = gap / 2; y < H && feats.length < SPATIAL.max; y += rowH, row++) {
-      for (let x = (row % 2 ? gap : gap / 2); x < W && feats.length < SPATIAL.max; x += gap) {
-        if (x > W - 64 && y < 230) continue; // under the map buttons
-        if (arrows.some((a) => Math.hypot(a.p.x - x, a.p.y - y) < tier.clear || (a.badge && x > a.badge.left - box.left - 10 && x < a.badge.right - box.left + 10 && y > a.badge.top - box.top - 10 && y < a.badge.bottom - box.top + 10))) continue;
-        if (pins.some((q) => Math.hypot(q.x - x, q.y - y) < SPATIAL.clearPin)) continue;
-        const R = SPATIAL.ring; if (!wetAt(x, y) || !wetAt(x + R, y) || !wetAt(x - R, y) || !wetAt(x, y + R) || !wetAt(x, y - R)) continue;
-        const ll = map.unproject([x, y]), v = modelBlend(S.model, ll.lat, ll.lng, T); if (!v) continue;
-        pts.push({ lng: ll.lng, lat: ll.lat, op: tier.op }); if (v.kt < SPATIAL.minKt) continue;
-        feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] }, properties: { dir: v.dir, op: tier.op } });
-      }
+    // world pixel space at zoom L (Web Mercator, 512 px tiles), so cells stay fixed to the map
+    const WS = 512 * 2 ** L, toW = (ll) => { const s2 = Math.sin((ll.lat * Math.PI) / 180); return [((ll.lng + 180) / 360) * WS, (0.5 - Math.log((1 + s2) / (1 - s2)) / (4 * Math.PI)) * WS]; };
+    const fromW = (wx, wy) => { const lng = (wx / WS) * 360 - 180, n = Math.PI - (2 * Math.PI * wy) / WS; return { lng, lat: (180 / Math.PI) * Math.atan(Math.sinh(n)) }; };
+    const c0 = toW(map.unproject([0, 0])), c1 = toW(map.unproject([W, H]));
+    const i0 = Math.floor(Math.min(c0[0], c1[0]) / wc), i1 = Math.ceil(Math.max(c0[0], c1[0]) / wc), j0 = Math.floor(Math.min(c0[1], c1[1]) / wc), j1 = Math.ceil(Math.max(c0[1], c1[1]) / wc);
+    for (let j = j0; j <= j1 && feats.length < SPATIAL.max; j++) for (let i = i0; i <= i1 && feats.length < SPATIAL.max; i++) {
+      const wx = (i + 0.15 + 0.7 * hash01(i, j, L)) * wc, wy = (j + 0.15 + 0.7 * hash01(j, i, L + 7)) * wc, ll = fromW(wx, wy), q = map.project([ll.lng, ll.lat]), x = q.x, y = q.y;
+      if (x < 4 || y < 4 || x > W - 4 || y > H - 4) continue;
+      if (x > W - 64 && y < 230) continue; // under the map buttons
+      if (arrows.some((a) => Math.hypot(a.p.x - x, a.p.y - y) < tier.clear || (a.badge && x > a.badge.left - box.left - 10 && x < a.badge.right - box.left + 10 && y > a.badge.top - box.top - 10 && y < a.badge.bottom - box.top + 10))) continue;
+      if (pins.some((p2) => Math.hypot(p2.x - x, p2.y - y) < SPATIAL.clearPin)) continue;
+      const R = SPATIAL.ring; if (!wetAt(x, y) || !wetAt(x + R, y) || !wetAt(x - R, y) || !wetAt(x, y + R) || !wetAt(x, y - R)) continue;
+      const v = modelBlend(S.model, ll.lat, ll.lng, T); if (!v) continue;
+      const sz = 0.82 + 0.18 * hash01(i + 11, j + 5, L); // slight, fixed length variation for texture
+      pts.push({ lng: ll.lng, lat: ll.lat, s: sz }); if (v.kt < SPATIAL.minKt) continue;
+      feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] }, properties: { dir: v.dir, op: spatialOp(v.kt), s: sz } });
     }
   }
   spatialPts = pts;
