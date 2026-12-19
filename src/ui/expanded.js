@@ -4,7 +4,7 @@
 import { S, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, PLACES, tidalOnly, viewT } from '../store.js';
 import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
-import { I, wxIcon } from '../icons.js';
+import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
 import { currentAt, tideAt, slackName } from '../data/noaa.js';
 import { valueAt, isMarineAlert } from '../data/nws.js';
 import { wavePowerKW } from '../data/waves.js';
@@ -50,6 +50,8 @@ export function initExpanded(actions) {
     else if (b.id === 'x-cal') actions.openDate();
     else if (b.id === 'x-ret') { if (isAway()) actions.returnToRef(); }
     else if (b.id === 'm-info') actions.marineInfo();
+    else if (d.info) actions.sectionInfo(d.info);
+    else if (b.id === 'g-open') actions.openGlossary();
     else if (b.id === 'm-notices') actions.openNotices();
     else if (b.id === 'm-toggle') { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); $('#m-types').hidden = !o; b.querySelector('span').textContent = o ? 'Hide details' : 'View details'; }
   });
@@ -75,7 +77,7 @@ export function renderExpanded(force) {
     <article class="card" id="g-swell">${safe('Swell & Wave Energy', () => swellHTML(p, wv))}</article>
     <article class="card" id="g-marine">${safe('Marine Activity', () => marineHTML(p))}</article>
     <article class="card">${safe('Nearby launches & landings', () => nearbyHTML(p))}</article>
-    <article class="card" id="g-sources">${safe('Data & sources', () => sourcesHTML(p, st, nt, w, wv))}</article>`;
+    <article class="card" id="g-sources">${safe('Data, Sources & Glossary', () => sourcesHTML(p, st, nt, w, wv))}</article>`;
   $('#exp').scrollTop = scroll;
   try { mountCharts(p, st, nt, w, wv, d0, d1); } catch (e) { console.error('[MWT] charts', e); }
 }
@@ -112,8 +114,8 @@ function curSourceNote(p, st) {
   return `<p class="note srcdiff">This ${S.tideView === 'list' ? 'list' : 'chart'} is NOAA ${esc(shortName(st.name))} station, ${fmtDist(nm(p, st))} away. The current at the top (≈) is the NOAA harbor model at this point, so the two can differ.</p>`;
 }
 function tidalBody(p, st, nt, seg) {
-  if (S.tideView === 'list') return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>${eventList(st, nt)}${curSourceNote(p, st)}`;
-  return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>
+  if (S.tideView === 'list') return `<div class="ghead"><div class="gh"><h2>Tidal Conditions</h2><button class="iconbtn" data-info="tidal" aria-label="About Tidal Conditions">${I.info}</button></div>${seg}</div>${eventList(st, nt)}${curSourceNote(p, st)}`;
+  return `<div class="ghead"><div class="gh"><h2>Tidal Conditions</h2><button class="iconbtn" data-info="tidal" aria-label="About Tidal Conditions">${I.info}</button></div>${seg}</div>
     <section class="part" id="p-current"><div class="phead">${svgSm(I.current)}<h3>Current</h3></div><div class="readout"></div><div class="ch"></div>
       <div class="readout2 sub" id="slack-ctx"></div>${curSourceNote(p, st)}</section>
     <section class="part" id="p-tide"><div class="phead">${svgSm(I.tide)}<h3>Tide Height</h3></div><div class="readout"></div><div class="ch"></div></section>`;
@@ -151,7 +153,7 @@ function eventList(st, nt) {
 // ---------------- Weather Conditions ----------------
 function weatherHTML(p, w) {
   const seg = `<div class="seg" role="group" aria-label="Weather conditions display"><button data-group="weather" data-mode="charts" aria-pressed="${S.weatherView === 'charts'}">Chart</button><button data-group="weather" data-mode="list" aria-pressed="${S.weatherView === 'list'}">List</button></div>`;
-  const head = `<div class="ghead"><h2>Weather Conditions</h2>${tidalOnly() ? '' : seg}</div>`;
+  const head = `<div class="ghead"><div class="gh"><h2>Weather Conditions</h2><button class="iconbtn" data-info="weather" aria-label="About Weather Conditions">${I.info}</button></div>${tidalOnly() ? '' : seg}</div>`;
   if (tidalOnly()) return head + `<p class="note">NWS forecasts reach 7 days. Wind, weather and precipitation for ${dateLabel(dayStart())} are not published yet.</p>`;
   if (!w) return head + `<p class="note">${S.net.nws === 'error' ? 'The NWS forecast could not be loaded.' : 'Loading the NWS forecast…'}</p>`;
   const src = `<p class="note">NWS forecast grid ${esc(w.g.cell)} · Forecast · Area · updated ${timeLabel(Date.parse(w.g.updated))} · Wind is named by the direction it comes from.</p>`;
@@ -283,7 +285,7 @@ function swellSummary(rows) {
   return out.length ? `<p class="wline">${out.join('<span class="wsep"> · </span>')}</p>` : '';
 }
 function swellHTML(p, wv) {
-  const head = () => `<div class="ghead swh"><h2>${svgSm(I.wave || I.tide, 20)}Swell &amp; Wave Energy</h2></div>`;
+  const head = () => `<div class="ghead swh"><div class="gh"><h2>${svgSm(I.wave || I.tide, 20)}Swell &amp; Wave Energy</h2><button class="iconbtn" data-info="swell" aria-label="About Swell and Wave Energy">${I.info}</button></div></div>`;
   if (tidalOnly()) return head() + `<p class="note">NWS wave forecasts reach about 7 days; ${dateLabel(dayStart())} is not published yet.</p>`;
   if (wv === undefined) return head() + `<p class="note">Loading the NWS wave forecast…</p>`;
   const { rows, unit } = swellRows(wv);
@@ -390,8 +392,28 @@ function sourcesHTML(p, st, nt, w, wv) {
   li.push('Map arrows with ≈ come from the NOAA harbor model (NYOFS) where no NOAA current station is near, or are estimated between published times.');
   if (w) li.push('Wind is named by the direction it comes from. Rain (in) is the NWS amount per forecast period, spread evenly by hour; a dash means no forecast value, not zero.');
   li.push('Sunset: calculated from the sun position.');
-  // collapsed by default; the safety line stays visible (owner decision, Dec 17)
-  return `<details class="srcacc"><summary><h2>Data & sources</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul class="srclist">${li.map((x) => `<li>${x}</li>`).join('')}</ul></details><p class="note">Testing prototype. Conditions inform your decision; they do not say whether a trip is safe. Not for navigation.</p>`;
+  // Data, Sources & Glossary (owner request, Dec 19): map key, sources and terms in one place; collapsed by default and
+  // the safety line stays visible (owner decision, Dec 17). The map key moved here from the Layers panel.
+  const place = (k, n) => `<span><span class="pmk place ${k}"><i></i></span>${n}</span>`;
+  const key = `<div class="key" aria-label="Map key"><span>${arrowG}Flood</span><span class="kdown">${arrowG}Ebb</span><span>${slackBar}Slack</span><span><b class="kb">≈</b>Estimate</span><span>${SPATIAL_ICON}Spatial currents</span><span><span class="pmk data">${DATA_ICON}</span>Data station</span><span>${tideSquare}Tide station</span>${place('launch', 'Launch')}${place('landing', 'Landing')}${place('pullin', 'Pull-in')}</div>`;
+  const G = [
+    ['Flood', 'Current flowing in from the sea, up the harbor and rivers.'], ['Ebb', 'Current flowing out toward the sea.'],
+    ['Slack', 'The turn between Flood and Ebb, when the current is weakest. Slack before Flood and Slack before Ebb name which way it turns next.'],
+    ['Peak Flood, Peak Ebb', 'The strongest predicted flow of the day in each direction.'],
+    ['Tide Height', 'Water level above MLLW, the average of the lower low tides. High and Low are the turning points.'],
+    ['Predicted', 'Calculated by NOAA from the tide cycle at a station. Wind and river flow can change the day itself.'],
+    ['Forecast', 'An NWS or NOAA model estimate for an area, updated through the day.'],
+    ['Measured', 'Observed at a station at the time shown.'], ['≈ Estimate', 'Filled from a model or between published times, not measured or predicted directly.'],
+    ['Area reading', 'Conditions for a point you tapped on the water, from the nearest sources, each named.'],
+    ['Wind from', 'Wind is named by the direction it comes from. G13 kt is the strongest gust.'],
+    ['Significant wave height', 'The average of the highest third of waves. Some waves are taller.'],
+    ['Period', 'Seconds between wave crests. Longer periods carry more energy.'],
+    ['Warning, Watch, Advisory, Statement', 'NWS alert types. A Warning is the most serious, a Statement is information.'],
+  ];
+  return `<details class="srcacc" id="srcacc"><summary><h2>Data, Sources &amp; Glossary</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    <h3 class="acch">Map key</h3>${key}
+    <h3 class="acch">Sources</h3><ul class="srclist">${li.map((x) => `<li>${x}</li>`).join('')}</ul>
+    <h3 class="acch">Glossary</h3><dl class="gloss">${G.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details><p class="note">Testing prototype. Conditions inform your decision; they do not say whether a trip is safe. Not for navigation.</p>`;
 }
 
 // ---------------- charts ----------------

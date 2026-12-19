@@ -136,6 +136,8 @@ async def checks(p, w, h, dpr):
     await pg.click('#c-layers'); await pg.wait_for_timeout(300)
     names = await ev("[...document.querySelectorAll('#ov-layers .lrow b')].map(e=>e.textContent)")
     ok(f'{tag} layers: Current arrows, Data stations, Tide height, Spatial currents, Launches, Landings, Pull-ins', names == ['Current arrows', 'Data stations', 'Tide height', 'Spatial currents', 'Launches', 'Landings', 'Pull-ins'], str(names))
+    li = await ev("(()=>{const o=document.getElementById('ov-layers');return {icons:[...o.querySelectorAll('.lrow .lic2')].filter(e=>e.innerHTML.trim()).length,rows:o.querySelectorAll('.lrow').length,key:!!o.querySelector('.key'),link:!!o.querySelector('#l-key')}})()")
+    ok(f'{tag} layers: every row has its map icon; the key moved to the glossary with a link to it', li['icons'] == li['rows'] and not li['key'] and li['link'], str(li))
     on = await ev("[...document.querySelectorAll('#ov-layers .lrow')].filter(b=>b.getAttribute('aria-checked')==='true').map(b=>b.dataset.layer)")
     ok(f'{tag} default layers: current arrows and data stations; Tide height off; Spatial currents, launches and landings on', sorted(on) == sorted(['currents', 'data', 'spatial', 'launch', 'landing']), str(on))
     nplace = await ev("document.querySelectorAll('.mk.place').length")
@@ -167,7 +169,7 @@ async def checks(p, w, h, dpr):
     # expanded
     await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(800)
     heads = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>e.textContent)")
-    want = ['Tidal Conditions', 'Weather Conditions', 'Swell & Wave Energy', 'Marine Activity', 'Nearby launches & landings', 'Data & sources']
+    want = ['Tidal Conditions', 'Weather Conditions', 'Swell & Wave Energy', 'Marine Activity', 'Nearby launches & landings', 'Data, Sources & Glossary']
     ok(f'{tag} expanded sections in order', heads == want, str(heads))
     ok(f'{tag} current and tide charts drawn', await ev("document.querySelectorAll('#p-current svg.chart, #p-tide svg.chart').length") == 2)
     ce = await ev("[...document.querySelectorAll('#p-current svg.chart, #p-tide svg.chart')].map(s=>({evt:s.querySelectorAll('text.evt').length,dots:s.querySelectorAll('circle').length,hours:[...s.querySelectorAll('text')].filter(t=>/^\\d{1,2} ?(AM|PM)$/i.test(t.textContent.trim())).length}))")
@@ -207,7 +209,15 @@ async def checks(p, w, h, dpr):
     pz = await ev("(()=>{const c=document.querySelector('#p-tide svg.chart');return {hatch:!!c.querySelector('rect.past'),now:!!c.querySelector('line.nowline')}})()")
     ok(f'{tag} today chart: past dimmed and a thin Now line', pz['hatch'] and pz['now'], str(pz))
     acc = await ev("(()=>{const d=document.querySelector('#exp details.srcacc');return {exists:!!d,open:d&&d.open,disclaimer:!!d&&/Not for navigation/.test(d.nextElementSibling.textContent)}})()")
-    ok(f'{tag} Data & sources collapsed by default, safety line visible', acc['exists'] and not acc['open'] and acc['disclaimer'], str(acc))
+    ok(f'{tag} Data, Sources & Glossary collapsed by default, safety line visible', acc['exists'] and not acc['open'] and acc['disclaimer'], str(acc))
+    gl = await ev("(()=>{const d=document.getElementById('srcacc');return {h:[...d.querySelectorAll('h3.acch')].map(e=>e.textContent),key:d.querySelectorAll('.key > span').length,terms:d.querySelectorAll('.gloss dt').length}})()")
+    ok(f'{tag} Data, Sources & Glossary: map key, sources and glossary', gl['h'] == ['Map key', 'Sources', 'Glossary'] and gl['key'] >= 10 and gl['terms'] >= 10, str(gl))
+    ib = await ev("[...document.querySelectorAll('#exp [data-info]')].map(b=>b.dataset.info)")
+    ok(f'{tag} ⓘ on Tidal, Weather and Swell (Marine has its own)', sorted(set(ib)) == ['swell', 'tidal', 'weather'] and await ev("!!document.getElementById('m-info')"), str(ib))
+    await ev("document.querySelector('#exp [data-info=tidal]').click()"); await pg.wait_for_timeout(300)
+    dl = await ev("(()=>{const d=document.getElementById('dlg');return {open:d.open,t:(d.querySelector('h2')||{}).textContent,gl:!!d.querySelector('#i-gl')}})()")
+    ok(f'{tag} ⓘ opens a short explanation with a link to the glossary', dl['open'] and dl['t'] == 'About Tidal Conditions' and dl['gl'], str(dl))
+    await ev("document.getElementById('dlg').close()"); await pg.wait_for_timeout(200)
     ok(f'{tag} local cursor leaves global time alone', await S('t') == t_before)
     # list mode and event inspection lowers the sheet
     await pg.click('[data-group=tidal][data-mode=list]'); await pg.wait_for_timeout(500)
