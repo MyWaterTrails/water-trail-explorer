@@ -67,3 +67,22 @@ export async function marineZone(zone = 'ANZ338') {
 }
 
 export const valueAt = (map, t) => (map && map.has(t) ? map.get(t) : null);
+
+/** Observed wind at an NWS station (e.g. KLGA) since local midnight, as hourly rows in knots like NOAA's:
+ *  {t, kt, gust, dir}. NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls, so gust
+ *  is often null; the app fills those hours from the NWS forecast and marks them as estimates. */
+export async function stationWind(id, since) {
+  return cached(`mwt14-nwsobs-${id}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
+    const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, { headers: H });
+    const KT = 0.539957, by = new Map(); let latest = null;
+    for (const f of j.features || []) {
+      const p = f.properties, t = Date.parse(p.timestamp), ws = p.windSpeed && p.windSpeed.value; if (!Number.isFinite(t) || ws == null) continue;
+      const kt = ws * KT, gv = p.windGust && p.windGust.value, gust = gv == null ? null : gv * KT, dir = p.windDirection && p.windDirection.value;
+      if (!latest || t > latest.t) latest = { t, kt, gust, dir: dir ?? null };
+      const h = Math.floor(t / HOUR) * HOUR, o = by.get(h) || { t: h, n: 0, kt: 0, gust: null, dir: null };
+      o.n++; o.kt += kt; if (gust != null) o.gust = Math.max(o.gust ?? 0, gust); if (dir != null) o.dir = dir; by.set(h, o);
+    }
+    const rows = [...by.values()].map((o) => ({ t: o.t, kt: o.kt / o.n, gust: o.gust, dir: o.dir })).sort((a, b) => a.t - b.t);
+    return rows.length ? { id, rows, latest, kind: 'nws' } : null;
+  });
+}

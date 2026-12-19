@@ -236,18 +236,21 @@ export async function obsLatest(s) {
  *  always reporting; Robbins Reef is in Upper New York Bay). CO-OPS english units: knots, direction FROM.
  *  Returns { id, name, rows: [{t, kt, gust, dir}] }. */
 export async function windToday(ids) {
-  return cached(`mwt14-wobs2-${ids.join('-')}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
+  return cached(`mwt14-wobs4-${ids.join('-')}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
+    const tried = [];
     for (const id of ids) {
-      let j; try { j = await api({ product: 'wind', station: id, range: '24' }); } catch (e) { continue; }
-      const by = new Map();
+      let j; try { j = await api({ product: 'wind', station: id, range: '24' }); } catch (e) { tried.push(id); continue; }
+      const by = new Map(); let latest = null;
       for (const r of j.data || []) {
         const t = gmt(r.t), kt = num(r.s); if (!Number.isFinite(t) || !Number.isFinite(kt)) continue;
+        if (!latest || t > latest.t) { const g = num(r.g), d = num(r.d); latest = { t, kt, gust: Number.isFinite(g) ? g : null, dir: Number.isFinite(d) ? d : null }; }
         const h = Math.floor(t / 3600e3) * 3600e3, o = by.get(h) || { t: h, n: 0, kt: 0, gust: null, dir: num(r.d) };
         o.n++; o.kt += kt; const g = num(r.g); if (Number.isFinite(g)) o.gust = Math.max(o.gust ?? 0, g); by.set(h, o);
       }
       const rows = [...by.values()].map((o) => ({ t: o.t, kt: o.kt / o.n, gust: o.gust, dir: o.dir })).sort((a, b) => a.t - b.t);
-      if (rows.length) return { id, name: (j.metadata && j.metadata.name) || id, rows };
+      if (rows.length && latest && Date.now() - latest.t < 3 * 3600e3) return { id, name: (j.metadata && j.metadata.name) || id, rows, latest, tried, kind: 'noaa' };
+      tried.push(id);
     }
-    return null;
+    return { tried };
   });
 }
