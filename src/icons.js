@@ -5,6 +5,7 @@ export const I = {
   wind: s('<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>'),
   tide: s('<path d="M3 17c3-3 6-3 9 0s6 3 9 0M3 11c3-3 6-3 9 0s6 3 9 0"/>'),
   weather: s('<path d="M8 3v1M3.5 8H5M4.6 4.6l1 1M11.4 6.6A4 4 0 0 0 4.3 9.4M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z"/>'),
+  na: s('<path d="M8 12h8"/>'),
   cloud: s('<path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z"/>'),
   sun: s('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   moon: s('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
@@ -36,15 +37,20 @@ export const I = {
   settings: s('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
 };
 /** Weather icon from NWS short forecast text, with day/night. */
+/** Weather icon from the NWS short forecast, with its words as the accessible label. Missing words never become sun:
+ *  a neutral dash, labelled "Weather description not available" (review finding, Dec 19). */
 export function wxIcon(text, day = true) {
-  const t = String(text || '').toLowerCase();
-  if (/thunder|t-storm/.test(t)) return I.storm;
-  if (/snow|sleet|flurr|ice/.test(t)) return I.snow;
-  if (/rain|shower|drizzle/.test(t)) return I.rain;
-  if (/fog|haze|mist/.test(t)) return I.fog;
-  if (/cloudy|overcast/.test(t) && !/partly|mostly sunny|mostly clear/.test(t)) return I.cloud;
-  if (/partly|mostly/.test(t)) return day ? I.weather : I.cloud;
-  return day ? I.sun : I.moon;
+  const raw = String(text || '').trim(), t = raw.toLowerCase();
+  const lab = (svg) => svg.replace(' aria-hidden="true"', ` role="img" aria-label="${(raw || 'Weather description not available').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}"`);
+  if (!raw) return lab(I.na);
+  if (/thunder|t-storm/.test(t)) return lab(I.storm);
+  if (/snow|sleet|flurr|ice/.test(t)) return lab(I.snow);
+  if (/rain|shower|drizzle/.test(t)) return lab(I.rain);
+  if (/fog|haze|mist/.test(t)) return lab(I.fog);
+  if (/cloudy|overcast/.test(t) && !/partly|mostly sunny|mostly clear/.test(t)) return lab(I.cloud);
+  if (/partly|mostly/.test(t)) return lab(day ? I.weather : I.cloud);
+  if (/sunny|clear|fair/.test(t)) return lab(day ? I.sun : I.moon);
+  return lab(I.na); // words we do not recognise: neutral, the words stay in the label
 }
 /** Option C current arrow (30 x 30), pointing up; rotate the svg to the TO direction. */
 // Map current arrow (block arrow, points up = toward north before rotation) and the Slack bar: the same shape at rest.

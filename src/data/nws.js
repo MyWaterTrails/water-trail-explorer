@@ -57,6 +57,12 @@ export async function hourlyText(pt) {
   });
 }
 
+/** Marine-relevant NWS alerts: one filter for the Marine Activity count and the Notifications view it opens. */
+export const isMarineAlert = (a) => /marine|small craft|gale|storm|hurricane|tropical|coastal|flood|fog|surf|freezing spray|special marine|tsunami|rip current|low water|hazardous seas|waterspout/i.test(a.event || '');
+/** Official NWS alert type from the event name (NWS terms, not ours), most serious first. */
+export const NWS_LEVELS = ['Warning', 'Watch', 'Advisory', 'Statement', 'Information'];
+export const nwsLevel = (ev = '') => /warning/i.test(ev) ? 'Warning' : /watch/i.test(ev) ? 'Watch' : /advisory/i.test(ev) ? 'Advisory' : /statement/i.test(ev) ? 'Statement' : 'Information';
+
 export async function alerts(lat, lon) {
   const j = await getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: H });
   return (j.features || []).map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
