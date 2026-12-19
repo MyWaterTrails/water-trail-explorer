@@ -19,16 +19,33 @@ export const HARBOR_WATER = [
   { name: 'Ambrose Channel', lat: 40.46, lon: -73.88 },
 ];
 
-export const wavePowerKW = (hFt, tS) => (hFt == null || tS == null ? null : 0.4906 * (hFt / 3.28084) ** 2 * tS);
+export const wavePowerKW = (hFt, tS) => (hFt == null || tS == null || hFt <= 0 || tS <= 0 ? null : 0.4906 * (hFt / 3.28084) ** 2 * tS);
 
 /** Find the nearest NWS grid cell with wave values: the location first, then harbor water points. */
+/** The NWS wave forecast for a place (owner decision, Dec 19). The place's own forecast cell when it is a water cell.
+ *  A shoreline or land cell (one flat 0 for the whole week) has no wave forecast, so the nearest water cell around the
+ *  place is used and the card names it, with its distance and direction: never shown as the conditions at the place. */
+const nmBetween = (a, b) => Math.hypot(b.lat - a.lat, (b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180)) * 60;
+const bearing = (a, b) => ((Math.atan2((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI + 360) % 360;
+const usable = (g) => g && g.waveH && [...g.waveH.values()].some((v) => v != null) && !g.waveFlat;
 export async function waveGrid(loc) {
-  const cands = [{ name: loc.name, lat: loc.lat, lon: loc.lon, here: true }, ...HARBOR_WATER];
-  for (const c of cands) {
-    try {
-      const g = await grid(await point(c.lat, c.lon));
-      if (g.waveH && [...g.waveH.values()].some((v) => v != null)) return { g, at: c };
-    } catch (e) {}
+  let pt;
+  try { pt = await point(loc.lat, loc.lon); } catch (e) { return null; }
+  try { const g = await grid(pt); if (usable(g)) return { g, at: { name: loc.name, lat: loc.lat, lon: loc.lon, here: true } }; } catch (e) {}
+  const base = pt.grid.replace(/\/\d+,\d+$/, '');
+  for (const r of [1, 2]) {
+    const cells = [];
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) cells.push({ office: pt.office, x: pt.x + dx, y: pt.y + dy, grid: `${base}/${pt.x + dx},${pt.y + dy}` });
+    const got = (await Promise.all(cells.map((c) => grid(c).catch(() => null)))).filter((g) => usable(g) && g.lat != null);
+    if (got.length) {
+      const g = got.sort((a, b) => nmBetween(loc, a) - nmBetween(loc, b))[0];
+      const named = [...HARBOR_WATER].sort((a, b) => nmBetween(g, a) - nmBetween(g, b))[0];
+      const name = nmBetween(g, named) <= 3 ? named.name : 'Open water';
+      return { g, at: { name, lat: g.lat, lon: g.lon, here: false, dist: nmBetween(loc, g), dir: bearing(loc, g) } };
+    }
+  }
+  for (const c of HARBOR_WATER) {
+    try { const g = await grid(await point(c.lat, c.lon)); if (usable(g)) return { g, at: { ...c, here: false, dist: nmBetween(loc, c), dir: bearing(loc, c) } }; } catch (e) {}
   }
   return null;
 }

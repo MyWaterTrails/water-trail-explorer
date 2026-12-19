@@ -29,10 +29,15 @@ export async function point(lat, lon) {
 
 /** Parsed grid forecast for a point: hourly Maps keyed by UTC ms. Units converted to mph, °F, in, ft, mi. */
 export async function grid(pt) {
-  return cached('mwt14-grid-' + pt.office + pt.x + ',' + pt.y, 20 * 60e3, async () => {
-    const p = (await getJSON(pt.grid, { headers: H })).properties;
+  return cached('mwt14-grid2-' + pt.office + pt.x + ',' + pt.y, 20 * 60e3, async () => {
+    const j = await getJSON(pt.grid, { headers: H }), p = j.properties;
+    const ring = (j.geometry && j.geometry.coordinates && j.geometry.coordinates[0]) || [];
+    const ctr = ring.length > 1 ? ring.slice(0, -1).reduce((a, c, i, r) => [a[0] + c[0] / r.length, a[1] + c[1] / r.length], [0, 0]) : null;
+    const wv = (p.waveHeight && p.waveHeight.values) || [];
     const g = {
-      updated: p.updateTime, cell: `${pt.office} ${pt.x},${pt.y}`,
+      updated: p.updateTime, cell: `${pt.office} ${pt.x},${pt.y}`, lat: ctr && ctr[1], lon: ctr && ctr[0],
+      // A shoreline or land cell carries one flat 0 for the whole forecast; real water cells vary by the hour.
+      waveFlat: !wv.some((x) => x.value > 0) && wv.length <= 1,
       temp: hourly(p.temperature, c2f), wind: hourly(p.windSpeed, kmh2mph), gust: hourly(p.windGust, kmh2mph), dir: hourly(p.windDirection),
       pop: hourly(p.probabilityOfPrecipitation), qpf: hourly(p.quantitativePrecipitation, (v, n) => v / 25.4 / n), sky: hourly(p.skyCover),
       vis: hourly(p.visibility, m2mi),
@@ -54,7 +59,7 @@ export async function hourlyText(pt) {
 
 export async function alerts(lat, lon) {
   const j = await getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: H });
-  return (j.features || []).map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc }));
+  return (j.features || []).map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
 }
 
 /** Official NWS marine zone forecast text (ANZ338 New York Harbor). Waves in sheltered water are stated here. */

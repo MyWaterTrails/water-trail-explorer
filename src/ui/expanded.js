@@ -230,35 +230,57 @@ function secondaryHTML(p, w) {
 }
 
 // ---------------- Swell & Wave Energy ----------------
-// Owner decision (Dec 16): Swell & Wave Energy follows the Figma frame (dark · Expanded · Weather).
-// Real NWS waves when NWS forecasts them with a wave period; otherwise the Figma demo values, always with
-// the "Demo data" badge (owner: OK for testing this weekend). Never shown as a forecast for the location.
-// Demo values (owner decision: the swell card is the frame for future real data). Full day, every 3 hours.
-const SWELL_DEMO = [{ hr: 0, H: 2.2, T: 8, D: 90, E: 20 }, { hr: 3, H: 2.3, T: 8, D: 90, E: 21 }, { hr: 6, H: 2.3, T: 8, D: 90, E: 22 }, { hr: 9, H: 2.4, T: 8, D: 90, E: 23 }, { hr: 12, H: 2.5, T: 8, D: 90, E: 24 }, { hr: 15, H: 2.7, T: 8, D: 90, E: 26 }, { hr: 18, H: 2.6, T: 9, D: 90, E: 27 }, { hr: 21, H: 2.5, T: 9, D: 90, E: 25 }];
+// Owner decisions (Dec 16, Dec 19): Swell & Wave Energy follows the Figma frame (dark · Expanded · Weather), with real
+// data only (no demo values): the NWS wave forecast for the place's own water cell, every 3 hours, and the latest
+// measured ocean swell at the harbor entrance (NDBC buoy 44065) as context, never as the conditions at the place.
 let swellSel = null;
 const ARR = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 const travel = (from) => ARR[Math.round((((from + 180) % 360) / 45)) % 8];
 function swellRows(wv) {
-  const d0 = dayStart();
-  if (wv && wv.g) {
-    const g = wv.g;
-    const rows = SWELL_DEMO.map(({ hr }) => { const h = d0 + hr * HOUR, H = valueAt(g.waveH, h), T = valueAt(g.waveP, h) ?? valueAt(g.waveP2, h), D = valueAt(g.swellD, h) ?? valueAt(g.waveD, h); return { h, H, T, D, E: wavePowerKW(H, T) }; });
-    if (rows.some((r) => r.H != null && r.H > 0 && r.T != null && r.T > 0)) return { rows, demo: false, unit: 'kW/m' };
+  const d0 = dayStart(), rows = [];
+  if (!wv || !wv.g) return { rows, unit: 'kW/m' };
+  const g = wv.g;
+  for (let hr = 0; hr < 24; hr += 3) {
+    const h = d0 + hr * HOUR, H = valueAt(g.waveH, h), T0 = valueAt(g.waveP, h) ?? valueAt(g.waveP2, h), D = valueAt(g.swellD, h) ?? valueAt(g.waveD, h);
+    const T = H != null && H > 0 && T0 > 0 ? T0 : null; // no period for flat water
+    rows.push({ h, H, T, D: H > 0 ? D : null, E: wavePowerKW(H, T) });
   }
-  return { rows: SWELL_DEMO.map((r) => ({ h: d0 + r.hr * HOUR, H: r.H, T: r.T, D: r.D, E: r.E })), demo: true, unit: 'kJ' };
+  return { rows: rows.some((r) => r.H != null) ? rows : [], unit: 'kW/m' };
+}
+/** Latest measured ocean swell at the harbor entrance (today only): "2.3 ft, 9 s from SE 139° · buoy 44065, 9:50 AM". */
+function buoyLine() {
+  const b = S.buoy; if (S.day !== 0 || !b || Date.now() - b.t > 3 * HOUR) return '';
+  const dir = b.from != null ? ` from ${card(b.from)} ${deg3(b.from)}` : '';
+  return `<div class="swbuoy"><span class="sub">Ocean swell at the harbor entrance</span><span>${b.hFt.toFixed(1)} ft${b.dpd != null ? ', ' + Math.round(b.dpd) + ' s' : ''}${dir} <span class="sub">· buoy 44065, ${timeLabel(b.t)}</span></span></div>`;
+}
+/** Now and Later, as under the weather charts (owner decision, Dec 19). */
+function swellSummary(rows) {
+  const whole = rows.every((x) => x.H == null || Math.abs(x.H - Math.round(x.H)) < 0.02), ft = (v) => (v < 0.05 ? '0' : whole ? String(Math.round(v)) : v.toFixed(1)), now = Date.now(), out = [];
+  const cur = S.day === 0 ? rows.filter((r) => r.h <= now).pop() : null;
+  if (cur && cur.H != null) out.push(`<strong>Now</strong> ${ft(cur.H)} ft${cur.T ? ', ' + Math.round(cur.T) + ' s' : ''}`);
+  const later = rows.filter((r) => (S.day === 0 ? r.h > now : true) && r.H != null);
+  if (later.length) {
+    const hs = later.map((r) => r.H), lo = Math.min(...hs), hi = Math.max(...hs), ts = later.map((r) => r.T).filter(Boolean);
+    const per = ts.length ? `, ${Math.round(Math.min(...ts))}${Math.max(...ts) !== Math.min(...ts) ? ' to ' + Math.round(Math.max(...ts)) : ''} s` : '';
+    out.push(`<strong>${S.day === 0 ? 'Later' : esc(weekday(dayStart()))}</strong> ${hi < 0.05 ? 'no waves forecast (0 ft)' : (ft(lo) === ft(hi) ? ft(hi) : ft(lo) + ' to ' + ft(hi)) + ' ft' + per}`);
+  }
+  return out.length ? `<p class="wline">${out.join('<span class="wsep"> · </span>')}</p>` : '';
 }
 function swellHTML(p, wv) {
-  const badge = (on) => (on ? '<span class="badge">Demo data</span>' : '');
-  const head = (demo) => `<div class="ghead swh"><h2>${svgSm(I.wave || I.tide, 20)}Swell &amp; Wave Energy</h2>${badge(demo)}</div>`;
-  if (tidalOnly()) return head(false) + `<p class="note">NWS wave forecasts reach about 7 days; ${dateLabel(dayStart())} is not published yet.</p>`;
-  if (wv === undefined) return head(false) + `<p class="note">Loading the NWS wave forecast…</p>`;
-  const { rows, demo, unit } = swellRows(wv);
+  const head = () => `<div class="ghead swh"><h2>${svgSm(I.wave || I.tide, 20)}Swell &amp; Wave Energy</h2></div>`;
+  if (tidalOnly()) return head() + `<p class="note">NWS wave forecasts reach about 7 days; ${dateLabel(dayStart())} is not published yet.</p>`;
+  if (wv === undefined) return head() + `<p class="note">Loading the NWS wave forecast…</p>`;
+  const { rows, unit } = swellRows(wv);
+  if (!rows.length) return head() + `<p class="note">No NWS wave forecast is available for this place.</p>` + buoyLine();
   const T = viewT();
-  let si = swellSel != null ? swellSel : rows.reduce((b, r, k) => (Math.abs(r.h - T) < Math.abs(rows[b].h - T) ? k : b), 0);
+  let si = swellSel != null ? swellSel : Math.max(0, rows.findLastIndex((x) => x.h <= T)); // the interval that contains the time in view
   si = clamp(si, 0, rows.length - 1);
-  const r = rows[si], fH = (v) => (v == null ? '–' : v.toFixed(1) + ' ft'), fT = (v) => (v == null ? '–' : Math.round(v) + ' s');
-  const fE = (v) => (v == null ? '–' : (unit === 'kJ' ? Math.round(v) : v.toFixed(1)) + ' ' + unit);
-  const Es = rows.map((x) => x.E).filter((v) => v != null), lo = Math.min(...Es), hi = Math.max(...Es);
+  // NWS publishes harbor waves in whole feet: no decimal unless the source has one (no false precision)
+  const whole = rows.every((x) => x.H == null || Math.abs(x.H - Math.round(x.H)) < 0.02), hv = (v) => (whole ? String(Math.round(v)) : v.toFixed(1));
+  const hasDir = rows.some((x) => x.D != null); // NWS gives no wave direction for many harbor cells: hide the row rather than show dashes
+  const r = rows[si], fH = (v) => (v == null ? '–' : hv(v) + ' ft'), fT = (v) => (v == null ? '–' : Math.round(v) + ' s');
+  const e1 = (v) => (v < 0.05 ? '<0.1' : v.toFixed(1)), fE = (v) => (v == null ? '–' : e1(v) + ' ' + unit);
+  const Es = rows.map((x) => x.E).filter((v) => v != null), lo = Es.length ? Math.min(...Es) : 0, hi = Es.length ? Math.max(...Es) : 0;
   const shade = (v) => { if (v == null) return 'transparent'; const k = hi > lo ? (v - lo) / (hi - lo) : 1; return ['#24576f', '#337f9c', '#52b4d0', '#79d1ff'][Math.min(3, Math.round(k * 3))]; };
   // Whole day in 3-hour intervals, scrolling sideways; the height scale and row labels stay put (owner decision, Dec 17)
   const cw = 72, W = rows.length * cw, Hh = 200, base = 168, top = 44, AX = 63;
@@ -269,7 +291,7 @@ function swellHTML(p, wv) {
   let axis = `<svg class="swaxis" viewBox="0 0 ${AX} ${Hh}" aria-hidden="true">`;
   for (let v = 0; v <= ymax; v += ystep) axis += `<text x="27" y="${yv(v) + 4}" class="ax">${v}</text>`;
   axis += `<text x="27" y="${top - 18}" class="ax">ft</text></svg>`;
-  let svg = `<svg class="swchart" viewBox="0 0 ${W} ${Hh}" style="width:${W}px" role="img" aria-label="Wave height every 3 hours${demo ? ', demo data' : ''}"><defs><linearGradient id="swg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79D1FF" stop-opacity=".55"/><stop offset="1" stop-color="#79D1FF" stop-opacity=".08"/></linearGradient></defs>`;
+  let svg = `<svg class="swchart" viewBox="0 0 ${W} ${Hh}" style="width:${W}px" role="img" aria-label="Wave height every 3 hours"><defs><linearGradient id="swg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79D1FF" stop-opacity=".55"/><stop offset="1" stop-color="#79D1FF" stop-opacity=".08"/></linearGradient></defs>`;
   svg += `<rect x="${si * cw + 2}" y="${top - 30}" width="${cw - 4}" height="${base - top + 30}" rx="6" fill="#244739"/>`;
   for (let v = 0; v <= ymax; v += ystep) svg += `<line x1="0" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="#365364" stroke-dasharray="3 4"/>`;
   rows.forEach((x, k) => {
@@ -277,28 +299,29 @@ function swellHTML(p, wv) {
     if (x.H != null) {
       const yt = yv(x.H);
       svg += `<path d="M${cx - hw},${base} C${cx - hw * 0.45},${base} ${cx - hw * 0.55},${yt} ${cx},${yt} C${cx + hw * 0.55},${yt} ${cx + hw * 0.45},${base} ${cx + hw},${base} Z" fill="url(#swg)" stroke="#79D1FF" stroke-width="2"/>`;
-      if (k !== si) svg += `<text x="${cx}" y="${yt - 8}" text-anchor="middle" class="sv">${x.H.toFixed(1)}</text>`;
+      if (k !== si) svg += `<text x="${cx}" y="${yt - 8}" text-anchor="middle" class="sv">${hv(x.H)}</text>`;
     }
     svg += `<text x="${cx}" y="${base + 20}" text-anchor="middle" class="ax">${hourLabel(x.h)}</text>`;
   });
   if (r.H != null) { const cx = si * cw + cw / 2, yt = yv(r.H), bx = clamp(cx - 34, 1, W - 69);
     svg += `<line x1="${cx}" x2="${cx}" y1="${top - 4}" y2="${base}" stroke="#F3F7F8" stroke-width="1.5"/><circle cx="${cx}" cy="${yt}" r="5" fill="#B8F35D" stroke="#0B2230" stroke-width="1.5"/>`;
-    svg += `<rect x="${bx}" y="0" width="68" height="${top - 6}" rx="5" fill="#E7F6F8"/><text x="${bx + 34}" y="13" text-anchor="middle" class="tt1">${hourLabel(r.h)}</text><text x="${bx + 34}" y="30" text-anchor="middle" class="tt2">${r.H.toFixed(1)} ft</text>`; }
+    svg += `<rect x="${bx}" y="0" width="68" height="${top - 6}" rx="5" fill="#E7F6F8"/><text x="${bx + 34}" y="13" text-anchor="middle" class="tt1">${hourLabel(r.h)}</text><text x="${bx + 34}" y="30" text-anchor="middle" class="tt2">${hv(r.H)} ft</text>`; }
   svg += '</svg>';
   const cols = (f, cls = '') => rows.map((x, k) => `<td class="${k === si ? 'sel' : ''} ${cls}">${f(x, k)}</td>`).join('');
-  return head(demo) + `<div class="swsub"><span>${S.day === 0 ? 'Today' : esc(dateLabel(dayStart()))}</span><span>3-hour intervals · ET</span></div>
+  const where = wv.at && !wv.at.here ? ` · ${esc(wv.at.name)}${wv.at.dist != null ? `, ${wv.at.dist.toFixed(1)} nmi ${card(wv.at.dir)}` : ''}` : '';
+  return head() + `<div class="swsub"><span>${S.day === 0 ? 'Today' : esc(dateLabel(dayStart()))}${where}</span><span>3-hour intervals · ET</span></div>
     <div class="swm"><div><span>Height</span><strong>${fH(r.H)}</strong></div><div><span>Period</span><strong>${fT(r.T)}</strong></div>
-      <div><span>From</span><strong>${r.D != null ? `${travel(r.D)} ${card(r.D)}` : '–'}</strong>${r.D != null ? `<span>${deg3(r.D)}</span>` : ''}</div><div><span>Energy</span><strong>${fE(r.E)}</strong></div></div>
-    <div class="swgrid"><div class="swfix">${axis}<table class="swt swth"><tbody><tr><th scope="row">Time</th></tr><tr><th scope="row">Height</th></tr><tr class="two"><th scope="row">From</th></tr><tr><th scope="row">Period</th></tr><tr><th scope="row">Energy</th></tr></tbody></table></div>
+      ${hasDir ? `<div><span>From</span><strong>${r.D != null ? `${travel(r.D)} ${card(r.D)}` : '–'}</strong>${r.D != null ? `<span>${deg3(r.D)}</span>` : ''}</div>` : ''}<div><span>Energy</span><strong>${fE(r.E)}</strong></div></div>
+    <div class="swgrid"><div class="swfix">${axis}<table class="swt swth"><tbody><tr><th scope="row">Time</th></tr><tr><th scope="row">Height</th></tr>${hasDir ? '<tr class="two"><th scope="row">From</th></tr>' : ''}<tr><th scope="row">Period</th></tr><tr><th scope="row">Energy</th></tr></tbody></table></div>
     <div class="swscroll" tabindex="0" aria-label="Swell by 3-hour interval, scroll sideways"><div style="width:${W}px">
     <div class="swwrap">${svg}<div class="swhit">${rows.map((x, k) => `<button data-swi="${k}" aria-pressed="${k === si}" aria-label="${hourLabel(x.h)}: ${fH(x.H)}, ${fT(x.T)}"></button>`).join('')}</div></div>
     <table class="swt swtd" style="width:${W}px"><tbody>
       <tr>${cols((x) => hourLabel(x.h))}</tr>
       <tr>${cols((x) => fH(x.H))}</tr>
-      <tr class="two">${cols((x) => (x.D != null ? `${travel(x.D)} ${card(x.D)}<br>${deg3(x.D)}` : '–'))}</tr>
+      ${hasDir ? `<tr class="two">${cols((x) => (x.D != null ? `${travel(x.D)} ${card(x.D)}<br>${deg3(x.D)}` : '–'))}</tr>` : ''}
       <tr>${cols((x) => fT(x.T))}</tr>
-      <tr>${cols((x) => `${x.E != null ? (unit === 'kJ' ? Math.round(x.E) + ' kJ' : x.E.toFixed(1)) : '–'}<i class="eb" style="background:${shade(x.E)}"></i>`)}</tr>
-    </tbody></table></div></div></div>`;
+      <tr>${cols((x) => `${x.E != null ? e1(x.E) : '–'}<i class="eb" style="background:${shade(x.E)}"></i>`)}</tr>
+    </tbody></table></div></div></div>${swellSummary(rows)}${buoyLine()}`;
 }
 /** Keep the swell strip where the paddler left it across re-renders; on first view, show the interval nearest now. */
 let swellScroll = null;
@@ -341,8 +364,9 @@ function sourcesHTML(p, st, nt, w, wv) {
     li.push(`Wind before now (today): measured at ${esc(who)}${far}${o.latest ? ', last reading ' + timeLabel(o.latest.t) : ''}. Hourly averages; gusts are the strongest in each hour.${o.notReporting && o.notReporting.length ? ` Not reporting wind now: ${esc(o.notReporting.join(', '))}.` : ''}${o.forced ? ' (Test: NOAA stations skipped.)' : ''}`);
     li.push(`Hours or gusts the station did not measure use the NWS forecast for that hour, marked ≈. ${o.kind === 'nws' ? 'NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls.' : ''}`.trim());
   }
-  if (wv) li.push(`Waves: NWS grid wave fields at ${esc(wv.at.name)}. Height is the significant wave height, the average of the highest third of waves; some waves are taller. Energy is estimated from height and period. The swell card shows demo values until real wave data is available.`);
-  if (S.buoy) li.push('Observed waves: NDBC 44065 via NERACOOS ERDDAP.');
+  if (wv) li.push(`Waves: NWS wave forecast for ${wv.at.here ? 'the forecast cell at ' + esc(S.ref.name) : `the nearest NWS water cell (${esc(wv.at.name)}${wv.at.dist != null ? ', ' + wv.at.dist.toFixed(1) + ' nmi ' + card(wv.at.dir) : ''}). The cell at ${esc(S.ref.name)} is a shoreline cell with no wave forecast, so conditions right at the shore may be calmer`}. Height is the significant wave height, the average of the highest third of waves; some waves are taller. 0 ft means NWS forecasts no waves there. Energy is estimated from height and period (deep-water formula), shown only where there are waves.`);
+  if (wv) li.push('The NWS marine forecast for New York Harbor (ANZ338, in Notifications) gives one wave range for the whole harbor zone, so it can read higher than this place\'s nearest water cell, a single 2.5 km square. Both come from NWS.');
+  if (S.buoy) li.push(`Ocean swell at the harbor entrance: measured at NDBC buoy 44065 (New York Harbor Entrance, 15 nmi SE of Breezy Point), ${nm(S.ref, { lat: S.buoy.lat, lon: S.buoy.lon }).toFixed(0)} nmi from ${esc(S.ref.name)}, last reading ${timeLabel(S.buoy.t)}. Period is the dominant period. Ocean swell does not reach sheltered harbor waters in the same way.`);
   if (S.water) li.push(`Water temperature: NOAA ${esc(S.water.name)} (${S.water.id}), measured ${timeLabel(S.water.t)}.`);
   li.push('Slack, maximum Flood and maximum Ebb come from the NOAA current station; High and Low from the NOAA tide station, MLLW. Slack is never inferred from High or Low.');
   li.push('Map arrows with ≈ come from the NOAA harbor model (NYOFS) where no NOAA current station is near, or are estimated between published times.');
