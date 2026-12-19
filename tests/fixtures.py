@@ -1,3 +1,4 @@
+import math
 """Browser-test harness. Serves every external request from local fixtures: NOAA CO-OPS, NWS (points, grid, hourly,
 alerts, marine zone), NERACOOS ERDDAP (buoy 44065), the harbor model branch, MapLibre and the basemap style.
 Nothing here is live data. Times are generated relative to now so tests are stable on any day."""
@@ -155,5 +156,20 @@ async def install(pg, mode='up'):
     await pg.route('https://api.tidesandcurrents.noaa.gov/**', noaa)
     await pg.route('https://api.weather.gov/**', nws)
     await pg.route('https://data.neracoos.org/**', erddap)
+
+    async def openmeteo(route):
+        # Open-Meteo wave model: real values in the harbor; all nulls north of 40.74 (narrow Hudson), so the app falls back to NWS
+        if mode == 'all-down': return await route.abort()
+        q = dict(x.split('=', 1) for x in route.request.url.split('?', 1)[1].split('&'))
+        lat = float(q['latitude']); t0 = int((H0 - dt.timedelta(hours=30)).timestamp()); n = 24 * 9
+        T = [t0 + 3600 * i for i in range(n)]
+        if lat > 40.74:
+            nul = [None] * n; body = {"latitude": lat, "longitude": float(q['longitude']), "hourly": {"time": T, "wave_height": nul, "wave_period": nul, "wave_direction": nul}}
+        else:
+            body = {"latitude": round(lat - 0.02, 3), "longitude": float(q['longitude']), "hourly": {"time": T,
+                "wave_height": [round(0.40 + 0.10 * math.sin(i / 6), 2) for i in range(n)], "wave_period": [9.0] * n, "wave_direction": [150.0] * n,
+                "swell_wave_height": [0.30] * n, "swell_wave_period": [11.0] * n, "swell_wave_direction": [150.0] * n, "wind_wave_height": [0.20] * n, "wind_wave_period": [3.0] * n}}
+        await route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
+    await pg.route('https://marine-api.open-meteo.com/**', openmeteo)
     await pg.route('https://raw.githubusercontent.com/**', raw)
     await pg.route(re.compile(r'https://(fonts\.|.*\.openstreetmap).*'), lambda r: r.abort())

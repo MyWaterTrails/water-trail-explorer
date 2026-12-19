@@ -1,3 +1,4 @@
+import json
 import re
 """Functional browser tests for the fresh Explore build. Fixture data only (see fixtures.py); not live NOAA/NWS.
 Usage: python3 tests/explore_test.py [360 375 393 430 820 1280 data]"""
@@ -187,6 +188,7 @@ async def checks(p, w, h, dpr):
     tabs = await ev("[...document.querySelectorAll('#g-swell [data-swtab]')].map(b=>b.textContent+':'+b.getAttribute('aria-selected'))")
     ok(f'{tag} swell opens on Here, with Outside the harbor beside it', tabs == ['Here:true', 'Outside the harbor:false'], str(tabs))
     ok(f'{tag} swell Here is the place\'s 3-hour chart with energy, and the NWS harbor forecast under it', await ev("!!document.querySelector('#g-swell .swchart')") and ' kJ' in sw and 'NWS marine forecast' in sw and 'New York Harbor' in sw and 'kW/m' not in sw and 'Demo data' not in sw, sw[:200])
+    ok(f'{tag} swell Here uses the Open-Meteo wave model, marked ≈, with swell and wind waves split', '≈ Open-Meteo wave model' in sw and await ev("!!document.querySelector('#g-swell .msplit')") and 'Swell 1.0 ft at 11 s from SSE' in sw, sw[:240])
     ok(f'{tag} swell never shows 0 ft (NWS whole feet: under half a foot reads <1 ft)', not re.search(r'(^|[^\d.])0 ft', sw), sw[:200])
     await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
     sw = await ev("document.getElementById('g-swell').textContent")
@@ -422,6 +424,11 @@ async def data_states(p):
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
     # Swell & Wave Energy (owner decision, Dec 19): real NWS waves only, never demo values; Now and Later summary
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
+    pl = json.load(open('src/data/places.json')); q = next(x for x in pl if x['id'] == 'pier-84-kayak-dock'); r0 = await pg.evaluate("window.__mwt.S.ref")
+    await pg.evaluate("r=>window.__mwt.set({ref:r})", {'kind': 'place', 'id': q['id'], 'name': q['name'], 'sub': q['waterway'], 'lat': q['lat'], 'lon': q['lon']}); await pg.wait_for_timeout(1500)
+    hud = await pg.evaluate("document.getElementById('g-swell').innerText")
+    ok('swell: where the wave model has no values (narrow Hudson), the chart falls back to the NWS forecast', 'Open-Meteo' not in hud and await pg.evaluate("!!document.querySelector('#g-swell .swchart')"), hud[:160])
+    await pg.evaluate("r=>window.__mwt.set({ref:r})", r0); await pg.wait_for_timeout(1500)
     ml = await pg.evaluate("[...document.querySelectorAll('#g-swell .mline span:not(.sub)')].map(e=>e.textContent)")
     ok('swell Here: harbor forecast line by period; "becoming" is not read as another wave train', ml == ['Today: waves 1 to 2 ft', 'Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'] or ml == ['Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'], str(ml))
     await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)

@@ -4,7 +4,7 @@ import PLACES from './data/places.json';
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
 import { loadModel } from './data/model.js';
-import { waveGrid, buoy44065 } from './data/waves.js';
+import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
 export { PLACES };
 export const placeById = Object.fromEntries(PLACES.map((p) => [p.id, p]));
@@ -121,10 +121,14 @@ export async function ensureWx(p) {
 }
 export const wxFor = (p) => S.wx[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] || null;
 
-export async function ensureWaves(p) {
+/** Waves for a place: the Open-Meteo wave model first (owner decision, Dec 19), the NWS grid when it has no values.
+ *  The harbor entrance (Outside the harbor) stays on the NWS grid. */
+export async function ensureWaves(p, model = true) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
   if (k in S.waves || pending.has('v' + k)) return; pending.add('v' + k);
-  try { S.waves[k] = await waveGrid(p); } catch (e) { S.waves[k] = null; }
+  let om = null;
+  if (model) { try { om = await openMeteoWaves(p); } catch (e) { om = null; } }
+  try { S.waves[k] = om || (await waveGrid(p)); } catch (e) { S.waves[k] = null; }
   emit();
 }
 export const wavesFor = (p) => S.waves[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
