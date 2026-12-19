@@ -3,10 +3,11 @@ import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnc
 import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS } from './data/nws.js';
+import VERIFY from './data/verify.json';
 import { initSheet, place, visible } from './ui/sheet.js';
 import { initDock, renderDock } from './ui/dock.js';
 import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js';
-import { I, arrowG, slackBar } from './icons.js';
+import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
 import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
 window.__mwt = { S, set, dayStart, getMap, waterCheck }; // test hook
@@ -22,7 +23,7 @@ const actions = {
   },
   openDate, openPlace: (id) => openPlace(placeById[id]),
   expandTo(k) { if (k === 'wind' || k === 'weather') set({ atmoTab: k, weatherView: 'charts' }); else set({ tideView: 'charts' }); set({ sheet: 'expanded' }); setTimeout(() => { renderExpanded(true); scrollToSection(k); }, 60); },
-  marineInfo, openNotices: () => go('notifications-marine'),
+  marineInfo, openNotices: () => go('notifications-marine'), sectionInfo: (k) => sectionInfo(k), openGlossary: () => openGlossary(),
 };
 const mapPad = () => (innerWidth >= 900 ? 0 : visible(S.sheet === 'expanded' ? 'partial' : S.sheet));
 
@@ -141,6 +142,19 @@ const LAYERS = [
   ['Places & access', 'landing', 'Landings', 'Known places to land.'],
   ['Places & access', 'pullin', 'Pull-ins', 'Possible places to get out under a stated condition (tide, mud, steps).'],
 ];
+// Layer rows carry the same mark the map draws for that layer (owner request, Dec 19)
+function layerIcon(k) {
+  if (k === 'currents') return arrowG;
+  if (k === 'data') return `<span class="pmk data">${DATA_ICON}</span>`;
+  if (k === 'tides') return tideSquare;
+  if (k === 'spatial') return SPATIAL_ICON;
+  return `<span class="pmk place ${k}"><i></i></span>`;
+}
+/** Open the expanded sheet at Data, Sources & Glossary, with the accordion open. */
+function openGlossary() {
+  set({ sheet: 'expanded' });
+  setTimeout(() => { const d = document.getElementById('srcacc'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); d.querySelector('summary')?.focus({ preventScroll: true }); } }, 350);
+}
 function toggleLayers(open) {
   const ov = $('#ov-layers'), show = open ?? ov.hidden;
   ov.hidden = !show; $('#c-layers').setAttribute('aria-expanded', String(show));
@@ -149,14 +163,15 @@ function toggleLayers(open) {
 function renderLayers() {
   const cats = [...new Set(LAYERS.map((l) => l[0]))];
   $('#ov-layers').innerHTML = `<div class="ovh"><h2>Layers</h2><button class="x" aria-label="Close layers">${I.close}</button></div>
-    <div class="key" aria-label="Current marker key"><span>${arrowG}Flood</span><span class="kdown">${arrowG}Ebb</span><span>${slackBar}Slack</span><span><b class="kb">≈</b>Estimate</span><span><svg viewBox="0 0 26 26"><path d="M13 21V8M8 12l5-6 5 6" stroke="#DCE6E6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Direction</span></div>
-    ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
+    ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="lic2" aria-hidden="true">${layerIcon(k)}</span><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
+    <button class="linkrow" id="l-key"><span>Map key and glossary</span>${I.chev}</button>
     <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>
     <p class="note">Pull-ins are off by default. Your reference launch always shows.</p>`;
   const ov = $('#ov-layers');
   ov.querySelector('.x').onclick = () => toggleLayers(false);
   ov.querySelectorAll('[data-layer]').forEach((b) => (b.onclick = () => set({ layers: { ...S.layers, [b.dataset.layer]: !S.layers[b.dataset.layer] } })));
   ov.querySelector('#l-reset').onclick = () => set({ layers: { ...DEFAULT_LAYER_STATE } });
+  ov.querySelector('#l-key').onclick = () => { toggleLayers(false); openGlossary(); };
 }
 
 // ---------- data station overlay: latest Actual readings ----------
@@ -190,11 +205,22 @@ function renderStation() {
 }
 
 // ---------- place overlay ----------
+// Verification status from the MWT Locations Register (public fields only: status, date checked, source and its link).
+const fmtDay = (iso) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+function verifyLine(p) {
+  const v = VERIFY[p.id]; if (!v || !v.status) return '';
+  const src = v.url ? ` · <a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.by || 'Source')}</a>` : v.by ? ` · ${esc(v.by)}` : '';
+  if (v.status === 'Verified current') return `<p class="vstat"><b>Verified</b> ${esc(fmtDay(v.asOf))}${src}</p>`;
+  if (v.status === 'Partially verified') return `<p class="vstat"><b>Partly verified</b> ${esc(fmtDay(v.asOf))}${src}. Some details not yet confirmed.</p>`;
+  if (/changed|unavailable/i.test(v.status)) return `<div class="cond"><b>Changed or unavailable:</b> access may no longer be as described.</div>`;
+  return `<p class="vstat"><b>Not yet verified</b> against a current source.</p>`;
+}
 function openPlace(p) {
   if (!p) return; toggleLayers(false); S.place = p; const ov = $('#ov-place');
   const tn = p.type === 'launch' ? 'Launch' : p.type === 'pullin' ? 'Pull-in' : 'Landing', isRef = S.ref.id === p.id, d = nm(S.ref, p);
   ov.innerHTML = `<div class="ovh"><h2 id="ov-place-t">${esc(p.name)}</h2><button class="x" aria-label="Close ${esc(p.name)}">${I.close}</button></div>
     <p class="meta">${tn} · ${esc(p.waterway)} · ${esc(p.borough)}${isRef ? ' · Your reference launch' : ` · ${fmtDist(d)} straight line from ${esc(S.ref.name)}`}</p>
+    ${verifyLine(p)}
     ${p.condition ? `<div class="cond"><b>Condition:</b> ${esc(p.condition)}</div>` : ''}
     ${p.access ? `<div class="cond"><b>Access:</b> ${esc(p.access)}</div>` : ''}
     <p class="desc">${esc(p.desc)}</p><p class="sub" style="margin:-4px 0 10px">${esc(p.manager ? 'Managed by ' + p.manager + '. ' : '')}Confirm access and conditions before you go.</p>
@@ -239,6 +265,32 @@ function openDate(page) {
   dlg.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { dlg.close(); set({ day: +b.dataset.d, t: null, exact: false }); }));
   if (!dlg.open) dlg.showModal();
   (dlg.querySelector('[aria-pressed=true]') || dlg.querySelector('.calnav b'))?.focus?.({ focusVisible: false });
+}
+// ⓘ on each Explore section (owner request, Dec 19): what the numbers are and where they come from; terms in the Glossary.
+const SECTION_INFO = {
+  tidal: ['About Tidal Conditions', [
+    'Current: NOAA predictions for the current station named under the chart. Flood flows in from the sea, Ebb flows out, and Slack is the turn between them. Peak Flood and Peak Ebb are the strongest predicted flows of the day.',
+    'Predictions come from the tide cycle alone. Wind, river flow and rain can shift the timing and speed on the day.',
+    'Arrows marked ≈ on the map are the NOAA harbor model, a forecast between stations. Near a station the two can differ in timing.',
+    'Tide Height: NOAA predicted water level above MLLW, the average of the lower low tides.']],
+  weather: ['About Weather Conditions', [
+    'Wind: earlier hours of today are measured on the water at the nearest NOAA station that reports; later hours are the NWS forecast. Hours or gusts a station did not measure use the forecast, marked ≈.',
+    'Wind is named by the direction it comes from. G13 kt is the strongest gust expected, a short burst above the steady wind.',
+    'Weather and Precipitation: the NWS forecast for this 2.5 km grid square. Hourly rain amounts are estimates from multi-hour totals. A dash means no value, not zero.']],
+  swell: ['About Swell & Wave Energy', [
+    'Height is the significant wave height: the average of the highest third of waves. Some waves are taller.',
+    'The forecast is NWS for the water cell named on the card. Close to shore the water may be calmer.',
+    'Energy is estimated from height and period. The method and its units are still being reviewed.',
+    'Ocean swell at the harbor entrance is the latest reading from NOAA buoy 44065, shown for context, not as conditions here.']],
+};
+function sectionInfo(k) {
+  const [t, ps] = SECTION_INFO[k] || []; if (!t) return;
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<div class="ovh"><h2>${t}</h2><button class="x" aria-label="Close">${I.close}</button></div>${ps.map((x) => `<p class="sub">${esc(x)}</p>`).join('')}
+    <button class="linkrow" id="i-gl"><span>Map key and glossary</span>${I.chev}</button>`;
+  dlg.querySelector('.x').onclick = () => dlg.close();
+  dlg.querySelector('#i-gl').onclick = () => { dlg.close(); openGlossary(); };
+  dlg.showModal();
 }
 function marineInfo() {
   const dlg = $('#dlg');

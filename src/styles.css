@@ -42,9 +42,9 @@ svg.i{width:22px;height:22px;display:block;flex:none}
 .mk .slack::before,.mk .slack::after{content:"";position:absolute;top:3.2px;width:6px;height:2.4px;background:var(--slack-map);box-shadow:0 0 0 1.2px #183E50}
 .mk .slack::before{left:-10px}.mk .slack::after{right:-10px}
 .mk.tide svg{width:24px;height:24px;filter:drop-shadow(0 1px 2px #0005)}
-.mk.place i{display:block;width:13px;height:13px;border-radius:50%;background:#1258b8;box-shadow:0 0 0 2px #fff,0 1px 4px #0005}
-.mk.place.landing i{border-radius:2px;rotate:45deg;background:#f4bd12;box-shadow:0 0 0 1.5px #3b2f00,0 1px 4px #0005}
-.mk.place.pullin i{border-radius:2px;rotate:45deg;background:#fff;box-shadow:inset 0 0 0 2.5px #f4bd12,0 0 0 1.5px #3b2f00}
+.mk.place i,.pmk.place i{display:block;width:13px;height:13px;border-radius:50%;background:#1258b8;box-shadow:0 0 0 2px #fff,0 1px 4px #0005}
+.mk.place.landing i,.pmk.place.landing i{border-radius:2px;rotate:45deg;background:#f4bd12;box-shadow:0 0 0 1.5px #3b2f00,0 1px 4px #0005}
+.mk.place.pullin i,.pmk.place.pullin i{border-radius:2px;rotate:45deg;background:#fff;box-shadow:inset 0 0 0 2.5px #f4bd12,0 0 0 1.5px #3b2f00}
 .mk.place.ref i{width:20px;height:20px;background:#fff;box-shadow:0 0 0 1.5px #0B2230,0 1px 4px #0006;border-radius:50% 50% 50% 0;rotate:-45deg;translate:0 -10px;display:grid;place-items:center}
 .mk.place.ref i::after{content:"";width:8px;height:8px;border-radius:50%;background:#0B2230}
 .mk.place .lbl{top:30px}.mk.place.ref .lbl{background:#0B2230;color:#fff;top:26px}
@@ -296,7 +296,7 @@ dialog.dlg::backdrop{background:#00121dc0}
 .note{font-size:11.5px;margin-top:12px}
 .sec{gap:8px;margin:0 0 12px}
 /* NOAA data stations (Actual readings) */
-.mk.data svg{width:18px;height:18px;padding:3px;border-radius:50%;background:#fff;color:#0B2230;box-shadow:0 0 0 2px var(--marine),0 1px 4px #0005;box-sizing:content-box}
+.mk.data svg,.pmk.data svg{width:18px;height:18px;padding:3px;border-radius:50%;background:#fff;color:#0B2230;box-shadow:0 0 0 2px var(--marine),0 1px 4px #0005;box-sizing:content-box}
 table.obs{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 0}
 table.obs th{text-align:left;font-weight:600;color:var(--muted);padding:7px 8px 7px 0;white-space:nowrap;vertical-align:top}
 table.obs td{padding:7px 0;border-top:1px solid var(--border)}table.obs th{border-top:1px solid var(--border)}
@@ -404,3 +404,9 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .note.srcdiff{margin:8px 0 0}
 .exhead{display:flex;align-items:center;gap:10px}.exhead .badge{margin-top:10px}
 .notice .lvl .badge.smpl{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--nt-body,var(--muted));border-color:currentColor;font-weight:600}
+.gh{display:flex;align-items:center;gap:2px}.gh .iconbtn{min-width:40px;min-height:40px;margin:-6px 0}
+.lic2{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--muted)}.lic2>svg{width:24px;height:24px}.pmk{display:grid;place-items:center}.lic2 .pmk{width:30px;height:30px}.lic2 .pmk.data svg{width:14px;height:14px}
+.key .pmk{width:22px;height:22px}.key .pmk.data svg{width:12px;height:12px;padding:2px}.key .pmk.place i{width:11px;height:11px}
+.acch{font-size:15px;font-weight:700;margin:14px 0 6px}
+.gloss{margin:0;font-size:13.5px;line-height:1.45}.gloss dt{font-weight:600;margin-top:8px}.gloss dd{margin:2px 0 0;color:var(--muted)}
+.vstat{font-size:13px;color:var(--muted);margin:2px 0 8px}.vstat b{color:var(--ink);font-weight:600}.vstat a{color:var(--label)}
