@@ -229,6 +229,19 @@ async def checks(p, w, h, dpr):
     await pg.mouse.click(wb[0], wb[1]); await pg.wait_for_timeout(200)
     wt = await ev("(()=>{const t=document.querySelector('#ch-wind .ctip');return t&&!t.hidden?t.querySelector('strong').textContent:''})()")
     ok(f'{tag} wind bubble is minimal: speed, compass point and degrees, no "from"', bool(re.fullmatch(r'\d+ (kt|mph) [NSEW]{1,3} \d{3}°', wt)), wt)
+    wl = await ev("""(()=>{const svg=document.querySelector('#ch-wind svg.chart'),ps=[...svg.querySelectorAll('path')].filter(p=>p.getAttribute('stroke')==='var(--line)'&&p.getAttribute('fill')==='none');
+      const g=[...svg.querySelectorAll('path')].filter(p=>p.getAttribute('stroke')==='var(--gust)');
+      const xs=[...svg.querySelectorAll('line')].map(l=>+l.getAttribute('x1')).filter(x=>x>0);return {n:ps.length,gn:g.length,b:ps.map(p=>{const b=p.getBBox();return [Math.round(b.x),Math.round(b.x+b.width)]}),w:svg.viewBox.baseVal.width}})()""")
+    ok(f'{tag} wind chart: one continuous wind line and one gust line (owner feedback, Dec 18)', wl['n'] == 1 and wl['gn'] == 1, str(wl))
+    ok(f'{tag} wind chart: the line reaches the end of the day', wl['n'] == 1 and wl['b'][0][1] >= wl['w'] - 40, str(wl))
+    await setS("{atmoTab:'weather'}"); await pg.wait_for_timeout(400)
+    hs = await ev("[...document.querySelectorAll('#g-weather .hstrip .t')].map(e=>e.textContent.replace(/\\s/g,' '))")
+    ok(f'{tag} hourly weather runs to 12 AM (owner feedback, Dec 18)', bool(hs) and hs[-1].endswith('12 AM'), str(hs[-3:]))
+    fs = await ev("[...document.querySelectorAll('#exp .ghead h2, #exp .srcacc summary h2')].map(e=>getComputedStyle(e).fontSize)")
+    ok(f'{tag} all section titles the same size', len(set(fs)) == 1, str(fs))
+    swc = await ev("(()=>{const th=document.querySelector('#g-swell .swth th'),td=document.querySelector('#g-swell .swtd td');return th&&td?[getComputedStyle(th).color,getComputedStyle(td).color]:null})()")
+    ok(f'{tag} swell row labels in the light text colour', bool(swc) and swc[0] == swc[1], str(swc))
+    await setS("{atmoTab:'wind'}"); await pg.wait_for_timeout(300)
     await setS("{weatherView:'list'}"); await pg.wait_for_timeout(300)
     await pg.click('[data-group=weather][data-mode=charts]')
     # date: day 9 is tidal only
@@ -300,7 +313,7 @@ async def data_states(p):
     await pg.evaluate("window.__mwt.set({sheet:'map'})"); await pg.wait_for_timeout(700)
     acts = "[...document.querySelectorAll('.sheet-acts button')].filter(x=>!x.hidden).map(x=>x.textContent.trim())"
     vis = await pg.evaluate(acts)
-    ok('map state: Conditions heading and More only', vis == ['More'] and not await pg.evaluate("document.querySelector('#s-title').hidden"), str(vis))
+    ok('map state: More only, no title (owner decision, Dec 18)', vis == ['More'] and not await pg.evaluate("document.querySelector('#s-title')") and 'Conditions' not in await pg.evaluate("document.querySelector('.sheet-acts').textContent"), str(vis))
     await pg.click('#s-more'); await pg.wait_for_timeout(700)
     ok('More raises the sheet one step, to Partial', await pg.evaluate("window.__mwt.S.sheet") == 'partial')
     vis = await pg.evaluate(acts)

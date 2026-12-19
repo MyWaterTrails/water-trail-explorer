@@ -30,7 +30,7 @@ export function place(state, animate = true) {
   grab.setAttribute('aria-label', state === 'map' ? 'Show conditions' : state === 'partial' ? 'Show detailed conditions' : 'Show the map');
   // Less on the left, More on the right, one step each (owner decision, Dec 18); dragging still works
   const less = $('#s-less'), more = $('#s-more');
-  $('#s-title').hidden = state !== 'map'; less.hidden = state === 'map'; more.hidden = state === 'expanded';
+  less.hidden = state === 'map'; more.hidden = state === 'expanded';
   less.setAttribute('aria-label', state === 'expanded' ? 'Show less: back to the summary' : 'Show less: map only');
   more.setAttribute('aria-label', state === 'map' ? 'Show more: conditions summary' : 'Show more: detailed conditions');
 }

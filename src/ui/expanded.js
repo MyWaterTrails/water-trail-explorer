@@ -140,7 +140,7 @@ function weatherHTML(p, w) {
     const t = S.day === 0 ? Math.floor(Date.now() / HOUR) * HOUR : dayStart() + 12 * HOUR;
     const temps = hrs.map((h) => valueAt(g.temp, h)).filter((v) => v != null), tx = textAt(w, t);
     panel = `<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 4px"><div><div class="big">${valueAt(g.temp, t) != null ? Math.round(valueAt(g.temp, t)) + '<small>°F</small>' : '—'}</div><div style="font-weight:600;margin-top:4px">${esc(tx?.text || '')}</div></div><div class="sub" style="text-align:right">${temps.length ? `H ${Math.round(Math.max(...temps))}° · L ${Math.round(Math.min(...temps))}°` : ''}<br>${S.day === 0 ? 'Now' : 'Midday'}</div></div>
-      <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${hrs.filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, x?.day), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span></div>`; }).join('')}</div>`;
+      <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, x?.day), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span></div>`; }).join('')}</div>`;
   } else {
     // one-line summary for what is left of the day (owner decision, Dec 17); the chart always shows, even at 0%
     const ahead = hrs.filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR);
@@ -367,17 +367,22 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
     // forecast value without the stepped look of hourly repeats (owner decision, Dec 17)
     const mids = (pts) => { const out = []; for (let i = 0; i < pts.length; ) { if (pts[i].v == null) { i++; continue; } let j = i; while (j + 1 < pts.length && pts[j + 1].v === pts[i].v) j++; out.push({ t: (pts[i].t + pts[j].t) / 2, v: pts[i].v }); i = j + 1; } return out; };
     const fh = hrs.filter((t) => t >= firstF);
-    const ws = mids(fh.map((t) => ({ t, v: windV(valueAt(g.wind, t)) }))), gs = mids(fh.map((t) => ({ t, v: windV(valueAt(g.gust, t)) })));
+    // One continuous line for the whole day (owner feedback, Dec 18: the chart broke at 12 PM and stopped before
+    // midnight): observed hours, then the forecast periods; the line reaches the start and end of what it covers.
+    const span = (key) => { const pts = fh.map((t) => ({ t, v: windV(valueAt(g[key], t)) })), m = mids(pts), real = pts.filter((x) => x.v != null);
+      if (!m.length) return m;
+      return [{ t: real[0].t, v: m[0].v }, ...m, { t: Math.min(d1, real[real.length - 1].t + HOUR), v: m[m.length - 1].v }]; };
     const ow = obs.map((o) => ({ t: o.t + HOUR / 2, v: windV(o.kt * KT) })), og = obs.filter((o) => o.gust != null).map((o) => ({ t: o.t + HOUR / 2, v: windV(o.gust * KT) }));
+    const join = (o, f) => { if (!o.length) return f; const out = [{ t: Math.max(d0, o[0].t - HOUR / 2), v: o[0].v }, ...o]; return f.length ? [...out, ...f.slice(1)] : out; }; // observed runs straight into the forecast
+    const ws = join(ow, span('wind')), gs = join(og, span('gust'));
     const lerp = (pts, t) => { for (let i = 1; i < pts.length; i++) if (pts[i].t >= t) { const a = pts[i - 1], b = pts[i]; return a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t); } return pts.length ? pts[pts.length - 1].v : null; };
     const all = [...ws, ...gs, ...ow, ...og].map((x) => x.v ?? 0);
     const mx = Math.max(10, Math.ceil(Math.max(0, ...all) / 5) * 5);
     const w0 = d0; timeChart(wc, { t0: w0, t1: d1, yMin: 0, yMax: mx, yStep: mx > 25 ? 10 : 5, unit: windU(), height: 200, nowT: now, snap: HOUR,
-      lines: [{ pts: ow, color: 'var(--line)', fill: true, width: 2.4, smooth: true }, { pts: og, color: 'var(--gust)', dash: '4 3', width: 1.7, smooth: true },
-        { pts: ws, color: 'var(--line)', fill: true, width: 2.4, smooth: true }, { pts: gs, color: 'var(--gust)', dash: '4 3', width: 1.7, smooth: true }],
+      lines: [{ pts: ws, color: 'var(--line)', fill: true, width: 2.4, smooth: true }, { pts: gs, color: 'var(--gust)', dash: '4 3', width: 1.7, smooth: true }],
       summary: () => `<strong>${esc(wc.previousElementSibling.dataset.sum)}</strong><span>${esc(wc.previousElementSibling.dataset.gust)}</span>`,
       // bubble: time and value only, e.g. "5 kt SSW 210°" (owner decision, Dec 17)
-      readout: (t) => { const x = windAt(t); if (!x) return { a: '—' }; const curve = t < firstF ? lerp(ow, t) : lerp(ws, t);
+      readout: (t) => { const x = windAt(t); if (!x) return { a: '—' }; const curve = lerp(ws, t);
         return { v: curve ?? x.v, a: `${Math.round(x.v)} ${windU()}${x.dd != null ? ' ' + card(x.dd) + ' ' + String(Math.round(x.dd)).padStart(3, '0') + '°' : ''}` }; } });
     const svg = wc.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
     for (let t = Math.ceil(w0 / (3 * HOUR)) * 3 * HOUR; t < d1; t += 3 * HOUR) { const x0 = windAt(t), dd = x0 && x0.dd; if (dd == null) continue; const x = 28 + ((t - w0) / (d1 - w0)) * (344 - 38); const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 0H5M1 -4L5 0L1 4'); a.setAttribute('transform', `translate(${x} ${44 + 18}) rotate(${(dd + 90) % 360})`); a.setAttribute('fill', 'none'); a.setAttribute('stroke', 'var(--muted)'); a.setAttribute('stroke-width', '1.5'); a.setAttribute('stroke-linecap', 'round'); svg.append(a); }
