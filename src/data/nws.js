@@ -88,6 +88,29 @@ export async function marineZone(zone = 'ANZ338') {
   });
 }
 
+/** The NWS coastal marine zone that covers a point, or null where none does (the Hudson above the Battery, the upper
+ *  East River). Zones change rarely, so the answer is kept for a week. */
+const zoneAtPoint = async (lat, lon) => {
+  const j = await getJSON(`https://api.weather.gov/zones?type=coastal&point=${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: H });
+  const f = (j.features || [])[0];
+  return f ? { id: f.properties.id, name: f.properties.name } : null;
+};
+/** Launches sit on the shoreline, often just outside a zone's water outline, so when the point itself has no zone this
+ *  looks at the water 0.25 and then 0.5 nmi around it (8 directions) and takes the zone found closest. */
+export async function coastalZoneAt(lat, lon) {
+  return cached(`mwt14-cz2-${lat.toFixed(3)},${lon.toFixed(3)}`, 7 * 24 * 3600e3, async () => {
+    const here = await zoneAtPoint(lat, lon);
+    if (here) return { ...here, dist: 0 };
+    const kx = 1 / (60 * Math.cos((lat * Math.PI) / 180)), ky = 1 / 60;
+    for (const r of [0.25, 0.5]) {
+      const tries = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => [lat + r * ky * Math.cos((a * Math.PI) / 180), lon + r * kx * Math.sin((a * Math.PI) / 180)]);
+      const got = (await Promise.all(tries.map(([a, b]) => zoneAtPoint(a, b).catch(() => null)))).find(Boolean);
+      if (got) return { ...got, dist: r };
+    }
+    return null;
+  });
+}
+
 export const valueAt = (map, t) => (map && map.has(t) ? map.get(t) : null);
 
 /** Observed wind at an NWS station (e.g. KLGA) since local midnight, as hourly rows in knots like NOAA's:

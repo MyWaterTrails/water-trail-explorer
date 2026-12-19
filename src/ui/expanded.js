@@ -1,15 +1,16 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal Conditions (stacked Current and Tide Height
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
-import { S, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, PLACES, tidalOnly, viewT } from '../store.js';
+import { S, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT } from '../store.js';
 import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
 import { currentAt, tideAt, slackName } from '../data/noaa.js';
 import { valueAt, isMarineAlert } from '../data/nws.js';
-import { waveEnergyKJ } from '../data/waves.js';
+import { waveEnergyKJ, bearing as bearingTo } from '../data/waves.js';
+import { parseMarinePeriod, periodDay } from '../data/marine.js';
 import { sunTimes } from '../data/sun.js';
-import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, clamp, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
+import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, DAY, localMidnight, clamp, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
 
 let sig = '', A = null;
 const svgSm = (icon, px = 18) => icon.replace('class="i"', `class="i" style="width:${px}px;height:${px}px"`);
@@ -61,7 +62,10 @@ export function renderExpanded(force) {
   if (S.sheet !== 'expanded' && innerWidth < 900) return;
   const p = loc(), st = primaryStation(p), nt = nearestTide(p), w = wxFor(p), wv = wavesFor(p);
   if (wv === undefined) ensureWaves(p);
-  const s2 = [p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, !!w, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, (S.alerts || []).length, !!S.zone, S.net.offline].join('|');
+  const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
+  if (mz === undefined) ensureMarine(p);
+  if (ov === undefined) ensureWaves(HARBOR_ENTRANCE);
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, !!w, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, (S.alerts || []).length, !!S.zone, S.net.offline].join('|');
   if (!force && s2 === sig) return; sig = s2;
   const scroll = $('#exp').scrollTop;
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;
@@ -74,7 +78,7 @@ export function renderExpanded(force) {
     <article class="card" id="g-tidal">${safe('Tidal Conditions', () => tidalHTML(p, st, nt))}</article>
     <article class="card" id="g-weather">${safe('Weather Conditions', () => weatherHTML(p, w))}</article>
     ${safe('', () => secondaryHTML(p, w))}
-    <article class="card" id="g-swell">${safe('Swell & Wave Energy', () => swellHTML(p, wv))}</article>
+    <article class="card" id="g-swell">${safe('Swell & Wave Energy', () => swellHTML(p, mz, ov))}</article>
     <article class="card" id="g-marine">${safe('Marine Activity', () => marineHTML(p))}</article>
     <article class="card">${safe('Nearby launches & landings', () => nearbyHTML(p))}</article>
     <article class="card" id="g-sources">${safe('Data, Sources & Glossary', () => sourcesHTML(p, st, nt, w, wv))}</article>`;
@@ -299,11 +303,11 @@ function swellRows(wv) {
   return { rows: rows.some((r) => r.H != null) ? rows : [], unit: 'kJ' };
 }
 /** Latest measured ocean swell at the harbor entrance (today only): "2.3 ft, 9 s from SE 139° · buoy 44065, 9:50 AM". */
-function buoyLine() {
+function buoyLine(label = 'Ocean swell at the harbor entrance') {
   const b = S.buoy; if (S.day !== 0 || !b || Date.now() - b.t > 3 * HOUR) return '';
   const dir = b.from != null ? ` from ${card(b.from)} ${deg3(b.from)}` : '';
   const ek = waveEnergyKJ(b.hFt, b.dpd);
-  return `<div class="swbuoy"><span class="sub">Ocean swell at the harbor entrance</span><span>${b.hFt.toFixed(1)} ft${b.dpd != null ? ', ' + Math.round(b.dpd) + ' s' : ''}${dir}${ek != null ? ', ' + Math.round(ek) + ' kJ' : ''} <span class="sub">· buoy 44065, ${timeLabel(b.t)}</span></span></div>`;
+  return `<div class="swbuoy"><span class="sub">${label}</span><span>${b.hFt.toFixed(1)} ft${b.dpd != null ? ', ' + Math.round(b.dpd) + ' s' : ''}${dir}${ek != null ? ', ' + Math.round(ek) + ' kJ' : ''} <span class="sub">· buoy 44065, ${timeLabel(b.t)}</span></span></div>`;
 }
 /** Now and Later, as under the weather charts (owner decision, Dec 19). */
 function swellSummary(rows) {
@@ -318,12 +322,49 @@ function swellSummary(rows) {
   }
   return out.length ? `<p class="wline">${out.join('<span class="wsep"> · </span>')}</p>` : '';
 }
-function swellHTML(p, wv) {
-  const head = () => `<div class="ghead swh"><div class="gh"><h2>${svgSm(I.wave || I.tide, 20)}Swell &amp; Wave Energy</h2><button class="iconbtn" data-info="swell" aria-label="About Swell and Wave Energy">${I.info}</button></div></div>`;
+// Here (owner decision, Dec 19): the NWS Coastal Waters Forecast for the marine zone that covers the place, by period.
+// Outside the harbor: the NWS gridded wave forecast at the harbor entrance (buoy 44065), every 3 hours, with the
+// buoy's latest measurement. Ocean swell is context there, never shown as conditions at the place.
+let swellTab = 'here', swellTabFor = null;
+const FULLDAY = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
+const periodLabel = (n) => { const x = String(n).trim(), k = x.slice(0, 3).toLowerCase(); if (/^rest of today$/i.test(x)) return 'Rest of today';
+  const full = FULLDAY[k] && /^[A-Za-z]{3,9}( night)?$/i.test(x) ? FULLDAY[k] + (/night$/i.test(x) ? ' night' : '') : x; return full.charAt(0) + full.slice(1).toLowerCase(); };
+function swellHTML(p, mz, ov) {
+  const key = p.id || p.lat + ',' + p.lon;
+  if (swellTabFor !== key) { swellTab = 'here'; swellTabFor = key; swellSel = null; }
+  const head = () => `<div class="ghead swh"><div class="gh"><h2>${svgSm(I.wave || I.tide, 20)}Swell &amp; Wave Energy</h2><button class="iconbtn" data-info="swell" aria-label="About Swell and Wave Energy">${I.info}</button></div></div>
+    <div class="seg wide swtabs" role="tablist" aria-label="Where the forecast is for"><button role="tab" data-swtab="here" aria-selected="${swellTab === 'here'}">Here</button><button role="tab" data-swtab="out" aria-selected="${swellTab === 'out'}">Outside the harbor</button></div>`;
+  return swellTab === 'out' ? gridSwellHTML(p, ov, head) : harborSwellHTML(p, mz, head);
+}
+function harborSwellHTML(p, mz, head) {
+  const note = (t) => head() + `<p class="note">${t}</p>`;
+  if (mz === undefined) return note('Loading the NWS marine forecast…');
+  if (mz === null) return note('The NWS marine forecast could not be reached. Outside the harbor may still have the ocean forecast.');
+  if (!mz.zone) return note(`No NWS marine forecast covers the water at ${esc(p.name)}. Outside the harbor shows the ocean forecast at the harbor entrance.`);
+  const fc = mz.fc || {}, issued = Date.parse(fc.updated), off = Math.round((localMidnight(issued) - dayStart(0)) / DAY);
+  const rows = (fc.periods || []).map((x) => ({ name: x.name, ...parseMarinePeriod(x.text), ...periodDay(x.name, issued) }))
+    .map((r) => ({ ...r, day: r.day == null ? null : r.day + off })).filter((r) => r.day != null && r.day >= 0 && r.waves);
+  if (!rows.length) return note(`The NWS marine forecast for ${esc(mz.zone.name)} gives no wave forecast right now.`);
+  const ocean = rows.some((r) => r.kind === 'Seas'), word = ocean ? 'Seas' : 'Waves';
+  const e1 = (v) => (v < 0.05 ? '<0.1' : v < 10 ? v.toFixed(1) : String(Math.round(v)));
+  const det = (r) => (r.detail.length ? r.detail.map((d) => `${d.dir} ${d.ft} ft at ${d.s} s`).join(' and ') : '–');
+  const mine = rows.filter((r) => r.day === S.day), lead = mine[0];
+  const issuedTxt = Number.isFinite(issued) ? `Issued ${localMidnight(issued) === dayStart(0) ? '' : esc(weekday(issued)) + ' '}${timeLabel(issued)}` : '';
+  const zoneName = /^ANZ338$/.test(mz.zone.id) ? 'New York Harbor' : mz.zone.name;
+  let top;
+  if (lead) top = `<div class="swm hb"><div><span>${ocean ? 'Ocean seas' : word}${S.day === 0 ? ' now' : ' ' + esc(periodLabel(lead.name))}</span><strong>${esc(lead.waves)}</strong></div><div><span>Period</span><strong>${lead.detail.length ? lead.detail[0].s + ' s' : '–'}</strong></div><div><span>Energy</span><strong>${lead.energy != null ? e1(lead.energy) + ' kJ' : '–'}</strong></div></div>`;
+  else top = `<p class="note">The NWS marine forecast reaches ${esc(periodLabel(rows[rows.length - 1].name))}; ${esc(dateLabel(dayStart()))} is not covered yet.</p>`;
+  const from = Math.max(0, rows.findIndex((r) => r.day >= S.day)), shown = rows.slice(from, from + 6); // six periods from the day in view, as the approved mockup
+  const body = shown.map((r) => `<tr class="${r.day === S.day ? 'sel' : ''}"><th scope="row">${esc(periodLabel(r.name))}</th><td>${esc(r.waves)}</td><td>${esc(det(r))}</td><td class="num">${r.energy != null ? e1(r.energy) + ' kJ' : '–'}</td></tr>`).join('');
+  return head() + `<div class="swsub"><span>NWS marine forecast · ${esc(zoneName)}</span><span>${issuedTxt}</span></div>${top}
+    <table class="mft"><thead><tr><th scope="col">Period</th><th scope="col">${word}</th><th scope="col">Detail</th><th scope="col" class="num">Energy</th></tr></thead><tbody>${body}</tbody></table>
+    <p class="note">${ocean ? `This is the forecast for the open ocean (${esc(mz.zone.name)}). Bays and creeks behind the shore are usually much calmer.` : `Forecast for the whole ${esc(zoneName)} zone. Sheltered water near the shore is often calmer.`} Energy shows only where NWS gives a wave height and period.</p>`;
+}
+function gridSwellHTML(p, wv, head) {
   if (tidalOnly()) return head() + `<p class="note">NWS wave forecasts reach about 7 days; ${dateLabel(dayStart())} is not published yet.</p>`;
   if (wv === undefined) return head() + `<p class="note">Loading the NWS wave forecast…</p>`;
   const { rows, unit } = swellRows(wv);
-  if (!rows.length) return head() + `<p class="note">No NWS wave forecast is available for this place.</p>` + buoyLine();
+  if (!rows.length) return head() + `<p class="note">No NWS wave forecast is available at the harbor entrance.</p>` + buoyLine('Measured at the buoy');
   const T = viewT();
   let si = swellSel != null ? swellSel : Math.max(0, rows.findLastIndex((x) => x.h <= T)); // the interval that contains the time in view
   si = clamp(si, 0, rows.length - 1);
@@ -360,7 +401,7 @@ function swellHTML(p, wv) {
     svg += `<rect x="${bx}" y="0" width="68" height="${top - 6}" rx="5" fill="#E7F6F8"/><text x="${bx + 34}" y="13" text-anchor="middle" class="tt1">${hourLabel(r.h)}</text><text x="${bx + 34}" y="30" text-anchor="middle" class="tt2">${hv(r.H)} ft</text>`; }
   svg += '</svg>';
   const cols = (f, cls = '') => rows.map((x, k) => `<td class="${k === si ? 'sel' : ''} ${cls}">${f(x, k)}</td>`).join('');
-  const where = wv.at && !wv.at.here ? ` · ${esc(wv.at.name)}${wv.at.dist != null ? `, ${wv.at.dist.toFixed(1)} nmi ${card(wv.at.dir)}` : ''}` : '';
+  const far = nm(p, HARBOR_ENTRANCE), where = ` · NWS forecast at the harbor entrance, buoy 44065, ${far.toFixed(0)} nmi ${card(bearingTo(p, HARBOR_ENTRANCE))}`;
   return head() + `<div class="swsub"><span>${S.day === 0 ? 'Today' : esc(dateLabel(dayStart()))}${where}</span><span>3-hour intervals · ET</span></div>
     <div class="swm"><div><span>Height</span><strong>${fH(r.H)}</strong></div><div><span>Period</span><strong>${fT(r.T)}</strong></div>
       ${hasDir ? `<div><span>From</span><strong>${r.D != null ? `${travel(r.D)} ${card(r.D)}` : '–'}</strong>${r.D != null ? `<span>${deg3(r.D)}</span>` : ''}</div>` : ''}<div><span>Energy</span><strong>${fE(r.E)}</strong></div></div>
@@ -373,7 +414,7 @@ function swellHTML(p, wv) {
       ${hasDir ? `<tr class="two">${cols((x) => (x.D != null ? `${travel(x.D)} ${card(x.D)}<br>${deg3(x.D)}` : '–'))}</tr>` : ''}
       <tr>${cols((x) => fT(x.T))}</tr>
       <tr>${cols((x) => `${x.E != null ? e1(x.E) : '–'}<i class="eb" style="background:${shade(x.E)}"></i>`)}</tr>
-    </tbody></table></div></div></div>${swellSummary(rows)}${buoyLine()}`;
+    </tbody></table></div></div></div>${swellSummary(rows)}${buoyLine('Measured at the buoy')}`;
 }
 /** Scroll cue (owner request, Dec 19): a soft fade on the right edge while more columns sit off screen; none at the end. */
 export function placeScrollCues() {
@@ -428,8 +469,10 @@ function sourcesHTML(p, st, nt, w, wv) {
     li.push(`Wind before now (today): measured at ${esc(who)}${far}${o.latest ? ', last reading ' + timeLabel(o.latest.t) : ''}. Hourly averages; gusts are the strongest in each hour.${o.notReporting && o.notReporting.length ? ` Not reporting wind now: ${esc(o.notReporting.join(', '))}.` : ''}${o.forced ? ' (Test: NOAA stations skipped.)' : ''}`);
     li.push(`Hours or gusts the station did not measure use the NWS forecast for that hour, marked ≈. ${o.kind === 'nws' ? 'NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls.' : ''}`.trim());
   }
-  if (wv) li.push(`Waves: NWS wave forecast for ${wv.at.here ? 'the forecast cell at ' + esc(S.ref.name) : `the nearest NWS water cell (${esc(wv.at.name)}${wv.at.dist != null ? ', ' + wv.at.dist.toFixed(1) + ' nmi ' + card(wv.at.dir) : ''}). The cell at ${esc(S.ref.name)} is a shoreline cell with no wave forecast, so conditions right at the shore may be calmer`}. Height is the significant wave height, the average of the highest third of waves; some waves are taller. 0 ft means NWS forecasts no waves there. Wave Energy (kJ) is the energy in one wavelength per metre of wave crest, 1.962 × height² (m) × period² (s), the convention Surf-Forecast uses. It is a deep-water figure, so it overstates energy in shallow harbor water. Shown only where there are waves.`);
-  if (wv) li.push('The NWS marine forecast for New York Harbor (ANZ338, in Notifications) gives one wave range for the whole harbor zone, so it can read higher than this place\'s nearest water cell, a single 2.5 km square. Both come from NWS.');
+  const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
+  if (mz && mz.zone) li.push(`Waves here: NWS Coastal Waters Forecast for ${esc(mz.zone.name)} (${esc(mz.zone.id)}), issued ${timeLabel(Date.parse(mz.fc.updated))}, written by the NWS office in Upton, NY. One range covers the whole zone. Period and energy come from the forecast's wave detail when it gives one.`);
+  else if (mz && !mz.zone) li.push(`Waves here: no NWS marine zone covers the water at ${esc(p.name)}.`);
+  if (ov) li.push(`Outside the harbor: NWS gridded wave forecast at the harbor entrance (near buoy 44065), every 3 hours. Height is the significant wave height. Wave Energy (kJ) is 1.962 × height² (m) × period² (s), the convention Surf-Forecast uses; it is a deep-water figure.`);
   if (S.buoy) li.push(`Ocean swell at the harbor entrance: measured at NDBC buoy 44065 (New York Harbor Entrance, 15 nmi SE of Breezy Point), ${nm(S.ref, { lat: S.buoy.lat, lon: S.buoy.lon }).toFixed(0)} nmi from ${esc(S.ref.name)}, last reading ${timeLabel(S.buoy.t)}. Period is the dominant period. Ocean swell does not reach sheltered harbor waters in the same way.`);
   if (S.water) li.push(`Water temperature: NOAA ${esc(S.water.name)} (${S.water.id}), measured ${timeLabel(S.water.t)}.`);
   li.push('Slack, maximum Flood and maximum Ebb come from the NOAA current station; High and Low from the NOAA tide station, MLLW. Slack is never inferred from High or Low.');
@@ -576,7 +619,8 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
       readout: (t) => { const pp = valueAt(g.pop, t), q = valueAt(g.qpf, t); return { v: pp, a: pp != null ? Math.round(pp) + '% chance' : '—', b: q != null ? q.toFixed(2) + ' in expected' : '' }; } });
   }
   const swc = $('#g-swell');
-  if (swc) swc.querySelectorAll('[data-swi]').forEach((btn) => (btn.onclick = () => { swellSel = +btn.dataset.swi; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, wv)); mountCharts(p, st, nt, w, wv, d0, d1); }));
+  if (swc) swc.querySelectorAll('[data-swi]').forEach((btn) => (btn.onclick = () => { swellSel = +btn.dataset.swi; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, marineFor(p), wavesFor(HARBOR_ENTRANCE))); mountCharts(p, st, nt, w, wv, d0, d1); }));
+  if (swc) swc.querySelectorAll('[data-swtab]').forEach((btn) => (btn.onclick = () => { if (swellTab === btn.dataset.swtab) return; swellTab = btn.dataset.swtab; swellSel = null; swellScroll = null; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, marineFor(p), wavesFor(HARBOR_ENTRANCE))); mountCharts(p, st, nt, w, wv, d0, d1); swc.querySelector(`[data-swtab="${swellTab}"]`)?.focus(); }));
 }
 
 /** Scroll to a section after a dock shortcut. */

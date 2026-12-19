@@ -27,7 +27,7 @@ export const waveEnergyKJ = (hFt, tS) => (hFt == null || tS == null || hFt <= 0 
  *  A shoreline or land cell (one flat 0 for the whole week) has no wave forecast, so the nearest water cell around the
  *  place is used and the card names it, with its distance and direction: never shown as the conditions at the place. */
 const nmBetween = (a, b) => Math.hypot(b.lat - a.lat, (b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180)) * 60;
-const bearing = (a, b) => ((Math.atan2((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI + 360) % 360;
+export const bearing = (a, b) => ((Math.atan2((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI + 360) % 360;
 const usable = (g) => g && g.waveH && [...g.waveH.values()].some((v) => v != null) && !g.waveFlat;
 export async function waveGrid(loc) {
   let pt;
