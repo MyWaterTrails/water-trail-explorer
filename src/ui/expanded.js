@@ -2,11 +2,11 @@
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
 import { S, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, PLACES, tidalOnly, viewT } from '../store.js';
-import {  } from '../reading.js';
+import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon } from '../icons.js';
 import { currentAt, tideAt, slackName } from '../data/noaa.js';
-import { valueAt } from '../data/nws.js';
+import { valueAt, isMarineAlert } from '../data/nws.js';
 import { wavePowerKW } from '../data/waves.js';
 import { sunTimes } from '../data/sun.js';
 import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, clamp, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
@@ -101,10 +101,19 @@ function stationLines(p, st, nt) {
   const tideSrc = nt ? `NOAA ${esc(shortName(nt.s.name))} (${nt.s.id})${nt.d > 0.05 ? ' · ' + fmtDist(nt.d) : ''} · Predicted · Point · MLLW` : 'No NOAA tide station nearby';
   return { curSrc, tideSrc };
 }
+/** When the current reading in the sheet is the harbor model and the chart and list are a NOAA station somewhere else,
+ *  say so where the numbers sit (tester feedback, Dec 19: "peak ebb 0.3 kt at 9:33 PM, but 1.4 kt at 9:30 PM"). */
+const CUR_NOTE_ON = false; // awaiting owner approval of the wording (Dec 19)
+function curSourceNote(p, st) {
+  if (!st || !CUR_NOTE_ON) return '';
+  const cr = currentReading(viewT(), p), k = cr.primary && cr.primary.src && cr.primary.src.kind;
+  if (k !== 'model') return '';
+  return `<p class="note srcdiff">Chart and list: NOAA ${esc(shortName(st.name))} station, ${fmtDist(nm(p, st))} away. The current shown above (≈) is the NOAA harbor model at this point, so the two can differ.</p>`;
+}
 function tidalBody(p, st, nt, seg) {
-  if (S.tideView === 'list') return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>${eventList(st, nt)}`;
+  if (S.tideView === 'list') return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>${curSourceNote(p, st)}${eventList(st, nt)}`;
   return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>
-    <section class="part" id="p-current"><div class="phead">${svgSm(I.current)}<h3>Current</h3></div><div class="readout"></div><div class="ch"></div>
+    <section class="part" id="p-current"><div class="phead">${svgSm(I.current)}<h3>Current</h3></div>${curSourceNote(p, st)}<div class="readout"></div><div class="ch"></div>
       <div class="readout2 sub" id="slack-ctx"></div></section>
     <section class="part" id="p-tide"><div class="phead">${svgSm(I.tide)}<h3>Tide Height</h3></div><div class="readout"></div><div class="ch"></div></section>`;
 }
@@ -189,11 +198,15 @@ function wxSummary(w) {
 function rainSummary(w) {
   const g = w.g, ah = aheadHrs(), out = [];
   if (S.day === 0) { const pp = valueAt(g.pop, nowHr()), q = valueAt(g.qpf, nowHr()); if (pp != null) out.push(`<strong>Now</strong> ${Math.round(pp)}% chance${q > 0.004 ? `, ${q.toFixed(2)} in` : ''}`); }
-  const pops = ah.map((h) => valueAt(g.pop, h)).filter((v) => v != null), total = ah.reduce((a, h) => a + (valueAt(g.qpf, h) ?? 0), 0);
+  const pops = ah.map((h) => valueAt(g.pop, h)).filter((v) => v != null);
+  // Missing amounts stay missing (review finding, Dec 19): a total only when NWS gives an amount for every hour ahead;
+  // otherwise the known part is "at least", and with no amounts at all, "amount not available". Never 0.00 for missing.
+  const qs = ah.map((h) => valueAt(g.qpf, h)), known = qs.filter((v) => v != null), sum = known.reduce((a, v) => a + v, 0);
+  const amt = !known.length ? 'amount not available' : known.length < qs.length ? `at least ${sum.toFixed(2)} in (amount not given for ${qs.length - known.length} h)` : `${sum.toFixed(2)} in`;
   const wet = ah.filter((h) => (valueAt(g.qpf, h) ?? 0) > 0.004 || (valueAt(g.pop, h) ?? 0) >= 30), peak = pops.length ? Math.round(Math.max(...pops)) : null;
-  if (!pops.length) out.push(`<strong>${esc(dayWord())}</strong> no rain forecast available`);
-  else if (!wet.length) out.push(`<strong>${esc(dayWord())}</strong> ${peak ? `chance up to ${peak}%` : '0% chance'}, ${total.toFixed(2)} in`);
-  else out.push(`<strong>${esc(dayWord())}</strong> rain possible ${hourLabel(wet[0])} to ${hourLabel(wet[wet.length - 1] + HOUR)}, chance up to ${peak}%, ${total.toFixed(2)} in`);
+  if (!pops.length && !known.length) out.push(`<strong>${esc(dayWord())}</strong> no rain forecast available`);
+  else if (!wet.length) out.push(`<strong>${esc(dayWord())}</strong> ${peak ? `chance up to ${peak}%` : pops.length ? '0% chance' : 'chance not available'}, ${amt}`);
+  else out.push(`<strong>${esc(dayWord())}</strong> rain possible ${hourLabel(wet[0])} to ${hourLabel(wet[wet.length - 1] + HOUR)}, ${peak != null ? `chance up to ${peak}%` : 'chance not available'}, ${amt}`);
   return sumHTML(out);
 }
 const dayHrs = () => { const a = dayStart(), b = dayStart(S.day + 1), out = []; for (let t = a; t < b; t += HOUR) out.push(t); return out; };
@@ -241,7 +254,9 @@ function swellRows(wv) {
   if (!wv || !wv.g) return { rows, unit: 'kW/m' };
   const g = wv.g;
   for (let hr = 0; hr < 24; hr += 3) {
-    const h = d0 + hr * HOUR, H = valueAt(g.waveH, h), T0 = valueAt(g.waveP, h) ?? valueAt(g.waveP2, h), D = valueAt(g.swellD, h) ?? valueAt(g.waveD, h);
+    // height, period and direction all describe the same combined sea (NWS waveHeight, wavePeriod, waveDirection); primary
+    // swell and secondary-wave fields describe other wave systems and are never mixed in (review finding 4.2, Dec 19)
+    const h = d0 + hr * HOUR, H = valueAt(g.waveH, h), T0 = valueAt(g.waveP, h), D = valueAt(g.waveD, h);
     const T = H != null && H > 0 && T0 > 0 ? T0 : null; // no period for flat water
     rows.push({ h, H, T, D: H > 0 ? D : null, E: wavePowerKW(H, T) });
   }
@@ -333,18 +348,19 @@ export function placeSwellScroll() {
 }
 // ---------------- Marine activity ----------------
 // Owner decision (Dec 15): placeholder numbers demonstrate the card where no live source is connected yet.
-// Not labeled on screen (owner decision: closed testing, not distributed). Active notices stay live (NWS).
+// Labeled Sample on screen (owner decision, Dec 19: no accurate live vessel source without an AIS relay). Active notices stay live (NWS).
 // Explained in the info popover and in docs/explore-v14.md.
 const MARINE_SAMPLE = { total: 18, ferries: 6, types: [['Ferries', 6], ['Tugs & towing', 4], ['Cargo', 2], ['Other known types', 3], ['Unclassified', 3]] };
 function marineHTML(p) {
-  const al = S.alerts || [], marine = al.filter((a) => /marine|small craft|gale|storm|coastal|flood|fog|surf|freezing spray|special/i.test(a.event));
+  const marine = (S.alerts || []).filter(isMarineAlert); // same filter as the Marine notices view it opens
+  const nState = S.alerts === undefined ? ['…', 'Marine notices loading'] : S.alerts === false ? ['—', 'Marine notices could not be loaded'] : [String(marine.length), `${marine.length} active marine notice${marine.length === 1 ? '' : 's'}, live from NWS`];
   return `<div class="ghead"><h2>Marine Activity</h2><button class="iconbtn" id="m-info" aria-label="About Marine Activity">${I.info}</button></div>
     <div class="mctx"><b>${esc(p.sub ? p.sub.split(' · ')[0] : 'New York Harbor')}</b><span>Last 15 minutes</span></div>
-    <div class="counts"><div><strong>${MARINE_SAMPLE.total}</strong><span>Vessels reported</span></div><div><strong>${MARINE_SAMPLE.ferries}</strong><span>Ferries</span></div>
-      <button id="m-notices" aria-label="${marine.length} active marine notices, live from NWS. Open Notifications"><strong>${S.alerts === false ? '—' : marine.length}</strong><span>Active notices ›</span></button></div>
+    <div class="counts"><div><strong>${MARINE_SAMPLE.total}</strong><span>Vessels reported</span><span class="badge smp">Sample</span></div><div><strong>${MARINE_SAMPLE.ferries}</strong><span>Ferries</span><span class="badge smp">Sample</span></div>
+      <button id="m-notices" aria-label="${nState[1]}. Open marine notices"><strong>${nState[0]}</strong><span>Active notices ›</span></button></div>
     <button class="linkrow" id="m-toggle" aria-expanded="false" aria-controls="m-types" style="border-top:0;padding:8px 0;min-height:44px"><span>View details</span>${svgSm(I.down, 16)}</button>
     <div id="m-types" hidden><table class="wtable" aria-label="Sample vessel types">${MARINE_SAMPLE.types.map(([n, v]) => `<tr><td style="text-align:left">${n}</td><td style="text-align:right;font-weight:600">${v}</td></tr>`).join('')}</table></div>
-    <p class="note">Based on available reports. Not all vessels are represented.</p>`;
+    <p class="note">Vessel counts are sample numbers for testing, not live traffic. Active notices are live from NWS.</p>`;
 }
 
 // ---------------- Nearby & sources ----------------
@@ -359,6 +375,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   if (S.model) li.push(`Harbor model: NOAA NYOFS surface currents, about 300 × 392 m cells at 4.5 m depth, run issued ${esc(String(S.model.meta.issue).slice(0, 16).replace('T', ' '))} UTC.`);
   if (nt) li.push(`Tide Height: NOAA CO-OPS predictions, ${esc(nt.s.name)} (${nt.s.id}), MLLW.`);
   if (w) li.push(`Wind, weather, rain, visibility: NWS forecast grid ${esc(w.g.cell)}, updated ${timeLabel(Date.parse(w.g.updated))}.`);
+  if (w) li.push('Rain amounts: NWS forecasts rain for periods of several hours (often 6). Hourly amounts here are the period total shared evenly across its hours, so they are estimates; the day total adds them up. A dash means NWS gave no amount, which is not the same as no rain.');
   if (S.windObs && S.windObs.rows) {
     const o = S.windObs, who = o.kind === 'nws' ? `NWS ${o.name} (${o.id})` : `NOAA ${o.name}`, far = Number.isFinite(o.dist) ? `, ${o.dist.toFixed(1)} nmi from ${esc(S.ref.name)}` : '';
     li.push(`Wind before now (today): measured at ${esc(who)}${far}${o.latest ? ', last reading ' + timeLabel(o.latest.t) : ''}. Hourly averages; gusts are the strongest in each hour.${o.notReporting && o.notReporting.length ? ` Not reporting wind now: ${esc(o.notReporting.join(', '))}.` : ''}${o.forced ? ' (Test: NOAA stations skipped.)' : ''}`);
