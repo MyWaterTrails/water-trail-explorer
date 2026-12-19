@@ -283,7 +283,7 @@ const SECTION_INFO = {
   swell: ['About Swell & Wave Energy', [
     'Height is the significant wave height: the average of the highest third of waves. Some waves are taller.',
     'The forecast is NWS for the water cell named on the card. Close to shore the water may be calmer.',
-    'Energy is estimated from height and period. The method and its units are still being reviewed.',
+    'Wave Energy (kJ) is the energy in one wavelength per metre of wave crest, from height and period, the same convention Surf-Forecast uses. It is a deep-water figure, so in shallow harbor water it reads high.',
     'Ocean swell at the harbor entrance is the latest reading from NOAA buoy 44065, shown for context, not as conditions here.']],
 };
 function sectionInfo(k) {

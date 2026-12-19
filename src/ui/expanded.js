@@ -7,7 +7,7 @@ import { timeChart } from './charts.js';
 import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
 import { currentAt, tideAt, slackName } from '../data/noaa.js';
 import { valueAt, isMarineAlert } from '../data/nws.js';
-import { wavePowerKW } from '../data/waves.js';
+import { waveEnergyKJ } from '../data/waves.js';
 import { sunTimes } from '../data/sun.js';
 import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, clamp, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
 
@@ -287,22 +287,23 @@ const ARR = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 const travel = (from) => ARR[Math.round((((from + 180) % 360) / 45)) % 8];
 function swellRows(wv) {
   const d0 = dayStart(), rows = [];
-  if (!wv || !wv.g) return { rows, unit: 'kW/m' };
+  if (!wv || !wv.g) return { rows, unit: 'kJ' };
   const g = wv.g;
   for (let hr = 0; hr < 24; hr += 3) {
     // height, period and direction all describe the same combined sea (NWS waveHeight, wavePeriod, waveDirection); primary
     // swell and secondary-wave fields describe other wave systems and are never mixed in (review finding 4.2, Dec 19)
     const h = d0 + hr * HOUR, H = valueAt(g.waveH, h), T0 = valueAt(g.waveP, h), D = valueAt(g.waveD, h);
     const T = H != null && H > 0 && T0 > 0 ? T0 : null; // no period for flat water
-    rows.push({ h, H, T, D: H > 0 ? D : null, E: wavePowerKW(H, T) });
+    rows.push({ h, H, T, D: H > 0 ? D : null, E: waveEnergyKJ(H, T) });
   }
-  return { rows: rows.some((r) => r.H != null) ? rows : [], unit: 'kW/m' };
+  return { rows: rows.some((r) => r.H != null) ? rows : [], unit: 'kJ' };
 }
 /** Latest measured ocean swell at the harbor entrance (today only): "2.3 ft, 9 s from SE 139° · buoy 44065, 9:50 AM". */
 function buoyLine() {
   const b = S.buoy; if (S.day !== 0 || !b || Date.now() - b.t > 3 * HOUR) return '';
   const dir = b.from != null ? ` from ${card(b.from)} ${deg3(b.from)}` : '';
-  return `<div class="swbuoy"><span class="sub">Ocean swell at the harbor entrance</span><span>${b.hFt.toFixed(1)} ft${b.dpd != null ? ', ' + Math.round(b.dpd) + ' s' : ''}${dir} <span class="sub">· buoy 44065, ${timeLabel(b.t)}</span></span></div>`;
+  const ek = waveEnergyKJ(b.hFt, b.dpd);
+  return `<div class="swbuoy"><span class="sub">Ocean swell at the harbor entrance</span><span>${b.hFt.toFixed(1)} ft${b.dpd != null ? ', ' + Math.round(b.dpd) + ' s' : ''}${dir}${ek != null ? ', ' + Math.round(ek) + ' kJ' : ''} <span class="sub">· buoy 44065, ${timeLabel(b.t)}</span></span></div>`;
 }
 /** Now and Later, as under the weather charts (owner decision, Dec 19). */
 function swellSummary(rows) {
@@ -330,7 +331,7 @@ function swellHTML(p, wv) {
   const whole = rows.every((x) => x.H == null || Math.abs(x.H - Math.round(x.H)) < 0.02), hv = (v) => (whole ? String(Math.round(v)) : v.toFixed(1));
   const hasDir = rows.some((x) => x.D != null); // NWS gives no wave direction for many harbor cells: hide the row rather than show dashes
   const r = rows[si], fH = (v) => (v == null ? '–' : hv(v) + ' ft'), fT = (v) => (v == null ? '–' : Math.round(v) + ' s');
-  const e1 = (v) => (v < 0.05 ? '<0.1' : v.toFixed(1)), fE = (v) => (v == null ? '–' : e1(v) + ' ' + unit);
+  const e1 = (v) => (v < 0.05 ? '<0.1' : v < 10 ? v.toFixed(1) : String(Math.round(v))), fE = (v) => (v == null ? '–' : e1(v) + ' ' + unit);
   const Es = rows.map((x) => x.E).filter((v) => v != null), lo = Es.length ? Math.min(...Es) : 0, hi = Es.length ? Math.max(...Es) : 0;
   const shade = (v) => { if (v == null) return 'transparent'; const k = hi > lo ? (v - lo) / (hi - lo) : 1; return ['#24576f', '#337f9c', '#52b4d0', '#79d1ff'][Math.min(3, Math.round(k * 3))]; };
   // Whole day in 3-hour intervals, scrolling sideways; the height scale and row labels stay put (owner decision, Dec 17)
@@ -427,7 +428,7 @@ function sourcesHTML(p, st, nt, w, wv) {
     li.push(`Wind before now (today): measured at ${esc(who)}${far}${o.latest ? ', last reading ' + timeLabel(o.latest.t) : ''}. Hourly averages; gusts are the strongest in each hour.${o.notReporting && o.notReporting.length ? ` Not reporting wind now: ${esc(o.notReporting.join(', '))}.` : ''}${o.forced ? ' (Test: NOAA stations skipped.)' : ''}`);
     li.push(`Hours or gusts the station did not measure use the NWS forecast for that hour, marked ≈. ${o.kind === 'nws' ? 'NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls.' : ''}`.trim());
   }
-  if (wv) li.push(`Waves: NWS wave forecast for ${wv.at.here ? 'the forecast cell at ' + esc(S.ref.name) : `the nearest NWS water cell (${esc(wv.at.name)}${wv.at.dist != null ? ', ' + wv.at.dist.toFixed(1) + ' nmi ' + card(wv.at.dir) : ''}). The cell at ${esc(S.ref.name)} is a shoreline cell with no wave forecast, so conditions right at the shore may be calmer`}. Height is the significant wave height, the average of the highest third of waves; some waves are taller. 0 ft means NWS forecasts no waves there. Energy is estimated from height and period (deep-water formula), shown only where there are waves.`);
+  if (wv) li.push(`Waves: NWS wave forecast for ${wv.at.here ? 'the forecast cell at ' + esc(S.ref.name) : `the nearest NWS water cell (${esc(wv.at.name)}${wv.at.dist != null ? ', ' + wv.at.dist.toFixed(1) + ' nmi ' + card(wv.at.dir) : ''}). The cell at ${esc(S.ref.name)} is a shoreline cell with no wave forecast, so conditions right at the shore may be calmer`}. Height is the significant wave height, the average of the highest third of waves; some waves are taller. 0 ft means NWS forecasts no waves there. Wave Energy (kJ) is the energy in one wavelength per metre of wave crest, 1.962 × height² (m) × period² (s), the convention Surf-Forecast uses. It is a deep-water figure, so it overstates energy in shallow harbor water. Shown only where there are waves.`);
   if (wv) li.push('The NWS marine forecast for New York Harbor (ANZ338, in Notifications) gives one wave range for the whole harbor zone, so it can read higher than this place\'s nearest water cell, a single 2.5 km square. Both come from NWS.');
   if (S.buoy) li.push(`Ocean swell at the harbor entrance: measured at NDBC buoy 44065 (New York Harbor Entrance, 15 nmi SE of Breezy Point), ${nm(S.ref, { lat: S.buoy.lat, lon: S.buoy.lon }).toFixed(0)} nmi from ${esc(S.ref.name)}, last reading ${timeLabel(S.buoy.t)}. Period is the dominant period. Ocean swell does not reach sheltered harbor waters in the same way.`);
   if (S.water) li.push(`Water temperature: NOAA ${esc(S.water.name)} (${S.water.id}), measured ${timeLabel(S.water.t)}.`);
@@ -451,6 +452,7 @@ function sourcesHTML(p, st, nt, w, wv) {
     ['Wind from', 'Wind is named by the direction it comes from. G13 kt is the strongest gust.'],
     ['Significant wave height', 'The average of the highest third of waves. Some waves are taller.'],
     ['Period', 'Seconds between wave crests. Longer periods carry more energy.'],
+    ['Wave Energy (kJ)', 'The energy in one wavelength per metre of wave crest. It grows with height squared and period squared, so a long-period swell carries far more energy than a short chop of the same height. Same convention as Surf-Forecast.'],
     ['Warning, Watch, Advisory, Statement', 'NWS alert types. A Warning is the most serious, a Statement is information.'],
   ];
   return `<details class="srcacc" id="srcacc"><summary><h2>Data, Sources &amp; Glossary</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>

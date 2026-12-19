@@ -4,9 +4,10 @@
 //  2. NDBC buoy 44065, New York Harbor Entrance (observed). Actual · Point, about 15 nmi outside the Narrows.
 //     Read through the NERACOOS ERDDAP server.
 //  3. NWS marine zone forecast text for New York Harbor (ANZ338), which states waves in words.
-// Wave energy: wave power per metre of crest from the standard deep-water relation P = rho g^2 H^2 T / (64 pi),
-// using significant height H (m) and period T (s); about 0.49 * H^2 * T kW/m. This is a calculated estimate:
-// it assumes deep water and uses the forecast period, so it overstates power in shallow harbor water.
+// Wave Energy (owner decision, Dec 19; MWT-035): energy in one wavelength per metre of wave crest, in kJ, the
+// convention Surf-Forecast's published kJ values follow: E = rho g^2 H^2 T^2 / (16 pi) = 1.962 * H^2 * T^2 kJ, with
+// H the wave height in metres and T the period in seconds (seawater 1025 kg/m3, g 9.81 m/s2). Checked against six
+// Surf-Forecast readings. It is a deep-water figure, so it overstates the energy in shallow, sheltered harbor water.
 import { getJSON, cached } from '../util.js';
 import { point, grid } from './nws.js';
 
@@ -19,7 +20,7 @@ export const HARBOR_WATER = [
   { name: 'Ambrose Channel', lat: 40.46, lon: -73.88 },
 ];
 
-export const wavePowerKW = (hFt, tS) => (hFt == null || tS == null || hFt <= 0 || tS <= 0 ? null : 0.4906 * (hFt / 3.28084) ** 2 * tS);
+export const waveEnergyKJ = (hFt, tS) => (hFt == null || tS == null || hFt <= 0 || tS <= 0 ? null : 1.962 * (hFt * 0.3048) ** 2 * tS ** 2);
 
 /** Find the nearest NWS grid cell with wave values: the location first, then harbor water points. */
 /** The NWS wave forecast for a place (owner decision, Dec 19). The place's own forecast cell when it is a water cell.
