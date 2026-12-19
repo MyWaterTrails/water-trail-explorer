@@ -29,7 +29,7 @@ export async function point(lat, lon) {
 
 /** Parsed grid forecast for a point: hourly Maps keyed by UTC ms. Units converted to mph, °F, in, ft, mi. */
 export async function grid(pt) {
-  return cached('mwt14-grid2-' + pt.office + pt.x + ',' + pt.y, 20 * 60e3, async () => {
+  return cached('mwt14-grid3-' + pt.office + pt.x + ',' + pt.y, 20 * 60e3, async () => {
     const j = await getJSON(pt.grid, { headers: H }), p = j.properties;
     const ring = (j.geometry && j.geometry.coordinates && j.geometry.coordinates[0]) || [];
     const ctr = ring.length > 1 ? ring.slice(0, -1).reduce((a, c, i, r) => [a[0] + c[0] / r.length, a[1] + c[1] / r.length], [0, 0]) : null;
@@ -38,7 +38,7 @@ export async function grid(pt) {
       updated: p.updateTime, cell: `${pt.office} ${pt.x},${pt.y}`, lat: ctr && ctr[1], lon: ctr && ctr[0],
       // A shoreline or land cell carries one flat 0 for the whole forecast; real water cells vary by the hour.
       waveFlat: !wv.some((x) => x.value > 0) && wv.length <= 1,
-      temp: hourly(p.temperature, c2f), wind: hourly(p.windSpeed, kmh2mph), gust: hourly(p.windGust, kmh2mph), dir: hourly(p.windDirection),
+      temp: hourly(p.temperature, c2f), feels: hourly(p.apparentTemperature, c2f), wind: hourly(p.windSpeed, kmh2mph), gust: hourly(p.windGust, kmh2mph), dir: hourly(p.windDirection),
       pop: hourly(p.probabilityOfPrecipitation), qpf: hourly(p.quantitativePrecipitation, (v, n) => v / 25.4 / n), sky: hourly(p.skyCover),
       vis: hourly(p.visibility, m2mi),
       waveH: hourly(p.waveHeight, m2ft), waveP: hourly(p.wavePeriod), waveD: hourly(p.waveDirection),
@@ -93,6 +93,19 @@ export const valueAt = (map, t) => (map && map.has(t) ? map.get(t) : null);
 /** Observed wind at an NWS station (e.g. KLGA) since local midnight, as hourly rows in knots like NOAA's:
  *  {t, kt, gust, dir}. NWS reports a gust only when the wind varies 10 kt or more between peaks and lulls, so gust
  *  is often null; the app fills those hours from the NWS forecast and marks them as estimates. */
+/** Hourly measured air temperature (°F) at an NWS station since a time: fills the early hours of today that the grid
+ *  forecast no longer carries, so the day's high and low cover the whole day (owner request, Dec 19). */
+export async function stationTemps(id, since) {
+  return cached(`mwt14-nwstemp-${id}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
+    const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, { headers: H });
+    const by = new Map();
+    for (const f of j.features || []) {
+      const pr = f.properties, t = Date.parse(pr.timestamp), c = pr.temperature && pr.temperature.value; if (!Number.isFinite(t) || c == null) continue;
+      const h = Math.floor(t / HOUR) * HOUR, o = by.get(h) || { n: 0, f: 0 }; o.n++; o.f += c2f(c); by.set(h, o);
+    }
+    return by.size ? { id, rows: [...by].map(([t, o]) => ({ t, f: o.f / o.n })).sort((a, b) => a.t - b.t) } : null;
+  });
+}
 export async function stationWind(id, since) {
   return cached(`mwt14-nwsobs-${id}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
     const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, { headers: H });

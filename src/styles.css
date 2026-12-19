@@ -411,3 +411,8 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .gloss{margin:0;font-size:13.5px;line-height:1.45}.gloss dt{font-weight:600;margin-top:8px}.gloss dd{margin:2px 0 0;color:var(--muted)}
 .vstat{font-size:13px;color:var(--muted);margin:2px 0 8px}.vstat b{color:var(--ink);font-weight:600}.vstat a{color:var(--label)}
 .mtypes thead th{font-size:12px;color:var(--muted);font-weight:600}.mtypes tr.tot td{border-top:1px solid var(--border)}
+/* Weather refinements (Dec 19): rain amount in the strip, group rules in the table, quieter zeros, scroll cue */
+.hstrip .q{font-size:10.5px;color:var(--muted)}
+.across tr.grp th,.across tr.grp td{border-top:2px solid var(--grid,#2E4C5D)}
+.across .zero{color:var(--muted);opacity:.85}
+.hstrip.more,.across.more,.swscroll.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}

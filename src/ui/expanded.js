@@ -61,7 +61,7 @@ export function renderExpanded(force) {
   if (S.sheet !== 'expanded' && innerWidth < 900) return;
   const p = loc(), st = primaryStation(p), nt = nearestTide(p), w = wxFor(p), wv = wavesFor(p);
   if (wv === undefined) ensureWaves(p);
-  const s2 = [p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, !!w, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, (S.alerts || []).length, !!S.zone, S.net.offline].join('|');
+  const s2 = [p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, !!w, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, (S.alerts || []).length, !!S.zone, S.net.offline].join('|');
   if (!force && s2 === sig) return; sig = s2;
   const scroll = $('#exp').scrollTop;
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;
@@ -171,9 +171,9 @@ function weatherHTML(p, w) {
     panel = `<div class="readout wsum" data-sum="${esc(sum)}" data-gust="${esc(gsum)}"></div><div class="ch" id="ch-wind"></div><div class="legend"><span><i class="ln"></i>Wind</span><span><i class="ln dash"></i>Gusts</span><span class="grow"></span><span class="sub">Arrows: where the wind blows</span></div><p class="wline" hidden></p>`;
   } else if (S.atmoTab === 'weather') {
     const t = S.day === 0 ? Math.floor(Date.now() / HOUR) * HOUR : dayStart() + 12 * HOUR;
-    const temps = hrs.map((h) => valueAt(g.temp, h)).filter((v) => v != null), tx = textAt(w, t);
-    panel = `<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 4px"><div><div class="big">${valueAt(g.temp, t) != null ? Math.round(valueAt(g.temp, t)) + '<small>°F</small>' : '—'}</div><div style="font-weight:600;margin-top:4px">${esc(tx?.text || '')}</div></div><div class="sub" style="text-align:right">${temps.length ? `H ${Math.round(Math.max(...temps))}° · L ${Math.round(Math.min(...temps))}°` : ''}<br>${S.day === 0 ? 'Now' : 'Midday'}</div></div>
-      <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, x?.day), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span></div>`; }).join('')}</div>${wxSummary(w)}`;
+    const temps = hrs.map((h) => tempAt(g, h)).filter((v) => v != null), tx = textAt(w, t), fl = valueAt(g.feels, t);
+    panel = `<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 4px"><div><div class="big">${valueAt(g.temp, t) != null ? Math.round(valueAt(g.temp, t)) + '<small>°F</small>' : '—'}</div><div style="font-weight:600;margin-top:4px">${esc(tx?.text || 'Description not available')}</div>${fl != null ? `<div class="sub" style="margin-top:2px">Feels like ${Math.round(fl)}°F</div>` : ''}</div><div class="sub" style="text-align:right">${temps.length ? `H ${Math.round(Math.max(...temps))}° · L ${Math.round(Math.min(...temps))}°` : ''}<br>${S.day === 0 ? 'Today' : esc(weekday(dayStart()))}</div></div>
+      <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span>${(valueAt(g.qpf, h) ?? 0) >= 0.01 ? `<span class="q" aria-label="about ${valueAt(g.qpf, h).toFixed(2)} inches expected">≈${valueAt(g.qpf, h).toFixed(2)} in</span>` : ''}</div>`; }).join('')}</div>${wxSummary(w)}`;
   } else {
     panel = `<div class="readout"></div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain (in/h)</span><span><i class="ln g"></i>Chance</span></div>${rainSummary(w)}`;
   }
@@ -186,15 +186,40 @@ const aheadHrs = () => dayHrs().filter((h) => S.day > 0 || h >= nowHr());
 const sentence = (x) => (x ? x.toLowerCase() : '');
 const dayWord = () => (S.day === 0 ? 'Later' : weekday(dayStart())); // owner decision, Dec 19: Now and Later
 const sumHTML = (parts) => (parts.length ? `<p class="wline">${parts.join('<span class="wsep"> · </span>')}</p>` : ''); // sources live in Data & sources
+/** Now · Later in natural language (owner request, Dec 19): "Now 39°F and partly sunny · Later 35–39°F and partly
+ *  cloudy". Short significant weather (thunderstorms, freezing rain, snow, rain, fog) is named with its onset time. */
+const SIG = [[/thunder|t-storm/, 'thunderstorms'], [/freezing|sleet|ice pellet|wintry mix/, null], [/snow|flurr|blizzard/, null], [/rain|shower|drizzle/, null], [/fog|mist/, null], [/haze|smoke/, null]];
+const lower = (x) => sentence(x).toLowerCase();
+const withPhrase = (raw) => {
+  let t = lower(raw);
+  t = t.replace(/^slight chance (of )?/, 'a slight chance of ').replace(/^chance (of )?/, 'a chance of ').replace(/^isolated /, 'isolated ').replace(/^scattered /, 'scattered ');
+  return t;
+};
+const nowPhrase = (raw) => { const t = lower(raw); return /^(patchy |areas of |dense )?(fog|haze|smoke|mist)/.test(t) ? `with ${t}` : `and ${t}`; };
+const SKY = ['sunny', 'mostly sunny', 'partly sunny', 'clear', 'mostly clear', 'partly cloudy', 'mostly cloudy', 'cloudy'];
+const skyRank = (t) => (/^(sunny|clear)$/.test(t) ? 0 : /^mostly (sunny|clear)$/.test(t) ? 1 : /^partly/.test(t) ? 2 : /^mostly cloudy$/.test(t) ? 3 : /^cloudy$/.test(t) ? 4 : null);
 function wxSummary(w) {
   const g = w.g, ah = aheadHrs(), out = [];
-  if (S.day === 0) { const t = valueAt(g.temp, nowHr()), x = textAt(w, nowHr()); if (t != null) out.push(`<strong>Now</strong> ${Math.round(t)}°F${x?.text ? ', ' + esc(sentence(x.text)) : ''}`); }
+  if (S.day === 0) { const t = valueAt(g.temp, nowHr()), x = textAt(w, nowHr()); if (t != null) out.push(`<strong>Now</strong> ${Math.round(t)}°F${x?.text ? ' ' + esc(nowPhrase(x.text)) : ''}`); }
   const ts = ah.map((h) => valueAt(g.temp, h)).filter((v) => v != null);
   if (ts.length) {
-    const lo = Math.round(Math.min(...ts)), hi = Math.round(Math.max(...ts)), tx = ah.map((h) => textAt(w, h)?.text).filter(Boolean).map(sentence), set = [...new Set(tx)];
-    const mode = set.map((c) => [c, tx.filter((x) => x === c).length]).sort((a, b) => b[1] - a[1])[0];
-    const sky = !set.length ? '' : set.length === 1 ? ', ' + set[0] : set.length === 2 ? `, ${set[0]}, then ${set[1]}` : `, mostly ${mode[0].replace(/^mostly /, '')}`;
-    out.push(`<strong>${esc(dayWord())}</strong> ${lo === hi ? lo : lo + ' to ' + hi}°F${esc(sky)}`);
+    const lo = Math.round(Math.min(...ts)), hi = Math.round(Math.max(...ts)), range = lo === hi ? `${lo}°F` : `${lo}–${hi}°F`;
+    const tx = ah.map((h) => ({ h, t: textAt(w, h)?.text })).filter((x) => x.t);
+    let tail = '';
+    for (const [re, fixed] of SIG) { // most significant first
+      const hit = tx.find((x) => re.test(x.t.toLowerCase()));
+      if (hit) { const name = fixed ? (/chance|slight|isolated|scattered/i.test(hit.t) ? 'thunderstorms possible' : 'thunderstorms') : withPhrase(hit.t); tail = ` with ${name}${hit.h > ah[0] + HOUR ? ' after ' + hourLabel(hit.h) : ''}`; break; }
+    }
+    if (!tail && tx.length) {
+      const sk = tx.map((x) => lower(x.t)).filter((t) => skyRank(t) != null);
+      if (sk.length) {
+        const cnt = {}; sk.forEach((t) => (cnt[t] = (cnt[t] || 0) + 1));
+        const mode = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0];
+        const first = skyRank(sk[0]), last = skyRank(sk[sk.length - 1]);
+        tail = first - last >= 2 ? ' with clearing skies' : last - first >= 2 ? ` and turning ${sk[sk.length - 1]}` : ` and ${mode}`;
+      }
+    }
+    out.push(`<strong>${esc(dayWord())}</strong> ${range}${esc(tail)}`);
   }
   return sumHTML(out);
 }
@@ -212,6 +237,11 @@ function rainSummary(w) {
   else out.push(`<strong>${esc(dayWord())}</strong> rain possible ${hourLabel(wet[0])} to ${hourLabel(wet[wet.length - 1] + HOUR)}, ${peak != null ? `chance up to ${peak}%` : 'chance not available'}, ${amt}`);
   return sumHTML(out);
 }
+// Day or night icon from this place's own sunrise and sunset, not NWS's fixed 6 AM to 6 PM split (owner request, Dec 19)
+const isDayAt = (h) => { const p = loc(), su = sunTimes(Math.floor(h / 864e5) * 864e5 + 17 * HOUR, p.lat, p.lon); return h + HOUR / 2 >= su.rise && h + HOUR / 2 < su.set; };
+// Air temperature for an hour: the NWS forecast, or for today's early hours that the forecast no longer carries, the
+// temperature measured at the nearest NWS station (owner request, Dec 19: the day's high and low cover the whole day)
+const tempAt = (g, h) => valueAt(g.temp, h) ?? (S.tempObs && S.day === 0 ? (S.tempObs.rows.find((r) => r.t === h) || {}).f ?? null : null);
 const dayHrs = () => { const a = dayStart(), b = dayStart(S.day + 1), out = []; for (let t = a; t < b; t += HOUR) out.push(t); return out; };
 const textAt = (w, t) => (w.text || []).filter((x) => x.t <= t).pop() || null;
 // Hourly table: today starts one hour before now (owner decision, Dec 17)
@@ -219,17 +249,20 @@ function acrossHTML(w) {
   const g = w.g, hrs = [...dayHrs(), dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR - HOUR), nowH = Math.floor(Date.now() / HOUR) * HOUR;
   const c = (h) => (h === nowH ? ' class="nowc"' : '');
   const f = (m, h, fn) => { const v = valueAt(m, h); return v == null ? '<span aria-label="no value">–</span>' : fn(v); };
-  const row = (label, fn, aria) => `<tr><th scope="row"${aria ? ` aria-label="${aria}"` : ''}>${label}</th>${hrs.map((h) => `<td${c(h)}>${fn(h)}</td>`).join('')}</tr>`;
+  // stronger rules between the Weather, Wind and Precipitation groups, no headings (owner request, Dec 19)
+  const row = (label, fn, aria, grp) => `<tr${grp ? ' class="grp"' : ''}><th scope="row"${aria ? ` aria-label="${aria}"` : ''}>${label}</th>${hrs.map((h) => `<td${c(h)}>${fn(h)}</td>`).join('')}</tr>`;
+  const z = (v, txt) => (v === 0 ? `<span class="zero">${txt}</span>` : txt); // zeros quieter, still readable
   return `<div class="across" tabindex="0" aria-label="Hourly forecast table, scroll sideways"><table><thead><tr><th>Time</th>${hrs.map((h) => `<th${c(h)}>${h === nowH ? 'Now<br>' : ''}${hourLabel(h)}</th>`).join('')}</tr></thead><tbody>
-    ${row('Weather', (h) => { const x = textAt(w, h); return svgSm(wxIcon(x?.text, x?.day), 20); })}
+    ${row('Weather', (h) => { const x = textAt(w, h); return svgSm(wxIcon(x?.text, isDayAt(h)), 20); })}
     ${row('Air temp (°F)', (h) => f(g.temp, h, (v) => Math.round(v) + '°'))}
-    ${row('Wind', (h) => f(g.dir, h, (v) => `<svg viewBox="0 0 24 24" style="transform:rotate(${(v + 180) % 360}deg)" aria-label="blowing toward ${card((v + 180) % 360)}"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`))}
+    ${row('Feels like (°F)', (h) => f(g.feels, h, (v) => Math.round(v) + '°'), 'Feels like, degrees Fahrenheit')}
+    ${row('Wind', (h) => f(g.dir, h, (v) => `<svg viewBox="0 0 24 24" style="transform:rotate(${(v + 180) % 360}deg)" aria-label="blowing toward ${card((v + 180) % 360)}"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`), 'Wind direction arrow', true)}
     ${row('From', (h) => f(g.dir, h, (v) => card(v)), 'Wind from, compass point')}
     ${row('Bearing (°)', (h) => f(g.dir, h, (v) => Math.round(v) + '°'), 'Wind from, degrees')}
     ${row(`Speed (${windU()})`, (h) => f(g.wind, h, (v) => Math.round(windV(v))))}
     ${row(`Gust (${windU()})`, (h) => f(g.gust, h, (v) => Math.round(windV(v))))}
-    ${row('Rain (%)', (h) => f(g.pop, h, (v) => Math.round(v) + '%'), 'Chance of rain, percent')}
-    ${row('Rain (in)', (h) => f(g.qpf, h, (v) => v.toFixed(2)), 'Expected rain in the hour, inches')}
+    ${row('Rain chance', (h) => f(g.pop, h, (v) => z(Math.round(v), Math.round(v) + '%')), 'Chance of rain, percent', true)}
+    ${row('Rain (in)', (h) => f(g.qpf, h, (v) => z(v < 0.005 ? 0 : v, v < 0.005 ? '0' : '≈' + v.toFixed(2))), 'Expected rain in the hour, inches, estimated from multi-hour totals')}
   </tbody></table></div>`;
 }
 
@@ -341,6 +374,13 @@ function swellHTML(p, wv) {
       <tr>${cols((x) => `${x.E != null ? e1(x.E) : '–'}<i class="eb" style="background:${shade(x.E)}"></i>`)}</tr>
     </tbody></table></div></div></div>${swellSummary(rows)}${buoyLine()}`;
 }
+/** Scroll cue (owner request, Dec 19): a soft fade on the right edge while more columns sit off screen; none at the end. */
+export function placeScrollCues() {
+  for (const el of document.querySelectorAll('#exp .hstrip, #exp .across, #exp .swscroll')) {
+    const upd = () => el.classList.toggle('more', el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    upd(); el.addEventListener('scroll', upd, { passive: true });
+  }
+}
 /** Keep the swell strip where the paddler left it across re-renders; on first view, show the interval nearest now. */
 let swellScroll = null;
 export function placeSwellScroll() {
@@ -380,6 +420,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   if (S.model) li.push(`Harbor model: NOAA NYOFS surface currents, about 300 × 392 m cells at 4.5 m depth, run issued ${esc(String(S.model.meta.issue).slice(0, 16).replace('T', ' '))} UTC.`);
   if (nt) li.push(`Tide Height: NOAA CO-OPS predictions, ${esc(nt.s.name)} (${nt.s.id}), MLLW.`);
   if (w) li.push(`Wind, weather, rain, visibility: NWS forecast grid ${esc(w.g.cell)}, updated ${timeLabel(Date.parse(w.g.updated))}.`);
+  if (w && S.tempObs && S.day === 0) li.push(`Today's high and low: hours before the NWS forecast begins use air temperature measured at NWS ${esc(S.tempObs.name)} (${S.tempObs.id}), ${S.tempObs.dist.toFixed(1)} nmi away. Feels like is the NWS apparent temperature.`);
   if (w) li.push('Rain amounts: NWS forecasts rain for periods of several hours (often 6). Hourly amounts here are the period total shared evenly across its hours, so they are estimates; the day total adds them up. A dash means NWS gave no amount, which is not the same as no rain.');
   if (S.windObs && S.windObs.rows) {
     const o = S.windObs, who = o.kind === 'nws' ? `NWS ${o.name} (${o.id})` : `NOAA ${o.name}`, far = Number.isFinite(o.dist) ? `, ${o.dist.toFixed(1)} nmi from ${esc(S.ref.name)}` : '';
@@ -424,7 +465,7 @@ const shortTime = (t) => timeLabel(t).replace(/\s?AM$/i, 'a').replace(/\s?PM$/i,
 const evDot = (e) => ({ t: e.t, v: e.v, color: e.ty === 'slack' ? 'var(--slack)' : e.ty === 'ebb' ? 'var(--ebb)' : 'var(--line)', up: e.ty === 'flood', time: shortTime(e.t), val: e.ty === 'slack' ? '' : Math.abs(e.v).toFixed(1), label: `${timeLabel(e.t)} ${e.ty}` });
 const peakSummary = (ev) => { const fl = ev.filter((e) => e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = ev.filter((e) => e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Peak Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Peak Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; };
 function mountCharts(p, st, nt, w, wv, d0, d1) {
-  placeSwellScroll();
+  placeSwellScroll(); placeScrollCues();
   const now = S.day === 0 ? Date.now() : null;
   // current
   const cc = $('#p-current .ch');

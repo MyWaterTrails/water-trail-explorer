@@ -251,6 +251,7 @@ async def checks(p, w, h, dpr):
     await pg.click('[data-group=weather][data-mode=list]'); await pg.wait_for_timeout(400)
     rowsW = await ev("[...document.querySelectorAll('#g-weather .across th[scope=row]')].map(e=>e.textContent)")
     ok(f'{tag} weather list rows incl. gust and rain amount', 'Gust (kt)' in rowsW and 'Rain (in)' in rowsW, str(rowsW))
+    ok(f'{tag} weather list: Feels like under Air temp, Rain chance renamed, group rules', rowsW.index('Feels like (°F)') == rowsW.index('Air temp (°F)') + 1 and 'Rain chance' in rowsW and 'Rain (%)' not in rowsW and await ev("document.querySelectorAll('#g-weather .across tr.grp').length") == 2, str(rowsW))
     hd = await ev("[...document.querySelectorAll('#g-weather .across thead th')].slice(1,3).map(e=>e.textContent)")
     hr0 = await ev("(()=>{const H=3600e3,h=Math.floor(Date.now()/H)*H-H;return new Date(h).toLocaleString('en-US',{timeZone:'America/New_York',hour:'numeric'}).replace(' ',' ')})()")
     ok(f'{tag} weather list today starts one hour before now', len(hd) == 2 and not hd[0].startswith('Now') and hd[1].startswith('Now'), str(hd) + ' expected first ' + hr0)
@@ -273,7 +274,9 @@ async def checks(p, w, h, dpr):
     hs = await ev("[...document.querySelectorAll('#g-weather .hstrip .t')].map(e=>e.textContent.replace(/\\s/g,' '))")
     ok(f'{tag} hourly weather runs to 12 AM (owner feedback, Dec 18)', bool(hs) and hs[-1].endswith('12 AM'), str(hs[-3:]))
     wxl = await ev("(document.querySelector('#g-weather .wline')||{}).innerText||''")
-    ok(f'{tag} weather summary: Now and Later in °F', 'Later' in wxl and '°F' in wxl, wxl)
+    ok(f'{tag} weather summary: natural language, en dash range, never "mostly partly"', 'Later' in wxl and '°F' in wxl and 'mostly partly' not in wxl and bool(re.search(r'Later \d+(–\d+)?°F (and|with) ', wxl)), wxl)
+    hdr = await ev("(document.querySelector('#g-weather section').innerText||'')")
+    ok(f'{tag} weather header: Feels like shown, H and L for the day', 'Feels like' in hdr and bool(re.search(r'H \d+° · L \d+°', hdr)), hdr[:120])
     # Review findings 3.1 and 3.2 (Dec 19): a 60% chance with no amount never reads 0.00 in; missing words never show sun
     await ev("(()=>{const S=window.__mwt.S;for(const k in S.wx){const g=S.wx[k].g;S.wx[k]._q=g.qpf;S.wx[k]._p=g.pop;S.wx[k]._t=S.wx[k].text;g.qpf=new Map();g.pop=new Map([...g.pop].map(([t])=>[t,60]));S.wx[k].text=[];}})()")
     await setS("{atmoTab:'precip'}"); await pg.wait_for_timeout(500)

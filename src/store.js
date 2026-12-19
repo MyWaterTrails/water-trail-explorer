@@ -154,6 +154,8 @@ export async function loadWindObs(p = S.ref) {
   let r = null, tried = force ? [] : [];
   try { if (water.length) { const w = await noaa.windToday(water.map((x) => x.id)); tried = (w && w.tried) || []; if (w && w.rows) { const st = water.find((x) => x.id === w.id); r = { ...w, name: st.name, station: st }; } } } catch (e) { /* fall through */ }
   if (!r) for (const st of [...WIND_NWS].sort(near)) { try { const w = await nws.stationWind(st.id, dayStart(0) - HOUR); if (w) { r = { ...w, name: st.name, station: st }; break; } } catch (e) { /* next */ } }
+  // measured temperature for today's early hours, nearest NWS station (LaGuardia or JFK)
+  for (const st of [...WIND_NWS].sort(near)) { try { const tt = await nws.stationTemps(st.id, dayStart(0)); if (tt) { S.tempObs = { ...tt, name: st.name, dist: nm(p, st) }; break; } } catch (e) { /* next */ } }
   S.windObs = r ? { ...r, dist: nm(p, r.station), notReporting: tried.map((id) => (WIND_NOAA.find((x) => x.id === id) || {}).name).filter(Boolean), forced: force } : false;
   emit();
 }
