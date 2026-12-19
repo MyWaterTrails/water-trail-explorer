@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER } from './store.js';
+import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { initSheet, place, visible } from './ui/sheet.js';
@@ -164,7 +164,7 @@ function openPlace(p) {
   ov.querySelector('.x').onclick = closePlace;
   ov.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     const a = b.dataset.a;
-    if (a === 'ref') { lsSet('mwt14-ref', p.id); closePlace(); set({ ref: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, focus: null, measure: null }); loadForLoc(); }
+    if (a === 'ref') { lsSet('mwt14-ref', p.id); closePlace(); set({ ref: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, focus: null, measure: null }); loadForLoc(); loadWindObs(); }
     if (a === 'cond') { closePlace(); set({ focus: { kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); }
     if (a === 'measure') { closePlace(); set({ measure: { to: p } }); showMeasure(p); }
   }));

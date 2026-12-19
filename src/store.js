@@ -107,14 +107,15 @@ export const tidePred = (id) => (S.thl[id] ? { hilo: S.thl[id], series: S.tser[i
 // ---------- weather, waves, notices ----------
 export async function ensureWx(p) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
-  if (S.wx[k] || pending.has('w' + k)) return S.wx[k]; pending.add('w' + k);
+  if ((S.wx[k] && Date.now() - S.wx[k].at < FRESH) || pending.has('w' + k)) return S.wx[k]; pending.add('w' + k);
   try {
     const pt = await nws.point(p.lat, p.lon);
     const [g, h] = await Promise.allSettled([nws.grid(pt), nws.hourlyText(pt)]);
     if (g.status !== 'fulfilled') throw g.reason;
-    S.wx[k] = { pt, g: g.value, text: h.status === 'fulfilled' ? h.value : [] };
+    S.wx[k] = { pt, g: g.value, text: h.status === 'fulfilled' ? h.value : [], at: Date.now() };
     ok('nws');
-  } catch (e) { fail('nws'); pending.delete('w' + k); }
+  } catch (e) { fail('nws'); if (S.wx[k]) S.wx[k].at = Date.now() - FRESH + 5 * 60e3; } // keep the last forecast shown; try again in 5 minutes
+  pending.delete('w' + k);
   emit();
   return S.wx[k];
 }
@@ -133,14 +134,38 @@ export async function loadOnce() {
   const tasks = [
     loadModel().then((m) => { S.model = m; S.modelErr = null; }).catch((e) => { S.modelErr = String(e.message || e); }),
     buoy44065().then((b) => { S.buoy = b; }).catch(() => { S.buoy = false; }),
-    noaa.windToday(['8518750', '8530973', '8516945']).then((w) => { S.windObs = w; }).catch(() => { S.windObs = false; }), // observed wind before the NWS forecast
+    loadWindObs(),
     noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w; }).catch(() => { S.water = false; }),
     nws.alerts(r.lat, r.lon).then((a) => { S.alerts = a; ok('nws'); }).catch(() => { S.alerts = false; }),
     nws.marineZone('ANZ338').then((z) => { S.zone = z; }).catch(() => { S.zone = false; }),
   ];
   await Promise.allSettled(tasks); emit();
 }
-export function refreshAll() { pending.clear(); loadStations(); loadOnce(); emit(); }
+// ---------- observed wind (owner decisions, Dec 19) ----------
+// Past hours of today show measured wind. First choice: the nearest NOAA station on the water that is reporting
+// (wind and gust every 6 minutes). If none within 15 nmi is reporting: NWS LaGuardia, then JFK. Testing: ?obs=airport
+// skips the NOAA stations, to show the fallback.
+const WIND_NOAA = [{ id: '8518750', name: 'The Battery', lat: 40.7006, lon: -74.0142 }, { id: '8530973', name: 'Robbins Reef', lat: 40.6584, lon: -74.0647 },
+  { id: '8531680', name: 'Sandy Hook', lat: 40.4669, lon: -74.0094 }, { id: '8516945', name: 'Kings Point', lat: 40.8103, lon: -73.7649 }];
+const WIND_NWS = [{ id: 'KLGA', name: 'LaGuardia Airport', lat: 40.7792, lon: -73.88 }, { id: 'KJFK', name: 'JFK Airport', lat: 40.6386, lon: -73.7622 }];
+export async function loadWindObs(p = S.ref) {
+  const force = new URLSearchParams(location.search).get('obs') === 'airport', near = (a, b) => nm(p, a) - nm(p, b);
+  const water = force ? [] : WIND_NOAA.filter((st) => nm(p, st) <= 15).sort(near);
+  let r = null, tried = force ? [] : [];
+  try { if (water.length) { const w = await noaa.windToday(water.map((x) => x.id)); tried = (w && w.tried) || []; if (w && w.rows) { const st = water.find((x) => x.id === w.id); r = { ...w, name: st.name, station: st }; } } } catch (e) { /* fall through */ }
+  if (!r) for (const st of [...WIND_NWS].sort(near)) { try { const w = await nws.stationWind(st.id, dayStart(0) - HOUR); if (w) { r = { ...w, name: st.name, station: st }; break; } } catch (e) { /* next */ } }
+  S.windObs = r ? { ...r, dist: nm(p, r.station), notReporting: tried.map((id) => (WIND_NOAA.find((x) => x.id === id) || {}).name).filter(Boolean), forced: force } : false;
+  emit();
+}
+export function refreshAll() { pending.clear(); loadedAt = Date.now(); loadStations(); loadOnce(); emit(); }
+// Stale data (owner feedback, Dec 19: a page left open showed an old forecast): weather and observations older than
+// FRESH are reloaded when the app comes back to the front, and every 10 minutes while it is open. What was shown stays
+// on screen until the new data arrives; each source keeps its own "updated" time.
+const FRESH = 30 * 60e3; let loadedAt = Date.now();
+export function refreshIfStale() { if (Date.now() - loadedAt > FRESH) refreshAll(); else emit(); }
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshIfStale(); });
+addEventListener('pageshow', (e) => { if (e.persisted) refreshIfStale(); });
+setInterval(() => { if (document.visibilityState === 'visible') refreshIfStale(); }, 10 * 60e3);
 
 // ---------- area reading ----------
 /** Nearest current stations to p within maxNm, nearest first. */
