@@ -172,6 +172,9 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} current and tide charts drawn', await ev("document.querySelectorAll('#p-current svg.chart, #p-tide svg.chart').length") == 2)
     ce = await ev("[...document.querySelectorAll('#p-current svg.chart, #p-tide svg.chart')].map(s=>({evt:s.querySelectorAll('text.evt').length,dots:s.querySelectorAll('circle').length,hours:[...s.querySelectorAll('text')].filter(t=>/^\\d{1,2} ?(AM|PM)$/i.test(t.textContent.trim())).length}))")
     ok(f'{tag} current and tide charts: a time at every event dot, no hour axis', all(c['evt'] > 0 and c['hours'] == 0 for c in ce), str(ce))
+    lov = await ev("""(()=>{const out=[];for(const svg of document.querySelectorAll('#p-current svg.chart,#p-tide svg.chart')){const bs=[...svg.querySelectorAll('text.evt,text.evv')].map(t=>t.getBBox());
+      for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i],c=bs[j];if(a.x<c.x+c.width&&a.x+a.width>c.x&&a.y<c.y+c.height&&a.y+a.height>c.y)out.push(i+'-'+j)}}return out})()""")
+    ok(f'{tag} chart event labels never overlap (owner feedback, Dec 19)', lov == [], str(lov))
     sec = await ev("[...document.querySelectorAll('.sec strong')].map(e=>e.textContent)")
     ok(f'{tag} visibility, sunset, water temp have values', len(sec) == 3 and all(s != '—' for s in sec), str(sec))
     sw = await ev("document.getElementById('g-swell').textContent")
@@ -293,8 +296,8 @@ async def checks(p, w, h, dpr):
     lv = [x['l'].lstrip('!i').split(' · ')[0] for x in nl]
     ok(f'{tag} notifications: official NWS types, Warning, Watch, Advisory, Statement, in that order', lv == ['Warning', 'Watch', 'Advisory', 'Advisory', 'Statement'] and len({x['bg'] for x in nl}) == 3, str(lv))
     ex = await ev("(()=>{const h=[...document.querySelectorAll('#screen h2')].map(e=>e.textContent);const c=[...document.querySelectorAll('#screen article.example')].map(a=>a.className.split('lv-')[1].split(' ')[0]);return {h,c}})()")
-    ok(f'{tag} notifications: example notices for every level, under their own heading after the live content', ex['h'][-1] == 'Example notices' and set(ex['c']) == {'warn', 'adv', 'inf'}, str(ex))
-    ok(f'{tag} notifications: NWS WHAT and WHERE shown as summary and place', await ev("(()=>{const a=[...document.querySelectorAll('#screen article.notice')].find(x=>x.querySelector('h3').textContent==='Small Craft Advisory');return a.querySelector('.sum').textContent.includes('Winds 20 to 25 kt')&&a.querySelector('.meta').textContent.includes('New York Harbor')})()"))
+    ok(f'{tag} notifications: example notices for every level, first under the title, each badged Sample data', ex['h'][0] == 'Example notices' and set(ex['c']) == {'warn', 'adv', 'inf'} and await ev("[...document.querySelectorAll('#screen article.example')].every(a=>a.querySelector('.badge.smpl'))"), str(ex))
+    ok(f'{tag} notifications: NWS WHAT and WHERE shown as summary and place', await ev("(()=>{const a=[...document.querySelectorAll('#screen article.notice:not(.example)')].find(x=>x.querySelector('h3').textContent==='Small Craft Advisory');return a.querySelector('.sum').textContent.includes('Winds 20 to 25 kt')&&a.querySelector('.meta').textContent.includes('New York Harbor')})()"))
     await ev("location.hash='explore'"); await pg.wait_for_timeout(300)
     if mobile:
         # sheet drag: from partial, drag the handle up -> expanded, then down -> map

@@ -103,18 +103,19 @@ function stationLines(p, st, nt) {
 }
 /** When the current reading in the sheet is the harbor model and the chart and list are a NOAA station somewhere else,
  *  say so where the numbers sit (tester feedback, Dec 19: "peak ebb 0.3 kt at 9:33 PM, but 1.4 kt at 9:30 PM"). */
-const CUR_NOTE_ON = false; // awaiting owner approval of the wording (Dec 19)
+const CUR_NOTE_ON = true; // awaiting owner approval of the wording (Dec 19)
 function curSourceNote(p, st) {
   if (!st || !CUR_NOTE_ON) return '';
   const cr = currentReading(viewT(), p), k = cr.primary && cr.primary.src && cr.primary.src.kind;
   if (k !== 'model') return '';
-  return `<p class="note srcdiff">Chart and list: NOAA ${esc(shortName(st.name))} station, ${fmtDist(nm(p, st))} away. The current shown above (≈) is the NOAA harbor model at this point, so the two can differ.</p>`;
+  // below the chart or list, like every note (owner decision, Dec 19)
+  return `<p class="note srcdiff">This ${S.tideView === 'list' ? 'list' : 'chart'} is NOAA ${esc(shortName(st.name))} station, ${fmtDist(nm(p, st))} away. The current at the top (≈) is the NOAA harbor model at this point, so the two can differ.</p>`;
 }
 function tidalBody(p, st, nt, seg) {
-  if (S.tideView === 'list') return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>${curSourceNote(p, st)}${eventList(st, nt)}`;
+  if (S.tideView === 'list') return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>${eventList(st, nt)}${curSourceNote(p, st)}`;
   return `<div class="ghead"><h2>Tidal Conditions</h2>${seg}</div>
-    <section class="part" id="p-current"><div class="phead">${svgSm(I.current)}<h3>Current</h3></div>${curSourceNote(p, st)}<div class="readout"></div><div class="ch"></div>
-      <div class="readout2 sub" id="slack-ctx"></div></section>
+    <section class="part" id="p-current"><div class="phead">${svgSm(I.current)}<h3>Current</h3></div><div class="readout"></div><div class="ch"></div>
+      <div class="readout2 sub" id="slack-ctx"></div>${curSourceNote(p, st)}</section>
     <section class="part" id="p-tide"><div class="phead">${svgSm(I.tide)}<h3>Tide Height</h3></div><div class="readout"></div><div class="ch"></div></section>`;
 }
 
