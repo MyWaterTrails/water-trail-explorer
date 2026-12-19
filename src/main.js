@@ -281,10 +281,10 @@ const SECTION_INFO = {
     'Rain (in) in the List is the expected rain in each hour. NWS forecasts rain for periods of several hours, so each hour is an even share of that total, marked ≈. A dash means no value, not zero.',
     'Today\'s high and low cover the whole day: hours before the forecast begins use temperatures measured at the nearest NWS station.']],
   swell: ['About Swell & Wave Energy', [
+    'Here is the NWS marine forecast for the zone that covers this water, written by NWS forecasters in New York. It gives one range for the whole zone, so sheltered water near the shore is often calmer.',
     'Height is the significant wave height: the average of the highest third of waves. Some waves are taller.',
-    'The forecast is NWS for the water cell named on the card. Close to shore the water may be calmer.',
-    'Wave Energy (kJ) is the energy in one wavelength per metre of wave crest, from height and period, the same convention Surf-Forecast uses. It is a deep-water figure, so in shallow harbor water it reads high.',
-    'Ocean swell at the harbor entrance is the latest reading from NOAA buoy 44065, shown for context, not as conditions here.']],
+    'Outside the harbor is the NWS wave forecast at the harbor entrance (buoy 44065) and the buoy\'s latest measurement. Ocean swell loses most of its height before it reaches sheltered water, so it is context, not conditions at your launch.',
+    'Wave Energy (kJ) is the energy in one wavelength per metre of wave crest, from height and period, the same convention Surf-Forecast uses. It is a deep-water figure, so in shallow harbor water it reads high. In the marine forecast it shows only where NWS gives a wave detail with a period; when it lists more than one wave train, their energy is added.']],
 };
 function sectionInfo(k) {
   const [t, ps] = SECTION_INFO[k] || []; if (!t) return;

@@ -28,7 +28,7 @@ export const S = {
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
-  wx: {}, waves: {}, buoy: null, water: null, alerts: null, zone: null,
+  wx: {}, waves: {}, mz: {}, buoy: null, water: null, alerts: null, zone: null,
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 
@@ -128,6 +128,22 @@ export async function ensureWaves(p) {
   emit();
 }
 export const wavesFor = (p) => S.waves[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
+
+/** The NWS marine forecast for the zone that covers a place: {zone:{id,name}, fc:{updated, periods}}, or {zone:null}
+ *  where no marine zone covers the water, or null if NWS could not be reached. */
+export async function ensureMarine(p) {
+  const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
+  if (k in S.mz || pending.has('m' + k)) return; pending.add('m' + k);
+  try {
+    const zone = await nws.coastalZoneAt(p.lat, p.lon);
+    S.mz[k] = zone ? { zone, fc: await nws.marineZone(zone.id) } : { zone: null };
+  } catch (e) { S.mz[k] = null; }
+  pending.delete('m' + k);
+  emit();
+}
+export const marineFor = (p) => S.mz[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
+/** Where the Outside the harbor view reads the NWS wave forecast: the water at NDBC buoy 44065 (New York Harbor Entrance). */
+export const HARBOR_ENTRANCE = { name: 'Harbor entrance', lat: 40.369, lon: -73.703 };
 
 export async function loadOnce() {
   const r = S.ref;

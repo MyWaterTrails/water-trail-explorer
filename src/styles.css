@@ -341,7 +341,7 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .swm>div{display:flex;flex-direction:column;gap:6px;min-width:0}.swm span{font-size:12px;color:var(--muted)}
 .swm strong{font-size:16px;font-weight:700;white-space:nowrap}
 .swwrap{position:relative;margin-top:6px}.swchart{display:block;width:100%;height:auto}
-.swchart .ax{font-size:11px;fill:var(--muted)}.swchart .sv{font-size:11px;font-weight:700;fill:#79D1FF}
+.swchart .ax,.swaxis .ax{font-size:11px;fill:var(--muted)}.swchart .sv{font-size:11px;font-weight:700;fill:#79D1FF}
 .swchart .tt1{font-size:11px;fill:#0d3840}.swchart .tt2{font-size:14px;font-weight:700;fill:#0d3840}
 .swhit{position:absolute;left:0;right:0;top:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .swhit button{background:none;border:0;min-height:44px}.swhit button:focus-visible{outline:2px solid var(--line);outline-offset:-2px;border-radius:6px}
@@ -416,3 +416,12 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .across tr.grp th,.across tr.grp td{border-top:2px solid var(--grid,#2E4C5D)}
 .across .zero{color:var(--muted);opacity:.85}
 .hstrip.more,.across.more,.swscroll.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+/* Swell & Wave Energy: Here / Outside the harbor tabs and the NWS marine forecast table (owner decision, Dec 19) */
+.swtabs{margin:10px 0 6px}
+.swm.hb strong{white-space:normal;line-height:1.25}
+.mft{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.mft th,.mft td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--border);vertical-align:top;font-weight:400}
+.mft thead th{font-size:12px;color:var(--muted)}
+.mft tbody th{color:var(--ink);white-space:nowrap}
+.mft .num{text-align:right;white-space:nowrap}
+.mft tr.sel th,.mft tr.sel td{background:#244739;font-weight:700}
