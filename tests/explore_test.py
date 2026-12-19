@@ -1,3 +1,4 @@
+import re
 """Functional browser tests for the fresh Explore build. Fixture data only (see fixtures.py); not live NOAA/NWS.
 Usage: python3 tests/explore_test.py [360 375 393 430 820 1280 data]"""
 import asyncio, json, re, sys
@@ -185,8 +186,8 @@ async def checks(p, w, h, dpr):
     sw = await ev("document.getElementById('g-swell').textContent")
     tabs = await ev("[...document.querySelectorAll('#g-swell [data-swtab]')].map(b=>b.textContent+':'+b.getAttribute('aria-selected'))")
     ok(f'{tag} swell opens on Here, with Outside the harbor beside it', tabs == ['Here:true', 'Outside the harbor:false'], str(tabs))
-    ok(f'{tag} swell Here is the NWS marine forecast for New York Harbor, with energy from the wave detail', 'NWS marine forecast' in sw and 'New York Harbor' in sw and '1 to 2 ft' in sw and '6.6 kJ' in sw and 'kW/m' not in sw and 'Demo data' not in sw, sw[:160])
-    ok(f'{tag} swell Here never shows the grid\'s whole-foot 0 ft', not await ev("!!document.querySelector('#g-swell .swchart')"))
+    ok(f'{tag} swell Here is the place\'s 3-hour chart with energy, and the NWS harbor forecast under it', await ev("!!document.querySelector('#g-swell .swchart')") and ' kJ' in sw and 'NWS marine forecast' in sw and 'New York Harbor' in sw and 'kW/m' not in sw and 'Demo data' not in sw, sw[:200])
+    ok(f'{tag} swell never shows 0 ft (NWS whole feet: under half a foot reads <1 ft)', not re.search(r'(^|[^\d.])0 ft', sw), sw[:200])
     await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
     sw = await ev("document.getElementById('g-swell').textContent")
     ok(f'{tag} swell Outside the harbor: grid at the harbor entrance with energy', 'harbor entrance' in sw and ' kJ' in sw and await ev("!!document.querySelector('#g-swell .swchart')"), sw[:120])
@@ -421,8 +422,8 @@ async def data_states(p):
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
     # Swell & Wave Energy (owner decision, Dec 19): real NWS waves only, never demo values; Now and Later summary
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
-    hb = await pg.evaluate("[...document.querySelectorAll('#g-swell .mft tbody tr')].map(r=>[...r.cells].map(c=>c.textContent))")
-    ok('swell Here: one row per NWS period; "becoming" is not read as another wave train', hb == [['Today', '1 to 2 ft', '–', '–'], ['Tonight', '2 to 3 ft', 'SW 2 ft at 3 s', '6.6 kJ']], str(hb))
+    ml = await pg.evaluate("[...document.querySelectorAll('#g-swell .mline span:not(.sub)')].map(e=>e.textContent)")
+    ok('swell Here: harbor forecast line by period; "becoming" is not read as another wave train', ml == ['Today: waves 1 to 2 ft', 'Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'] or ml == ['Tonight: waves 2 to 3 ft, SW 2 ft at 3 s, 6.6 kJ'], str(ml))
     await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
     swinfo = await pg.evaluate("(()=>{const dir=[...document.querySelectorAll('#g-swell .swth th')].some(t=>t.textContent==='From');return {badge:!!document.querySelector('#g-swell .badge'),rows:document.querySelectorAll('#g-swell .swt.swtd tr').length,dir}})()")
     ok('swell card: real NWS waves, no Demo badge, a From row only when NWS gives a direction', not swinfo['badge'] and swinfo['rows'] == (5 if swinfo['dir'] else 4), str(swinfo))
