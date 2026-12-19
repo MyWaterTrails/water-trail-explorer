@@ -12,6 +12,8 @@ export const I = {
   rain: s('<path d="M7 16h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 16zM9 19l-1 2M13 19l-1 2M17 19l-1 2"/>'),
   storm: s('<path d="M7 16h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 16zM13 16l-2 3h3l-2 3"/>'),
   snow: s('<path d="M7 15h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 15zM9 19h.01M12 21h.01M15 19h.01"/>'),
+  sleet: s('<path d="M7 14h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 14z"/><path d="M8 17l-1 2M16 17l-1 2"/><circle cx="12" cy="19" r=".6" fill="currentColor"/><circle cx="10" cy="21.5" r=".6" fill="currentColor"/>'),
+  haze: s('<circle cx="12" cy="8" r="3"/><path d="M12 2.5v1.3M6.8 4.8l.9.9M17.2 4.8l-.9.9M4 14h16M6 18h12M8 22h8"/>'),
   fog: s('<path d="M4 9h16M4 13h16M6 17h12"/>'),
   wave: s('<path d="M2 12q4-8 8 0t8 0 4 0M2 18q4-8 8 0t8 0 4 0"/>'),
   eye: s('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -44,9 +46,11 @@ export function wxIcon(text, day = true) {
   const lab = (svg) => svg.replace(' aria-hidden="true"', ` role="img" aria-label="${(raw || 'Weather description not available').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}"`);
   if (!raw) return lab(I.na);
   if (/thunder|t-storm/.test(t)) return lab(I.storm);
-  if (/snow|sleet|flurr|ice/.test(t)) return lab(I.snow);
+  if (/freezing|sleet|ice pellet|wintry mix|rain and snow|snow and rain/.test(t)) return lab(I.sleet); // freezing rain, sleet, mixed
+  if (/snow|flurr|blizzard/.test(t)) return lab(I.snow);
   if (/rain|shower|drizzle/.test(t)) return lab(I.rain);
-  if (/fog|haze|mist/.test(t)) return lab(I.fog);
+  if (/fog|mist/.test(t)) return lab(I.fog);
+  if (/haze|smoke|dust/.test(t)) return lab(I.haze);
   if (/cloudy|overcast/.test(t) && !/partly|mostly sunny|mostly clear/.test(t)) return lab(I.cloud);
   if (/partly|mostly/.test(t)) return lab(day ? I.weather : I.cloud);
   if (/sunny|clear|fair/.test(t)) return lab(day ? I.sun : I.moon);

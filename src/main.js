@@ -276,7 +276,10 @@ const SECTION_INFO = {
   weather: ['About Weather Conditions', [
     'Wind: earlier hours of today are measured on the water at the nearest NOAA station that reports; later hours are the NWS forecast. Hours or gusts a station did not measure use the forecast, marked ≈.',
     'Wind is named by the direction it comes from. G13 kt is the strongest gust expected, a short burst above the steady wind.',
-    'Weather and Precipitation: the NWS forecast for this 2.5 km grid square. Hourly rain amounts are estimates from multi-hour totals. A dash means no value, not zero.']],
+    'Feels like is the NWS apparent temperature: how cold or warm it feels with wind chill or humidity.',
+    'Weather and Precipitation: the NWS forecast for this 2.5 km grid square. Day and night icons follow this place\'s sunrise and sunset.',
+    'Rain (in) in the List is the expected rain in each hour. NWS forecasts rain for periods of several hours, so each hour is an even share of that total, marked ≈. A dash means no value, not zero.',
+    'Today\'s high and low cover the whole day: hours before the forecast begins use temperatures measured at the nearest NWS station.']],
   swell: ['About Swell & Wave Energy', [
     'Height is the significant wave height: the average of the highest third of waves. Some waves are taller.',
     'The forecast is NWS for the water cell named on the card. Close to shore the water may be calmer.',

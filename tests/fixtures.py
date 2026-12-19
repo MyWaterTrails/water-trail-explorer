@@ -73,7 +73,7 @@ def grid(x, y, marine):
     start = H0 - dt.timedelta(hours=26)  # covers the whole local day at any time of day
     def layer(fn, hours=194, step=1):
         return {"values": [{"validTime": iso(start + dt.timedelta(hours=i)) + f"/PT{step}H", "value": fn(i)} for i in range(0, hours, step)]}
-    p = {"updateTime": iso(H0), "temperature": layer(lambda i: 6 + 4 * math.sin(i / 24 * 2 * math.pi)),
+    p = {"updateTime": iso(H0), "temperature": layer(lambda i: 6 + 4 * math.sin(i / 24 * 2 * math.pi)), "apparentTemperature": layer(lambda i: 3 + 4 * math.sin(i / 24 * 2 * math.pi)),
          "windSpeed": layer(lambda i: 14 + 8 * math.sin(i / 9)), "windGust": layer(lambda i: 26 + 10 * math.sin(i / 9)),
          "windDirection": layer(lambda i: (230 + i * 3) % 360), "probabilityOfPrecipitation": layer(lambda i: max(0, 60 * math.sin(i / 7))),
          "quantitativePrecipitation": layer(lambda i: max(0, 3 * math.sin(i / 7)), step=6), "skyCover": layer(lambda i: 50),
