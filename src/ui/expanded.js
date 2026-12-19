@@ -53,7 +53,7 @@ export function initExpanded(actions) {
     else if (d.info) actions.sectionInfo(d.info);
     else if (b.id === 'g-open') actions.openGlossary();
     else if (b.id === 'm-notices') actions.openNotices();
-    else if (b.id === 'm-toggle') { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); $('#m-types').hidden = !o; b.querySelector('span').textContent = o ? 'Hide details' : 'View details'; }
+    else if (b.id === 'm-toggle') { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); $('#m-types').hidden = !o; b.querySelector('span').textContent = o ? 'Hide details' : 'View details'; b.querySelector('svg').style.transform = o ? 'rotate(180deg)' : ''; }
   });
 }
 
@@ -353,7 +353,8 @@ export function placeSwellScroll() {
 // Owner decision (Dec 15): placeholder numbers demonstrate the card where no live source is connected yet.
 // Labeled Sample on screen (owner decision, Dec 19: no accurate live vessel source without an AIS relay). Active notices stay live (NWS).
 // Explained in the info popover and in docs/explore-v14.md.
-const MARINE_SAMPLE = { total: 18, ferries: 6, types: [['Ferries', 6], ['Tugs & towing', 4], ['Cargo', 2], ['Other known types', 3], ['Unclassified', 3]] };
+// Sample values and categories from the Marine Activity spec (Dec 19): ferries are a subset of vessels reported.
+const MARINE_SAMPLE = { total: 18, ferries: 6, types: [['Ferries', 6], ['Tugs and towing vessels', 4], ['Cargo vessels', 3], ['Pleasure craft', 3], ['Other known vessels', 1], ['Unclassified', 1]] };
 function marineHTML(p) {
   const marine = (S.alerts || []).filter(isMarineAlert); // same filter as the Marine notices view it opens
   const nState = S.alerts === undefined ? ['…', 'Marine notices loading'] : S.alerts === false ? ['—', 'Marine notices could not be loaded'] : [String(marine.length), `${marine.length} active marine notice${marine.length === 1 ? '' : 's'}, live from NWS`];
@@ -362,8 +363,9 @@ function marineHTML(p) {
     <div class="counts"><div><strong>${MARINE_SAMPLE.total}</strong><span>Vessels reported</span><span class="badge smp">Sample</span></div><div><strong>${MARINE_SAMPLE.ferries}</strong><span>Ferries</span><span class="badge smp">Sample</span></div>
       <button id="m-notices" aria-label="${nState[1]}. Open marine notices"><strong>${nState[0]}</strong><span>Active notices ›</span></button></div>
     <button class="linkrow" id="m-toggle" aria-expanded="false" aria-controls="m-types" style="border-top:0;padding:8px 0;min-height:44px"><span>View details</span>${svgSm(I.down, 16)}</button>
-    <div id="m-types" hidden><table class="wtable" aria-label="Sample vessel types">${MARINE_SAMPLE.types.map(([n, v]) => `<tr><td style="text-align:left">${n}</td><td style="text-align:right;font-weight:600">${v}</td></tr>`).join('')}</table></div>
-    <p class="note">Vessel counts are sample numbers for testing, not live traffic. Active notices are live from NWS.</p>`;
+    <div id="m-types" hidden><table class="wtable mtypes" aria-label="Vessel types, sample numbers"><thead><tr><th scope="col" style="text-align:left">Vessel type</th><th scope="col" style="text-align:right">Reported</th></tr></thead><tbody>${MARINE_SAMPLE.types.map(([n, v]) => `<tr><td style="text-align:left">${n}</td><td style="text-align:right;font-weight:600">${v}</td></tr>`).join('')}<tr class="tot"><td style="text-align:left">Total</td><td style="text-align:right;font-weight:700">${MARINE_SAMPLE.types.reduce((a, [, v]) => a + v, 0)}</td></tr></tbody></table></div>
+    <p class="note">Based on available AIS reports. Not all vessels are represented.</p>
+    <p class="note"><span class="badge smp">Sample</span> Vessel numbers are sample values for testing, not live traffic, so no update time is shown. Active notices are live from NWS.</p>`;
 }
 
 // ---------------- Nearby & sources ----------------

@@ -293,14 +293,18 @@ function sectionInfo(k) {
   dlg.showModal();
 }
 function marineInfo() {
+  // What the ⓘ must explain (Marine Activity spec, Dec 19): sources, method, coverage, reporting delays, limitations.
   const dlg = $('#dlg');
   dlg.innerHTML = `<div class="ovh"><h2>About Marine Activity</h2><button class="x" aria-label="Close">${I.close}</button></div>
-    <p class="sub">Vessels reported: unique vessels reporting in the named waterway over the last 15 minutes. Ferries are a subset of that total, and the vessel types add up to it. In this testing prototype these numbers are placeholders that show how the card works; they are not real reports.</p>
-    <p class="sub">Live sources planned: AIS vessel reports, ferry schedules and real-time feeds (NYC Ferry, Staten Island Ferry, NY Waterway, Governors Island), and Coast Guard Broadcast and Local Notices to Mariners.</p>
-    <p class="sub">Not all vessels carry AIS or transmit continuously. No reports does not mean no vessels. Counts are never a safety rating.</p>
-    <p class="sub">Active notices are live NWS alerts for this area and link to Notifications.</p>`;
+    <p class="sub"><b>In this test:</b> vessel numbers are sample values that show how the card works. They are not real reports. Active notices are live NWS alerts.</p>
+    <p class="sub"><b>Vessels reported:</b> unique vessels reporting by AIS in the named waterway over the last 15 minutes. Ferries are a subset of that total, and the vessel types add up to it.</p>
+    <p class="sub"><b>Coverage and delays:</b> AIS reaches the app with a delay of a few minutes, and coverage varies by waterway. Many small craft, including kayaks, do not carry AIS, and some vessels transmit only now and then.</p>
+    <p class="sub"><b>Ferries:</b> counted from AIS reports. Published ferry schedules are planned service, not observed vessels, and are never counted as traffic.</p>
+    <p class="sub"><b>Active notices:</b> live NWS marine alerts for this area, counted the same way as the Marine notices list they open. Coast Guard Broadcast and Local Notices to Mariners will be added.</p>
+    <p class="sub">No reports does not mean no vessels. Counts are not a safety rating, and the app never predicts where vessels will be.</p>`;
   dlg.querySelector('.x').onclick = () => dlg.close(); dlg.showModal();
 }
+
 
 // ---------- map handlers ----------
 onMap('station', (s) => { closePlace(); set({ focus: { kind: 'station', id: s.id, name: shortName(s.name), sub: `NOAA current station ${s.id}`, lat: s.lat, lon: s.lon }, sheet: S.sheet === 'map' ? 'partial' : S.sheet }); });

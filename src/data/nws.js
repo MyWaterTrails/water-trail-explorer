@@ -57,14 +57,25 @@ export async function hourlyText(pt) {
   });
 }
 
-/** Marine-relevant NWS alerts: one filter for the Marine Activity count and the Notifications view it opens. */
-export const isMarineAlert = (a) => /marine|small craft|gale|storm|hurricane|tropical|coastal|flood|fog|surf|freezing spray|special marine|tsunami|rip current|low water|hazardous seas|waterspout/i.test(a.event || '');
+/** Marine-relevant NWS alerts: one filter for the Marine Activity count and the Marine notices view it opens.
+ *  Exact NWS event names with Marine, Shore, Coast or Storm scope in the MWT Notification Mapping (v1.1, accepted rules;
+ *  plus the v1.2 marine gap rows). Land products (Flood Warning, Winter Storm Warning, Heat Advisory) stay out. */
+export const MARINE_EVENTS = new Set([
+  'Special Marine Warning', 'Gale Warning', 'Gale Watch', 'Storm Warning', 'Storm Watch', 'Hurricane Force Wind Warning', 'Hurricane Force Wind Watch',
+  'Heavy Freezing Spray Warning', 'Heavy Freezing Spray Watch', 'Small Craft Advisory', 'Dense Fog Advisory', 'Freezing Spray Advisory', 'Low Water Advisory',
+  'Marine Weather Statement', 'Hazardous Seas Warning', 'Hazardous Seas Watch', 'Brisk Wind Advisory',
+  'Coastal Flood Warning', 'Coastal Flood Watch', 'Coastal Flood Advisory', 'Coastal Flood Statement',
+  'High Surf Warning', 'High Surf Advisory', 'Rip Current Statement', 'Beach Hazards Statement',
+  'Hurricane Warning', 'Hurricane Watch', 'Tropical Storm Warning', 'Tropical Storm Watch', 'Storm Surge Warning', 'Storm Surge Watch', 'Hurricane Local Statement', 'Extreme Wind Warning',
+  'Tsunami Warning', 'Tsunami Watch', 'Tsunami Advisory', 'Tsunami Information Statement',
+].map((x) => x.toLowerCase()));
+export const isMarineAlert = (a) => MARINE_EVENTS.has(String(a.event || '').trim().toLowerCase());
 /** Official NWS alert type from the event name (NWS terms, not ours), most serious first. */
 export const NWS_LEVELS = ['Warning', 'Watch', 'Advisory', 'Statement', 'Information'];
 export const nwsLevel = (ev = '') => /warning/i.test(ev) ? 'Warning' : /watch/i.test(ev) ? 'Watch' : /advisory/i.test(ev) ? 'Advisory' : /statement/i.test(ev) ? 'Statement' : 'Information';
 
 export async function alerts(lat, lon) {
-  const j = await getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: H });
+  const j = await getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}&status=actual`, { headers: H });
   return (j.features || []).map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
 }
 
