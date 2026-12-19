@@ -75,7 +75,9 @@ export function timeChart(host, o) {
   // today's past: dimmed, still scrubbable (owner decision, Dec 17, as in Apple Weather)
   if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) el('rect', { x: PADL, y: top - 6, width: X(o.nowT) - PADL, height: bot - top + 6, fill: 'var(--surface)', opacity: 0.5, class: 'past', 'pointer-events': 'none' }, svg);
   if (o.nowT && o.nowT > o.t0 && o.nowT < o.t1) el('line', { x1: X(o.nowT), x2: X(o.nowT), y1: top - 6, y2: bot, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0.55, class: 'nowline' }, svg);
-  // event dots
+  // event dots, then their labels. Labels never overlap (owner feedback, Dec 19; review "event label collisions"): each
+  // label is placed in time order and, if it would touch one already placed, moves a row further from its dot.
+  const labels = [];
   for (const d of o.dots || []) {
     if (d.t < o.t0 || d.t > o.t1) continue;
     const cx = X(d.t), cy = Y(clamp(d.v, o.yMin, o.yMax));
@@ -83,11 +85,27 @@ export function timeChart(host, o) {
     if (d.label) el('title', {}, c, d.label);
     // event time at the dot, value on the other side (owner decision, Dec 18, as in Tide Guide and Tideline)
     if (o.eventTimes && d.time) {
-      const lx = clamp(cx, PADL + 20, W - PADR - 20), up = d.up ?? d.v >= 0, past = o.nowT && d.t < o.nowT ? { opacity: 0.5 } : {};
+      const up = d.up ?? d.v >= 0, past = o.nowT && d.t < o.nowT ? { opacity: 0.5 } : {};
       if (past.opacity) c.setAttribute('opacity', 0.5);
-      el('text', { x: lx, y: up ? cy - 10 : cy + 19, 'text-anchor': 'middle', class: 'evt', ...past }, svg, d.time);
-      if (d.val) el('text', { x: lx, y: up ? cy + 17 : cy - 9, 'text-anchor': 'middle', class: 'evv', ...past }, svg, d.val);
+      labels.push({ cx, cy, out: up ? -1 : 1, text: d.time, cls: 'evt', fs: 12, past });
+      if (d.val) labels.push({ cx, cy, out: up ? 1 : -1, text: d.val, cls: 'evv', fs: 11, past });
     }
+  }
+  const placed = [], ROW = 14, GAP = 3, cw = (t, fs) => t.length * fs * 0.64 + 2;
+  // the FLOOD / EBB corner labels count as taken space
+  if (o.topLabel) { const w = cw(o.topLabel[0], 12); placed.push({ x0: W - PADR - w, x1: W - PADR, y0: top - 26, y1: top - 12 }); }
+  if (o.botLabel) { const w = cw(o.botLabel[0], 12); placed.push({ x0: W - PADR - w, x1: W - PADR, y0: bot - 16, y1: bot - 2 }); }
+  const free = (b) => !placed.some((q) => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0);
+  for (const L of labels.sort((a, b) => a.cx - b.cx || (a.cls === 'evt' ? -1 : 1))) {
+    const w = cw(L.text, L.fs), x = clamp(L.cx, PADL + w / 2, W - PADR - w / 2);
+    const at = (side, lane) => { const base = side < 0 ? L.cy - 10 - lane * ROW : L.cy + (L.cls === 'evt' ? 19 : 17) + lane * ROW; return { x0: x - w / 2 - GAP, x1: x + w / 2 + GAP, y0: base - L.fs, y1: base + 2, base }; };
+    // own side first, then the other side of the dot, then one row further out on each side
+    const tries = [[L.out, 0], [-L.out, 0], [L.out, 1], [-L.out, 1], [L.out, 2]];
+    let box = null;
+    for (const [side, lane] of tries) { const b = at(side, lane); if (b.y0 >= 0 && b.y1 <= H && free(b)) { box = b; break; } }
+    box = box || at(L.out, 0);
+    placed.push(box);
+    el('text', { x, y: box.base, 'text-anchor': 'middle', class: L.cls, ...L.past }, svg, L.text);
   }
   // time axis (charts without event times: wind, rain, weather)
   if (!o.eventTimes) {

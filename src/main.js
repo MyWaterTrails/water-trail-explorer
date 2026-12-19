@@ -103,12 +103,14 @@ const NOTICE_EXAMPLES = [
   { cls: 'adv', label: 'Advisory', type: 'Aid to navigation', title: 'Erie Basin Entrance Light 2 extinguished', sum: 'Reported to the Coast Guard, not yet verified. Mariners are urged to use caution in the area.', when: 'Since Mon, Nov 23 · until further notice', where: 'Erie Basin, Red Hook, Brooklyn', src: 'US Coast Guard Sector New York · BNM 0573-26' },
   { cls: 'inf', label: 'Information', type: 'Bridge', title: 'Pulaski Bridge out of service', sum: 'The drawbridge is out of service after a truck hit one of its warning gates. No estimated return to service.', when: 'Since Tue, Nov 17 · until further notice', where: 'Newtown Creek, between Brooklyn and Queens', src: 'US Coast Guard Sector New York · BNM 0566-26' },
 ];
-const exampleCard = (e) => `<article class="notice lv-${e.cls} example"><div class="lvl"><span class="lic" aria-hidden="true">${e.cls === 'inf' ? 'i' : '!'}</span>${e.label} · ${esc(e.type)}</div>
+const exampleCard = (e) => `<article class="notice lv-${e.cls} example" aria-label="Sample data: ${esc(e.title)}"><div class="lvl"><span class="lic" aria-hidden="true">${e.cls === 'inf' ? 'i' : '!'}</span>${e.label} · ${esc(e.type)}<span class="badge smpl">Sample data</span></div>
     <h3>${esc(e.title)}</h3><p class="sum">${esc(e.sum)}</p><p class="meta">${esc(e.when)}<br>${esc(e.where)}</p><p class="src">${esc(e.src)}</p></article>`;
 function examplesHTML() {
   if (!EXAMPLES_ON) return '';
-  return `<h2 style="font-size:17px;margin:22px 0 4px">Example notices</h2>
-    <p class="sub">Recent real notices, one for each level, so you can see how they look. Shown as of Dec 18 and not checked since: for what is in effect now, see the alerts above and the Coast Guard.</p>${NOTICE_EXAMPLES.map(exampleCard).join('')}`;
+  // directly under the Notifications title, each card badged Sample data (owner decision, Dec 19)
+  return `<div class="exhead"><h2 style="font-size:17px;margin:14px 0 4px">Example notices</h2><span class="badge smpl">Sample data</span></div>
+    <p class="sub">Recent real notices, one for each level, so you can see how they look. Shown as of Dec 18 and not checked since: for what is in effect now, see the live alerts below and the Coast Guard.</p>${NOTICE_EXAMPLES.map(exampleCard).join('')}
+    <h2 style="font-size:17px;margin:22px 0 4px">${'Live from NWS'}</h2>`;
 }
 function notificationsHTML(marineOnly = false) {
   const all = S.alerts || [], al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
@@ -116,8 +118,9 @@ function notificationsHTML(marineOnly = false) {
   return `<button class="back" id="n-back">‹ Explore</button><h1>${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
     <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} and the harbor. Live from the National Weather Service.</p>
     ${marineOnly && others > 0 ? `<button class="linkrow" id="n-all"><span>Show all NWS alerts (${all.length})</span></button>` : ''}
+    ${examplesHTML()}
     ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p></div>' : S.alerts === undefined ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
-    ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}${examplesHTML()}`;
+    ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }
 
 // ---------- map controls ----------
