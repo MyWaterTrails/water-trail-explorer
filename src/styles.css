@@ -425,3 +425,4 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .mft tbody th{color:var(--ink);white-space:nowrap}
 .mft .num{text-align:right;white-space:nowrap}
 .mft tr.sel th,.mft tr.sel td{background:#244739;font-weight:700}
+.note.msplit{margin:6px 0 0}

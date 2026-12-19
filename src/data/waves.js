@@ -4,6 +4,9 @@
 //  2. NDBC buoy 44065, New York Harbor Entrance (observed). Actual · Point, about 15 nmi outside the Narrows.
 //     Read through the NERACOOS ERDDAP server.
 //  3. NWS marine zone forecast text for New York Harbor (ANZ338), which states waves in words.
+//  4. Open-Meteo Marine API (owner decision, Dec 19): hourly wave model output (NOAA GFS-Wave, DWD, ECMWF and others,
+//     "best match") for the nearest sea cell, with swell and wind waves separated. Model ≈ · Area. Free without a key
+//     for non-commercial use; a commercial MWT would need Open-Meteo's paid plan. Data licence CC BY 4.0 (attribution).
 // Wave Energy (owner decision, Dec 19; MWT-035): energy in one wavelength per metre of wave crest, in kJ, the
 // convention Surf-Forecast's published kJ values follow: E = rho g^2 H^2 T^2 / (16 pi) = 1.962 * H^2 * T^2 kJ, with
 // H the wave height in metres and T the period in seconds (seawater 1025 kg/m3, g 9.81 m/s2). Checked against six
@@ -60,4 +63,20 @@ export async function buoy44065() {
     if (!last) return null;
     return { t: Date.parse(last.time), hFt: last.WVHT * 3.28084, dpd: last.DPD, apd: last.APD, from: last.MWD, wtF: last.WTMP != null ? (last.WTMP * 9) / 5 + 32 : null, name: 'NDBC 44065 New York Harbor Entrance', lat: 40.369, lon: -73.703 };
   });
+}
+
+/** Open-Meteo wave model for a place (owner decision, Dec 19): the nearest sea cell, hourly. Heights in feet. Returns
+ *  null when the model has no values there, so the caller falls back to the NWS grid. */
+export async function openMeteoWaves(loc) {
+  const v = 'wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height,wind_wave_period';
+  const raw = await cached(`mwt14-om1-${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`, 3600e3, () =>
+    getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat.toFixed(4)}&longitude=${loc.lon.toFixed(4)}&hourly=${v}&timeformat=unixtime&timezone=GMT&forecast_days=8&cell_selection=sea`));
+  const h = raw && raw.hourly;
+  if (!h || !Array.isArray(h.time)) return null;
+  const M = 3.28084, map = (a, f = (x) => x) => new Map(h.time.map((t, i) => [t * 1000, a && a[i] != null ? f(a[i]) : null]));
+  const g = { waveH: map(h.wave_height, (x) => x * M), waveP: map(h.wave_period), waveD: map(h.wave_direction),
+    swellH: map(h.swell_wave_height, (x) => x * M), swellP: map(h.swell_wave_period), swellD: map(h.swell_wave_direction), windH: map(h.wind_wave_height, (x) => x * M) };
+  if (![...g.waveH.values()].some((x) => x != null)) return null;
+  const cell = { lat: +raw.latitude, lon: +raw.longitude }, dist = nmBetween(loc, cell);
+  return { g, src: 'om', at: { name: 'Open-Meteo wave model', lat: cell.lat, lon: cell.lon, here: dist < 0.3, dist, dir: bearing(loc, cell) } };
 }
