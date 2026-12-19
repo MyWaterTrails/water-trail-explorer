@@ -337,7 +337,7 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .ghead.swh h2{display:flex;align-items:center;gap:8px}.ghead.swh h2 svg{width:22px;height:22px}
 .badge{border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-size:11px;color:var(--muted);white-space:nowrap}
 .swsub{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:2px 0 10px;border-bottom:1px solid var(--border)}
-.swm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:12px 0 6px}
+.swm{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:12px 0 6px}
 .swm>div{display:flex;flex-direction:column;gap:6px;min-width:0}.swm span{font-size:12px;color:var(--muted)}
 .swm strong{font-size:16px;font-weight:700;white-space:nowrap}
 .swwrap{position:relative;margin-top:6px}.swchart{display:block;width:100%;height:auto}
@@ -386,3 +386,17 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 
 .wline{margin:12px 0 0;font-size:15px;line-height:1.55;color:var(--ink)}.wline strong{font-weight:inherit}
 .wsep{color:var(--muted)}
+.swbuoy{display:flex;flex-direction:column;gap:2px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line2,#2B4A63);font-size:15px}
+/* Notice card levels, from the Figma "Notice card" component (onLight / onDark) */
+.notice .lvl{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+.notice .lic{flex:none;width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;text-transform:none}
+.notice .sum{font-size:14px;color:var(--nt-body,var(--ink))}.notice .meta{font-size:13px;font-weight:500;color:var(--nt-body,var(--ink))}.notice .src{font-size:12px;color:var(--nt-body,var(--ink));opacity:.85}
+.notice details.full summary{font-size:13px;font-weight:600;color:var(--nt-acc);cursor:pointer;margin-top:6px}
+.notice.lv-warn{--nt-acc:#621717;--nt-body:#411E1D;background:#FDECEB;border-color:#C36261}.lv-warn .lic{background:#C36261}
+.notice.lv-adv{--nt-acc:#866206;--nt-body:#3B2F17;background:#FFF3D8;border-color:#866206}.lv-adv .lic{background:#B08425}
+.notice.lv-inf{--nt-acc:#1C6D9C;--nt-body:#184569;background:#DBEEFC;border-color:#4284B0}.lv-inf .lic{background:#4284B0}
+[data-theme=dark] .notice.lv-warn{--nt-acc:#FF969E;--nt-body:#DCE5E5;background:#621717;border-color:#C36261}
+[data-theme=dark] .notice.lv-adv{--nt-acc:#FFDC70;--nt-body:#DCE5E5;background:#634800;border-color:#D6AA4F}
+[data-theme=dark] .notice.lv-inf{--nt-acc:#79D1FF;--nt-body:#DCE5E5;background:#184569;border-color:#61A3D0}
+.notice[class*=lv-] .lvl{color:var(--nt-acc)}.notice[class*=lv-] h3{font-size:16px;color:var(--nt-title,inherit)}
+[data-theme=dark] .notice[class*=lv-] h3{color:#F7F9F8}

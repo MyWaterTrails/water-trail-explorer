@@ -76,11 +76,26 @@ function route() {
 }
 addEventListener('hashchange', route);
 
+// Notice card (owner decision, Dec 19): Figma component "Notice card" (Level Warning / Advisory / Information).
+// The level comes from the NWS alert name paddlers already know; the no-alerts state and the forecast stay neutral.
+const noticeLevel = (ev = '') => (/warning/i.test(ev) ? ['warn', 'Warning'] : /advisory|watch/i.test(ev) ? ['adv', 'Advisory'] : ['inf', 'Information']);
+const LV_ORDER = ['warn', 'adv', 'inf']; // most serious first
+const nwsPart = (desc, key) => { const m = (desc || '').match(new RegExp('\\*\\s*' + key + '\\.\\.\\.([\\s\\S]*?)(?=\\n\\s*\\n\\s*\\*|$)')); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; };
+function noticeCard(a) {
+  const [cls, label] = noticeLevel(a.event);
+  const what = nwsPart(a.desc, 'WHAT') || (a.desc || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+  const where = nwsPart(a.desc, 'WHERE');
+  const until = a.ends ? new Date(a.ends).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'further notice';
+  return `<article class="notice lv-${cls}"><div class="lvl"><span class="lic" aria-hidden="true">${cls === 'inf' ? 'i' : '!'}</span>${label} · ${esc(a.event)}</div>
+    <h3>${esc(a.event)}</h3>${what ? `<p class="sum">${esc(what)}</p>` : ''}
+    <p class="meta">Until ${esc(until)}${where ? `<br>${esc(where)}` : ''}</p><p class="src">${esc(a.sender || 'National Weather Service')}</p>
+    ${a.desc && a.desc.replace(/\s+/g, ' ').trim().length > what.length + 20 ? `<details class="full"><summary>Full alert</summary><p>${esc(a.desc)}</p></details>` : ''}</article>`;
+}
 function notificationsHTML() {
   const al = S.alerts || [];
   return `<button class="back" id="n-back">‹ Explore</button><h1>Notifications</h1>
     <p class="sub">Active NWS alerts for ${esc(S.ref.name)} and the harbor. Live from the National Weather Service.</p>
-    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p></div>' : al.length ? al.map((a) => `<article class="notice"><div class="tag">${esc(a.severity || '')} · ${esc(a.event)}</div><h3>${esc(a.headline || a.event)}</h3><p>${esc((a.desc || '').slice(0, 700))}</p><p>Until ${a.ends ? esc(new Date(a.ends).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' })) : 'further notice'}</p></article>`).join('') : '<div class="notice"><h3>No active alerts</h3><p>The National Weather Service has no active alerts for this area right now.</p></div>'}
+    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p></div>' : al.length ? [...al].sort((x, y) => LV_ORDER.indexOf(noticeLevel(x.event)[0]) - LV_ORDER.indexOf(noticeLevel(y.event)[0])).map(noticeCard).join('') : '<div class="notice"><h3>No active alerts</h3><p>The National Weather Service has no active alerts for this area right now.</p></div>'}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }
 

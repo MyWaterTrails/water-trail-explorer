@@ -126,7 +126,7 @@ async def install(pg, mode='up'):
         elif '/forecast/hourly' in u: body = hourly()
         elif '/gridpoints/' in u:
             x, y = map(int, re.search(r'/OKX/(\d+),(\d+)', u).groups()); body = grid(x, y, marine=(y < 27))  # only open-bay cells carry waves
-        elif '/alerts/active' in u: body = {"features": [{"properties": {"id": "a1", "event": "Small Craft Advisory", "headline": "Small Craft Advisory until 6 PM", "description": "Winds 20 to 25 kt with gusts to 30 kt. Test fixture.", "severity": "Minor", "ends": iso(H0 + dt.timedelta(hours=8))}}]}
+        elif '/alerts/active' in u: body = {"features": [{"properties": {"id": "a1", "event": "Small Craft Advisory", "headline": "Small Craft Advisory until 6 PM", "description": "* WHAT...Winds 20 to 25 kt with gusts to 30 kt. Test fixture.\n\n* WHERE...New York Harbor.\n\n* WHEN...Until 6 PM.", "severity": "Minor", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=8))}}, {"properties": {"id": "a2", "event": "Gale Warning", "headline": "Gale Warning", "description": "Test fixture gale.", "severity": "Moderate", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=8))}}, {"properties": {"id": "a3", "event": "Marine Weather Statement", "headline": "Fog", "description": "Test fixture fog.", "severity": "Minor", "senderName": "NWS Upton NY", "ends": iso(H0 + dt.timedelta(hours=3))}}]}
         elif '/zones/forecast/ANZ338' in u: body = {"properties": {"updated": iso(H0), "periods": [{"name": "Today", "detailedForecast": "W winds 15 to 20 kt. Waves 1 to 2 ft. Test fixture."}]}}
         else: return await route.abort()
         await route.fulfill(status=200, content_type='application/geo+json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
