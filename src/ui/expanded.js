@@ -66,7 +66,7 @@ export function renderExpanded(force) {
   const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
   if (mz === undefined) ensureMarine(p);
   if (ov === undefined) ensureWaves(HARBOR_ENTRANCE, false);
-  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, !!w, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, (S.alerts || []).length, !!S.zone, S.net.offline].join('|');
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, !!w, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.ref.id, Array.isArray(S.alerts) ? S.alerts.filter(isMarineAlert).length : String(S.alerts), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, !!S.zone, S.net.offline].join('|');
   if (!force && s2 === sig) return; sig = s2;
   const scroll = $('#exp').scrollTop;
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;
@@ -116,7 +116,7 @@ function curSourceNote(p, st) {
   const cr = currentReading(viewT(), p), k = cr.primary && cr.primary.src && cr.primary.src.kind;
   if (k !== 'model') return '';
   // below the chart or list, like every note (owner decision, Dec 19)
-  return `<p class="note srcdiff">This ${S.tideView === 'list' ? 'list' : 'chart'} is NOAA ${esc(shortName(st.name))} station, ${fmtDist(nm(p, st))} away. The current at the top (≈) is the NOAA harbor model at this point, so the two can differ.</p>`;
+  return `<p class="note srcdiff">NOAA predictions are for ${esc(shortName(st.name))}, ${fmtDist(nm(p, st))} away. The harbor model estimate (≈) at your location may differ.</p>`;
 }
 function tidalBody(p, st, nt, seg) {
   if (S.tideView === 'list') return `<div class="ghead"><div class="gh"><h2>Tidal Conditions</h2><button class="iconbtn" data-info="tidal" aria-label="About Tidal Conditions">${I.info}</button></div>${seg}</div>${eventList(st, nt)}${curSourceNote(p, st)}`;
@@ -228,6 +228,18 @@ function wxSummary(w) {
   }
   return sumHTML(out);
 }
+function rainWindows(hours) {
+  const groups = [];
+  for (const t of hours) {
+    const last = groups[groups.length - 1];
+    if (last && last.end === t) last.end += HOUR;
+    else groups.push({start: t, end: t + HOUR});
+  }
+  if (groups.length > 3) return 'at several times';
+  return groups.map(({start,end}) => end - start === HOUR
+    ? 'around ' + hourLabel(start)
+    : hourLabel(start) + ' to ' + hourLabel(end)).join(' and ');
+}
 function rainSummary(w) {
   const g = w.g, ah = aheadHrs(), out = [];
   if (S.day === 0) { const pp = valueAt(g.pop, nowHr()), q = valueAt(g.qpf, nowHr()); if (pp != null) out.push(`<strong>Now</strong> ${Math.round(pp)}% chance${q > 0.004 ? `, ${q.toFixed(2)} in` : ''}`); }
@@ -239,7 +251,7 @@ function rainSummary(w) {
   const wet = ah.filter((h) => (valueAt(g.qpf, h) ?? 0) > 0.004 || (valueAt(g.pop, h) ?? 0) >= 30), peak = pops.length ? Math.round(Math.max(...pops)) : null;
   if (!pops.length && !known.length) out.push(`<strong>${esc(dayWord())}</strong> no rain forecast available`);
   else if (!wet.length) out.push(`<strong>${esc(dayWord())}</strong> ${peak ? `chance up to ${peak}%` : pops.length ? '0% chance' : 'chance not available'}, ${amt}`);
-  else out.push(`<strong>${esc(dayWord())}</strong> rain possible ${hourLabel(wet[0])} to ${hourLabel(wet[wet.length - 1] + HOUR)}, ${peak != null ? `chance up to ${peak}%` : 'chance not available'}, ${amt}`);
+  else out.push(`<strong>${esc(dayWord())}</strong> rain possible ${rainWindows(wet)}, ${peak != null ? `chance up to ${peak}%` : 'chance not available'}, ${amt}`);
   return sumHTML(out);
 }
 // Day or night icon from this place's own sunrise and sunset, not NWS's fixed 6 AM to 6 PM split (owner request, Dec 19)
@@ -452,15 +464,15 @@ export function placeSwellScroll() {
 const MARINE_SAMPLE = { total: 18, ferries: 6, types: [['Ferries', 6], ['Tugs and towing vessels', 4], ['Cargo vessels', 3], ['Pleasure craft', 3], ['Other known vessels', 1], ['Unclassified', 1]] };
 function marineHTML(p) {
   const marine = (S.alerts || []).filter(isMarineAlert); // same filter as the Marine notices view it opens
-  const nState = S.alerts === undefined ? ['…', 'Marine notices loading'] : S.alerts === false ? ['—', 'Marine notices could not be loaded'] : [String(marine.length), `${marine.length} active marine notice${marine.length === 1 ? '' : 's'}, live from NWS`];
+  const nState = S.alerts == null ? ['…', 'Marine notices loading'] : S.alerts === false ? ['—', 'Marine notices could not be loaded'] : [String(marine.length), `${marine.length} active marine notice${marine.length === 1 ? '' : 's'}, live from NWS`];
   return `<div class="ghead"><h2>Marine Activity</h2><button class="iconbtn" id="m-info" aria-label="About Marine Activity">${I.info}</button></div>
-    <div class="mctx"><b>${esc(p.sub ? p.sub.split(' · ')[0] : 'New York Harbor')}</b><span>Last 15 minutes</span></div>
+    <div class="mctx"><b>${esc(p.kind === 'place' && p.sub ? p.sub.split(' · ')[0] : p.name)}</b><span>Last 15 minutes</span></div>
     <div class="counts"><div><strong>${MARINE_SAMPLE.total}</strong><span>Vessels reported</span><span class="badge smp">Sample</span></div><div><strong>${MARINE_SAMPLE.ferries}</strong><span>Ferries</span><span class="badge smp">Sample</span></div>
-      <button id="m-notices" aria-label="${nState[1]}. Open marine notices"><strong>${nState[0]}</strong><span>Active notices ›</span></button></div>
+      <button id="m-notices" aria-label="${nState[1]} for ${esc(S.ref.name)}. Open marine notices"><strong>${nState[0]}</strong><span>Active notices ›</span></button></div>
     <button class="linkrow" id="m-toggle" aria-expanded="false" aria-controls="m-types" style="border-top:0;padding:8px 0;min-height:44px"><span>View details</span>${svgSm(I.down, 16)}</button>
     <div id="m-types" hidden><table class="wtable mtypes" aria-label="Vessel types, sample numbers"><thead><tr><th scope="col" style="text-align:left">Vessel type</th><th scope="col" style="text-align:right">Reported</th></tr></thead><tbody>${MARINE_SAMPLE.types.map(([n, v]) => `<tr><td style="text-align:left">${n}</td><td style="text-align:right;font-weight:600">${v}</td></tr>`).join('')}<tr class="tot"><td style="text-align:left">Total</td><td style="text-align:right;font-weight:700">${MARINE_SAMPLE.types.reduce((a, [, v]) => a + v, 0)}</td></tr></tbody></table></div>
-    <p class="note">Based on available AIS reports. Not all vessels are represented.</p>
-    <p class="note"><span class="badge smp">Sample</span> Vessel numbers are sample values for testing, not live traffic, so no update time is shown. Active notices are live from NWS.</p>`;
+    <p class="note">NWS notices for ${esc(S.ref.name)} · Reference launch</p>
+    <p class="note"><span class="badge smp">Sample</span> Vessel counts are examples, not live traffic. AIS coverage varies.</p>`;
 }
 
 // ---------------- Nearby & sources ----------------
@@ -532,6 +544,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   const now = S.day === 0 ? Date.now() : null;
   // current
   const cc = $('#p-current .ch');
+  if (cc && !st) cc.innerHTML = '<p class="note" role="status">' + (S.currentIndexFailed ? 'Current stations unavailable.' : S.cst ? 'No nearby current station.' : 'Loading current stations…') + '</p>';
   if (cc && st) {
     const pr = pred(st);
     if (pr && st.type === 'H' && pr.series.some((e) => e.t >= d0 && e.t <= d1)) {
@@ -544,19 +557,20 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         aria: 'Current through the day. Use arrow keys to inspect by hour.', initial: null,
         summary: () => { const fl = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Peak Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Peak Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; },
         readout: (t) => { const c = currentAt(st, pr, t); if (!c) return { a: '—' }; return { v: c.type === 'ebb' ? -c.kt : c.kt, a: c.type === 'slack' ? slackName(pr.events, c.event) : `${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.estimated ? '≈' : ''}${c.kt.toFixed(1)} kt`, b: c.dir != null ? `toward ${card(c.dir)} ${deg3(c.dir)}` : '' }; } });
-    } else if (pr && pr.events.length) {
+    } else if (pr && pr.events.some(e => e.t >= d0 && e.t < d1)) {
       const ev = pr.events.filter((e) => e.t >= d0 && e.t < d1);
       const mx = Math.max(1, Math.ceil(Math.max(1, ...ev.map((e) => Math.abs(e.v)))));
       timeChart(cc, { t0: d0, t1: d1, yMin: -mx, yMax: mx, yStep: mx > 2 ? 1 : 0.5, yFmt: (v) => Math.abs(v), unit: 'kt', height: 150, nowT: now, topLabel: ['FLOOD', 'var(--line)'], botLabel: ['EBB', 'var(--ebb)'],
         eventTimes: true, dots: ev.map((e) => ({ ...evDot(e), r: 4 })),
         snap: 60e3, readout: (t) => { const e = ev.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a), ev[0]); return e ? { v: e.v, a: e.ty === 'slack' ? slackName(ev, e) : `Max ${e.ty === 'flood' ? 'Flood' : 'Ebb'} ${Math.abs(e.v).toFixed(1)} kt`, b: 'published event ' + timeLabel(e.t) } : { a: '—' }; },
         summary: () => peakSummary(ev) });
-    } else cc.innerHTML = `<p class="note">${S.net.noaa === 'error' ? 'NOAA current predictions could not be loaded.' : 'Loading NOAA current predictions…'}</p>`;
+    } else cc.innerHTML = `<p class="note">${pr ? 'No current predictions for this date.' : S.net.noaa === 'error' ? 'NOAA current predictions could not be loaded.' : 'Loading NOAA current predictions…'}</p>`;
     const ctx = $('#slack-ctx');
     if (ctx && pr) { const ref = S.day === 0 ? Date.now() : d0; const ns = pr.events.find((e) => e.ty === 'slack' && e.t > ref); ctx.innerHTML = ns ? `Next slack <button class="go" style="border:0;background:none;padding:0 2px;color:var(--label);text-decoration:underline;min-height:32px" data-event="${ns.t}">${timeLabel(ns.t)}${ns.t >= d1 ? ' ' + weekday(ns.t) : ''}</button>, ${(ns.t - ref) < HOUR ? Math.max(1, Math.round((ns.t - ref) / 6e4)) + ' min' : Math.round((ns.t - ref) / HOUR * 10) / 10 + ' hr'} from ${S.day === 0 ? 'now' : 'midnight'}. Tap to show it on the map.` : ''; }
   }
   // tide
   const tc = $('#p-tide .ch');
+  if (tc && !nt) tc.innerHTML = '<p class="note" role="status">' + (S.tideIndexFailed ? 'Tide stations unavailable.' : S.tst ? 'No tide station available.' : 'Loading tide stations…') + '</p>';
   if (tc && nt) {
     const tp = tidePred(nt.s.id);
     if (tp) {
@@ -564,7 +578,8 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
       const hl = tp.hilo.filter((e) => e.t >= d0 && e.t < d1);
       const pts = ser.length > 10 ? ser : (() => { const a = []; for (let t = d0; t <= d1; t += 15 * 60e3) { const v = tideAt(tp, t); if (v) a.push({ t, v: v.h }); } return a; })();
       const vals = [...pts.map((e) => e.v), ...hl.map((e) => e.v)], lo = Math.min(0, Math.floor(Math.min(...vals))), hi = Math.ceil(Math.max(...vals)) + 1;
-      timeChart(tc, { t0: d0, t1: d1, yMin: lo, yMax: hi, yStep: hi - lo > 6 ? 2 : 1, unit: 'ft', height: 170, nowT: now, lines: [{ pts, color: 'var(--line)', fill: true }],
+      if (!pts.length && !hl.length) tc.innerHTML = '<p class="note">No tide predictions for this date.</p>';
+      else timeChart(tc, { t0: d0, t1: d1, yMin: lo, yMax: hi, yStep: hi - lo > 6 ? 2 : 1, unit: 'ft', height: 170, nowT: now, lines: [{ pts, color: 'var(--line)', fill: true }],
         eventTimes: true, dots: hl.map((e) => ({ t: e.t, v: e.v, color: 'var(--line)', up: e.type === 'H', time: shortTime(e.t), val: e.v.toFixed(1), label: `${e.type === 'H' ? 'High' : 'Low'} ${e.v.toFixed(1)} ft ${timeLabel(e.t)}` })), aria: 'Tide Height through the day',
         summary: () => hl.length ? `<strong>${hl.map((e) => `${e.type === 'H' ? 'High' : 'Low'} ${e.v.toFixed(1)} ft ${timeLabel(e.t)}`).slice(0, 2).join(' · ')}</strong><span>${hl.length > 2 ? '+' + (hl.length - 2) + ' more in List' : ''}</span>` : '',
         readout: (t) => { const v = tideAt(tp, t); return v ? { v: v.h, a: `${v.estimated ? '≈ ' : ''}${v.h.toFixed(1)} ft`, b: v.rising ? 'rising' : 'falling' } : { a: '—' }; } });

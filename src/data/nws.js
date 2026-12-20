@@ -76,7 +76,8 @@ export const nwsLevel = (ev = '') => /warning/i.test(ev) ? 'Warning' : /watch/i.
 
 export async function alerts(lat, lon) {
   const j = await getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}&status=actual`, { headers: H });
-  return (j.features || []).map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
+  if (!Array.isArray(j?.features)) throw new Error('Missing NWS alert collection');
+  return j.features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
 }
 
 /** Official NWS marine zone forecast text (ANZ338 New York Harbor). Waves in sheltered water are stated here. */

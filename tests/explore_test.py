@@ -486,11 +486,67 @@ async def data_states(p):
     ok('dark default: no page errors', not errs); await b.close()
 
 
+async def review_checks(p):
+    b, ctx, pg, errs = await open_page(p, 360, 780, 1)
+    pg.set_default_timeout(5000)
+    await pg.evaluate("window.__mwt.set({sheet:'expanded',day:1})")
+    await pg.wait_for_timeout(1200)
+    names = json.load(open('src/data/displayNames.json'))
+    places = json.load(open('src/data/places.json'))
+    for width in [360, 393, 430]:
+        await pg.set_viewport_size({'width': width, 'height': 800})
+        await pg.wait_for_timeout(300)
+        clipped = await pg.evaluate("""names => {
+          const h = document.querySelector('.exp-head h1'), title = h.textContent;
+          const clipped = names.filter(n => { h.textContent = n; return h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1; });
+          h.textContent = title;
+          return clipped;
+        }""", [names.get(x['id'], x['name']) for x in places])
+        ok(f'{width} all location titles fit', not clipped, clipped)
+    for sel in ['[data-info=tidal]', '[data-info=weather]', '[data-info=swell]', '#m-info']:
+        await pg.click(sel)
+        ok(sel + ' accessible heading', await pg.locator('#dlg').evaluate("d=>!!d.querySelector('#'+d.getAttribute('aria-labelledby'))?.innerText"))
+        await pg.keyboard.press('Escape')
+    for value, label in [('null', 'loading'), ('false', 'could not be loaded'), ('[]', '0 active')]:
+        await pg.evaluate("window.__mwt.set({alerts:" + value + "})")
+        await pg.wait_for_timeout(300)
+        actual = await pg.get_attribute('#m-notices', 'aria-label')
+        ok('Marine ' + label, label in actual, actual)
+    await pg.evaluate("""()=>{for(const w of Object.values(window.__mwt.S.wx)){
+        w.g.qpf=new Map([...w.g.temp.keys()].map(t=>[t,[9,17].includes(new Date(t).getHours())?0.1:0]));
+        w.g.pop=new Map([...w.g.temp.keys()].map(t=>[t,[9,17].includes(new Date(t).getHours())?80:0]));
+    }window.__mwt.set({atmoTab:'rain'})}""")
+    await pg.wait_for_timeout(600)
+    rain = ' '.join((await pg.inner_text('#g-weather')).split())
+    ok('Separate rain windows', 'around 9 AM and around 5 PM' in rain and '0.20 in' in rain, rain[-120:])
+    calls = []
+    async def alerts(route):
+        calls.append(route.request.url)
+        await route.fulfill(json={"features":[]}, headers={"Access-Control-Allow-Origin":"*"})
+    await pg.route('**/alerts/active**', alerts)
+    await pg.locator('#exp [data-place]').first.evaluate("b=>b.click()")
+    await pg.locator('#ov-place [data-a=ref]').evaluate("b=>b.click()")
+    await pg.wait_for_timeout(750)
+    ref = await pg.evaluate('window.__mwt.S.ref')
+    point = f"{ref['lat']:.4f},{ref['lon']:.4f}"
+    ok('New launch requests matching alerts', bool(calls) and point in calls[-1], calls)
+    await pg.evaluate("window.__mwt.set({focus:{kind:'water',id:'away',name:'Test inlet',lat:40.51,lon:-74.2},cst:[],tst:[]})")
+    await pg.wait_for_timeout(500)
+    ok('Current unavailable', 'No nearby current station' in await pg.inner_text('#p-current'))
+    ok('Tide unavailable', 'No tide station available' in await pg.inner_text('#p-tide'))
+    ok('Inspected water keeps notice coverage explicit', ref['name'] in await pg.inner_text('#g-marine'))
+    await pg.click('#m-notices')
+    await pg.wait_for_timeout(500)
+    ok('Notification destination names the same launch', ref['name'] in await pg.inner_text('#screen'))
+    ok('No browser errors', not errs, errs)
+    await b.close()
+
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
         for w, h, d in WIDTHS:
             if not only or str(w) in only: await checks(p, w, h, d)
+        if not only or 'review' in only: await review_checks(p)
         if not only or 'data' in only: await data_states(p)
     bad = [k for k, v in OUT.items() if not v]
     print(f'\n{len(OUT) - len(bad)}/{len(OUT)} passed (fixture data, not live NOAA/NWS)')
