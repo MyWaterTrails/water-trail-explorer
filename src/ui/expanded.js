@@ -10,6 +10,7 @@ import { valueAt, isMarineAlert } from '../data/nws.js';
 import { waveEnergyKJ, bearing as bearingTo } from '../data/waves.js';
 import { parseMarinePeriod, periodDay } from '../data/marine.js';
 import { sunTimes } from '../data/sun.js';
+import { moonPhase, nextFullOrNew, moonIcon } from '../data/moon.js';
 import { $, $$, esc, timeLabel, hourLabel, dateLabel, weekday, card, deg3, nm, fmtDist, HOUR, DAY, localMidnight, clamp, parts, wv as windV, windU, visV, distU, shortName } from '../util.js';
 
 let sig = '', A = null;
@@ -271,6 +272,13 @@ function acrossHTML(w) {
 }
 
 // ---------------- Secondary row ----------------
+/** Moon tile (owner decision, Dec 19, from tester feedback): phase and the next full or new moon, when the month's
+ *  biggest tides and strongest currents come. Calculated, no data source. */
+function moonTile(t) {
+  const m = moonPhase(t), nx = nextFullOrNew(t), soon = nx.t - t < 6.5 * 864e5;
+  const when = `${nx.kind} ${soon ? esc(weekday(nx.t)) : esc(dateLabel(nx.t))} ${timeLabel(nx.t)}`;
+  return `<div class="moon"><span class="lb">${moonIcon(m)}Moon</span><strong>${Math.round(m.illum * 100)}<small>%</small></strong><span class="s">${m.name}<br>${when}</span></div>`;
+}
 function secondaryHTML(p, w) {
   const t = S.t ?? (S.day === 0 ? Date.now() : dayStart() + 12 * HOUR), h = Math.floor(t / HOUR) * HOUR;
   const vis = w && !tidalOnly() ? valueAt(w.g.vis, h) : null;
@@ -278,7 +286,8 @@ function secondaryHTML(p, w) {
   const wt = S.water;
   return `<div class="sec">
     <div><span class="lb">${svgSm(I.eye, 15)}Visibility</span><strong>${vis != null ? (vis >= 10 ? Math.round(visV(10)) + '+' : visV(vis) < 1 ? visV(vis).toFixed(1) : Math.round(visV(vis))) + ` <small>${distU()}</small>` : '—'}</strong><span class="s">${vis != null ? 'NWS forecast' : tidalOnly() ? 'Forecast to 7 days' : w ? 'No forecast value' : 'Loading'}</span></div>
-    <div><span class="lb">${svgSm(I.sunset, 15)}Sunset</span><strong>${timeLabel(sun.set).replace(/ ?([AP]M)/, ' <small>$1</small>')}</strong><span class="s">Calculated</span></div>
+    <div><span class="lb">${svgSm(I.sunset, 15)}Sunset</span><strong>${timeLabel(sun.set).replace(/ ?([AP]M)/, ' <small>$1</small>')}</strong><span class="s">Sunrise ${timeLabel(sun.rise)}</span></div>
+    ${moonTile(t)}
     <div><span class="lb">${svgSm(I.therm, 15)}Water temp</span><strong>${wt ? Math.round(wt.f) + '<small>°F</small>' : '—'}</strong><span class="s">${wt ? `NOAA ${esc(wt.name)}, ${timeLabel(wt.t)}` : wt === false ? 'No recent reading' : 'Loading'}</span></div></div>`;
 }
 
@@ -484,7 +493,8 @@ function sourcesHTML(p, st, nt, w, wv) {
   li.push('Slack, maximum Flood and maximum Ebb come from the NOAA current station; High and Low from the NOAA tide station, MLLW. Slack is never inferred from High or Low.');
   li.push('Map arrows with ≈ come from the NOAA harbor model (NYOFS) where no NOAA current station is near, or are estimated between published times.');
   if (w) li.push('Wind is named by the direction it comes from. Rain (in) is the NWS amount per forecast period, spread evenly by hour; a dash means no forecast value, not zero.');
-  li.push('Sunset: calculated from the sun position.');
+  li.push('Sunset and sunrise: calculated from the sun position.');
+  li.push('Moon: calculated (Meeus, Astronomical Algorithms), about a minute from the U.S. Naval Observatory. Full and new moon bring the month\'s largest tides and strongest currents (spring tides), most of all when the moon is also closest to Earth.');
   // Data, Sources & Glossary (owner request, Dec 19): map key, sources and terms in one place; collapsed by default and
   // the safety line stays visible (owner decision, Dec 17). The map key moved here from the Layers panel.
   const place = (k, n) => `<span><span class="pmk place ${k}"><i></i></span>${n}</span>`;
@@ -493,6 +503,8 @@ function sourcesHTML(p, st, nt, w, wv) {
     ['Flood', 'Current flowing in from the sea, up the harbor and rivers.'], ['Ebb', 'Current flowing out toward the sea.'],
     ['Slack', 'The turn between Flood and Ebb, when the current is weakest. Slack before Flood and Slack before Ebb name which way it turns next.'],
     ['Peak Flood, Peak Ebb', 'The strongest predicted flow of the day in each direction.'],
+    ['Spring tide', 'The larger tides and stronger currents around each full and new moon. Not about the season.'],
+    ['Moon %', 'How much of the moon is lit. Waxing grows toward full; waning shrinks toward new.'],
     ['Tide Height', 'Water level above MLLW, the average of the lower low tides. High and Low are the turning points.'],
     ['Predicted', 'Calculated by NOAA from the tide cycle at a station. Wind and river flow can change the day itself.'],
     ['Forecast', 'An NWS or NOAA model estimate for an area, updated through the day.'],
