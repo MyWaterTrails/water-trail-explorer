@@ -117,7 +117,7 @@ function notificationsHTML(marineOnly = false) {
   const all = S.alerts || [], al = marineOnly ? all.filter(isMarineAlert) : all, others = all.length - al.length;
   const none = marineOnly ? '<div class="notice"><h3>No active marine notices</h3><p>The National Weather Service has no active marine alerts for this area right now.</p></div>' : '<div class="notice"><h3>No active alerts</h3><p>The National Weather Service has no active alerts for this area right now.</p></div>';
   return `<button class="back" id="n-back">‹ Explore</button><h1>${marineOnly ? 'Marine notices' : 'Notifications'}</h1>
-    <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} · Reference launch</p>
+    <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} and the harbor. Live from the National Weather Service.</p>
     ${marineOnly && others > 0 ? `<button class="linkrow" id="n-all"><span>Show all NWS alerts (${all.length})</span></button>` : ''}
     ${examplesHTML()}
     ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
@@ -268,28 +268,23 @@ function openDate(page) {
 }
 // ⓘ on each Explore section (owner request, Dec 19): what the numbers are and where they come from; terms in the Glossary.
 const SECTION_INFO = {
-  "tidal": [
-    "About Tidal Conditions",
-    [
-      "Current shows how fast the water moves and which way it flows. Slack is when the current slows to a stop or nearly stops.",
-      "Tide height shows the water level. High and low tide can occur at different times from slack."
-    ]
-  ],
-  "weather": [
-    "About Weather Conditions",
-    [
-      "Wind direction tells you where the wind comes from. G13 kt means gusts up to 13 knots.",
-      "Rain chance tells you how likely rain is. Hourly amounts may be estimated from a longer forecast.",
-      "≈ means estimated. A dash means data is unavailable."
-    ]
-  ],
-  "swell": [
-    "About Swell & Wave Energy",
-    [
-      "Wave height is the average height of the highest third of waves. Period is the time between crests. Both affect wave energy.",
-      "Waves at the harbor entrance can differ from waves near your launch."
-    ]
-  ]
+  tidal: ['About Tidal Conditions', [
+    'Current: NOAA predictions for the current station named under the chart. Flood flows in from the sea, Ebb flows out, and Slack is the turn between them. Peak Flood and Peak Ebb are the strongest predicted flows of the day.',
+    'Predictions come from the tide cycle alone. Wind, river flow and rain can shift the timing and speed on the day.',
+    'Arrows marked ≈ on the map are the NOAA harbor model, a forecast between stations. Near a station the two can differ in timing.',
+    'Tide Height: NOAA predicted water level above MLLW, the average of the lower low tides.']],
+  weather: ['About Weather Conditions', [
+    'Wind: earlier hours of today are measured on the water at the nearest NOAA station that reports; later hours are the NWS forecast. Hours or gusts a station did not measure use the forecast, marked ≈.',
+    'Wind is named by the direction it comes from. G13 kt is the strongest gust expected, a short burst above the steady wind.',
+    'Feels like is the NWS apparent temperature: how cold or warm it feels with wind chill or humidity.',
+    'Weather and Precipitation: the NWS forecast for this 2.5 km grid square. Day and night icons follow this place\'s sunrise and sunset.',
+    'Rain (in) in the List is the expected rain in each hour. NWS forecasts rain for periods of several hours, so each hour is an even share of that total, marked ≈. A dash means no value, not zero.',
+    'Today\'s high and low cover the whole day: hours before the forecast begins use temperatures measured at the nearest NWS station.']],
+  swell: ['About Swell & Wave Energy', [
+    'Here is the NWS marine forecast for the zone that covers this water, written by NWS forecasters in New York. It gives one range for the whole zone, so sheltered water near the shore is often calmer.',
+    'Height is the significant wave height: the average of the highest third of waves. Some waves are taller.',
+    'Outside the harbor is the NWS wave forecast at the harbor entrance (buoy 44065) and the buoy\'s latest measurement. Ocean swell loses most of its height before it reaches sheltered water, so it is context, not conditions at your launch.',
+    'Wave Energy (kJ) is the energy in one wavelength per metre of wave crest, from height and period, the same convention Surf-Forecast uses. It is a deep-water figure, so in shallow harbor water it reads high. In the marine forecast it shows only where NWS gives a wave detail with a period; when it lists more than one wave train, their energy is added.']],
 };
 function sectionInfo(k) {
   const [t, ps] = SECTION_INFO[k] || []; if (!t) return;
@@ -304,9 +299,12 @@ function marineInfo() {
   // What the ⓘ must explain (Marine Activity spec, Dec 19): sources, method, coverage, reporting delays, limitations.
   const dlg = $('#dlg');
   dlg.innerHTML = `<div class="ovh"><h2 id="dialog-title">About Marine Activity</h2><button class="x" aria-label="Close">${I.close}</button></div>
-    <p class="sub">Vessel counts are examples. Ferries are included in the total.</p>
-    <p class="sub">Marine notices come from the National Weather Service for your reference launch.</p>
-    <details><summary>How reporting works</summary><p class="sub">The sample shows how many different vessels reported in the named area over 15 minutes. Each vessel counts once. Some vessels don’t transmit AIS signals, and reports can arrive late.</p></details>`;
+    <p class="sub"><b>In this test:</b> vessel numbers are sample values that show how the card works. They are not real reports. Active notices are live NWS alerts.</p>
+    <p class="sub"><b>Vessels reported:</b> unique vessels reporting by AIS in the named waterway over the last 15 minutes. Ferries are a subset of that total, and the vessel types add up to it.</p>
+    <p class="sub"><b>Coverage and delays:</b> AIS reaches the app with a delay of a few minutes, and coverage varies by waterway. Many small craft, including kayaks, do not carry AIS, and some vessels transmit only now and then.</p>
+    <p class="sub"><b>Ferries:</b> counted from AIS reports. Published ferry schedules are planned service, not observed vessels, and are never counted as traffic.</p>
+    <p class="sub"><b>Active notices:</b> live NWS marine alerts for this area, counted the same way as the Marine notices list they open. Coast Guard Broadcast and Local Notices to Mariners will be added.</p>
+    <p class="sub">No reports does not mean no vessels. Counts are not a safety rating, and the app never predicts where vessels will be.</p>`;
   dlg.querySelector('.x').onclick = () => dlg.close(); dlg.showModal();
 }
 

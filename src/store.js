@@ -1,8 +1,8 @@
 // Application state and data loading. UI modules subscribe to 'change' and read state; nothing here touches the DOM.
 import { lsGet, lsSet, localMidnight, HOUR, nm, DAY } from './util.js';
 import places from './data/places.json';
-import labels from './data/displayNames.json';
-const PLACES = places.map(p => ({ ...p, officialName: p.name, name: labels[p.id] || p.name }));
+// Short display names (src/data/displayNames.json) are In review in the App Copy Matrix: not used until approved.
+const PLACES = places.map((p) => ({ ...p, officialName: p.name }));
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
 import { loadModel } from './data/model.js';
