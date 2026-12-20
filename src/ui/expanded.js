@@ -66,7 +66,7 @@ export function renderExpanded(force) {
   const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
   if (mz === undefined) ensureMarine(p);
   if (ov === undefined) ensureWaves(HARBOR_ENTRANCE, false);
-  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, !!w, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.ref.id, Array.isArray(S.alerts) ? S.alerts.filter(isMarineAlert).length : String(S.alerts), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, !!S.zone, S.net.offline].join('|');
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.ref.id, Array.isArray(S.alerts) ? S.alerts.filter(isMarineAlert).length : String(S.alerts), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, !!S.zone, S.net.offline].join('|');
   if (!force && s2 === sig) return; sig = s2;
   const scroll = $('#exp').scrollTop;
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;

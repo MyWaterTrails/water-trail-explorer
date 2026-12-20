@@ -541,11 +541,46 @@ async def review_checks(p):
     ok('No browser errors', not errs, errs)
     await b.close()
 
+async def weather_refresh_checks(p):
+    b, ctx, pg, errs = await open_page(p, 402, 874, 1)
+    await pg.evaluate("window.__mwt.set({sheet:'expanded', atmoTab:'weather'})")
+    await pg.wait_for_timeout(600)
+    for width in [360, 393, 402, 430]:
+        await pg.set_viewport_size({'width':width, 'height':874})
+        for mode in ['list', 'charts']:
+            await pg.evaluate("m=>window.__mwt.set({weatherView:m,tideView:m})", mode)
+            await pg.wait_for_timeout(250)
+            offsets = await pg.evaluate("""()=>['tidal','weather'].map(k=>{
+                const s = document.querySelector('#g-'+k+' .ghead > .seg');
+                return s.parentElement.getBoundingClientRect().right-s.getBoundingClientRect().right;
+            })""")
+            ok(f'{width}px {mode} both switches aligned right', all(abs(v)<1 for v in offsets), offsets)
+    requests = []
+    async def updated(route):
+        requests.append(route.request.url)
+        grid = F.grid(40, 27, marine=False)
+        for v in grid['properties']['temperature']['values']:
+            v['value'] = 0
+        await route.fulfill(json=grid, headers={'Access-Control-Allow-Origin':'*'})
+    await pg.route(re.compile(r'/gridpoints/OKX/\d+,\d+$'), updated)
+    await pg.evaluate("""()=>{
+        const now = Date.now;
+        Date.now = ()=>now()+31*60000;
+        document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    await pg.wait_for_timeout(1900)
+    temp = await pg.inner_text('#g-weather .big', timeout=4000)
+    ok('Stale weather reloaded without changing place or day', bool(requests) and '32°' in temp, [requests,temp])
+    ok('No errors during weather refresh', not errs, errs)
+    await b.close()
+
+
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
         for w, h, d in WIDTHS:
             if not only or str(w) in only: await checks(p, w, h, d)
+        if not only or 'refresh' in only: await weather_refresh_checks(p)
         if not only or 'review' in only: await review_checks(p)
         if not only or 'data' in only: await data_states(p)
     bad = [k for k, v in OUT.items() if not v]

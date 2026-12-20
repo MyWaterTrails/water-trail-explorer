@@ -432,3 +432,6 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 .locrow .nm h1{white-space:normal;overflow-wrap:anywhere}
 .dlg .sub{font-size:1rem;line-height:1.45}
 .dlg summary{padding:12px 0;cursor:pointer}
+
+/* Keep the view switch on the trailing edge even when the heading wraps. */
+#g-tidal .ghead > .seg, #g-weather .ghead > .seg{margin-inline-start:auto}

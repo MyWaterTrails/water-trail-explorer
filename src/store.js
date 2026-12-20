@@ -197,13 +197,25 @@ export async function loadWindObs(p = S.ref) {
   S.windObs = r ? { ...r, dist: nm(p, r.station), notReporting: tried.map((id) => (WIND_NOAA.find((x) => x.id === id) || {}).name).filter(Boolean), forced: force } : false;
   emit();
 }
-export function refreshAll() { pending.clear(); loadedAt = Date.now(); loadStations(); loadOnce(); emit(); }
+export function refreshAll() {
+  // Keep in-flight forecast requests deduplicated across reconnects.
+  for (const key of pending) if (!key.startsWith('w')) pending.delete(key);
+  loadedAt = Date.now();
+  loadStations(); loadOnce();
+  ensureWx(loc());
+  emit();
+}
 // Stale data (owner feedback, Dec 19: a page left open showed an old forecast): weather and observations older than
 // FRESH are reloaded when the app comes back to the front, and every 10 minutes while it is open. What was shown stays
 // on screen until the new data arrives; each source keeps its own "updated" time.
 const FRESH = 30 * 60e3; let loadedAt = Date.now();
-export function refreshIfStale() { if (Date.now() - loadedAt > FRESH) refreshAll(); else emit(); }
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshIfStale(); });
+export function refreshIfStale() {
+  if (Date.now() - loadedAt >= FRESH) return refreshAll();
+  // The selected location may have an older forecast than the global refresh.
+  ensureWx(loc());
+  emit();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshIfStale(); });
 addEventListener('pageshow', (e) => { if (e.persisted) refreshIfStale(); });
 setInterval(() => { if (document.visibilityState === 'visible') refreshIfStale(); }, 10 * 60e3);
 
