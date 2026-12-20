@@ -30,7 +30,7 @@ export const S = {
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
   obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
-  wx: {}, waves: {}, mz: {}, buoy: null, water: null, alerts: null, zone: null,
+  wx: {}, waves: {}, mz: {}, wavesAt: {}, mzAt: {}, dload: {}, alertsFor: null, buoy: null, water: null, alerts: null, zone: null,
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
 
@@ -66,9 +66,13 @@ export async function loadStations() {
  *  shown until a station has its speed). A failed station is retried once; if it still fails it is listed in
  *  S.cgone and the harbor model stands in for it on the map. */
 const retried = new Set();
+/** Load state of NOAA predictions for one station and day: 'loading', 'ok' or 'error' (owner rule: loading,
+ *  unavailable and none look different). kind is 'c' for currents, 't' for tides. */
+export const loadState = (kind, id, from) => S.dload[kind + id + '|' + from];
 export async function ensureCurrent(s, from = dayStart(), full = true) {
-  const k = s.id + '|' + from + '|' + full;
+  const k = s.id + '|' + from + '|' + full, lk = 'c' + s.id + '|' + from;
   if (pending.has(k)) return; pending.add(k);
+  if (S.dload[lk] !== 'ok') S.dload[lk] = 'loading';
   try {
     let ev = S.cev[s.id];
     if (full && !S.cevFull[s.id]) { ev = noaa.mergeEvents(ev, await noaa.currentEvents(s)); }
@@ -76,11 +80,11 @@ export async function ensureCurrent(s, from = dayStart(), full = true) {
     if (from - Date.now() > 13 * DAY) ev = noaa.mergeEvents(ev, await noaa.currentEvents(s, from - DAY, 72)); // a day past the 16-day list
     const ser = await noaa.currentSeries(s, from);
     S.cser[s.id] = noaa.mergeSeries(S.cser[s.id], ser); S.cev[s.id] = ev; if (full) S.cevFull[s.id] = true;
-    delete S.cfail[s.id]; delete S.cgone[s.id]; ok('noaa');
+    delete S.cfail[s.id]; delete S.cgone[s.id]; S.dload[lk] = 'ok'; ok('noaa');
   } catch (e) {
     S.cfail[s.id] = String((e && e.message) || e).slice(0, 120); pending.delete(k);
     if (!retried.has(k)) { retried.add(k); setTimeout(() => ensureCurrent(s, from, full), 8000); }
-    else { S.cgone[s.id] = true; fail('noaa'); }
+    else { S.cgone[s.id] = true; if (S.dload[lk] !== 'ok') S.dload[lk] = 'error'; fail('noaa'); }
   }
   emit();
 }
@@ -96,12 +100,13 @@ export const pred = (s) => (S.cev[s.id] ? { events: S.cev[s.id], series: S.cser[
 export async function ensureTide(id, from = dayStart()) {
   const k = 't' + id + '|' + from;
   if (pending.has(k)) return; pending.add(k);
+  if (S.dload[k] !== 'ok') S.dload[k] = 'loading';
   try {
     if (!S.thl[id]) S.thl[id] = await noaa.tideHilo(id);
     if (from - Date.now() > 13 * DAY) S.thl[id] = noaa.mergeHilo(S.thl[id], await noaa.tideHilo(id, from - DAY, 72)); // a day past the 16-day list
     S.tser[id] = noaa.mergeSeries(S.tser[id], await noaa.tideSeries(id, from));
-    ok('noaa');
-  } catch (e) { fail('noaa'); pending.delete(k); }
+    S.dload[k] = 'ok'; ok('noaa');
+  } catch (e) { if (S.dload[k] !== 'ok') S.dload[k] = 'error'; fail('noaa'); pending.delete(k); }
   emit();
 }
 export const tidePred = (id) => (S.thl[id] ? { hilo: S.thl[id], series: S.tser[id] || [] } : null);
@@ -127,10 +132,12 @@ export const wxFor = (p) => S.wx[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)] || n
  *  The harbor entrance (Outside the harbor) stays on the NWS grid. */
 export async function ensureWaves(p, model = true) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
-  if (k in S.waves || pending.has('v' + k)) return; pending.add('v' + k);
+  if ((k in S.waves && Date.now() - (S.wavesAt[k] || 0) < FRESH) || pending.has('v' + k)) return; pending.add('v' + k);
   let om = null;
   if (model) { try { om = await openMeteoWaves(p); } catch (e) { om = null; } }
-  try { S.waves[k] = om || (await waveGrid(p)); } catch (e) { S.waves[k] = null; }
+  try { S.waves[k] = om || (await waveGrid(p)); S.wavesAt[k] = Date.now(); }
+  catch (e) { if (S.waves[k]) S.wavesAt[k] = Date.now() - FRESH + 5 * 60e3; else { S.waves[k] = null; S.wavesAt[k] = Date.now(); } } // keep what is shown; retry in 5 minutes
+  pending.delete('v' + k);
   emit();
 }
 export const wavesFor = (p) => S.waves[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
@@ -139,11 +146,11 @@ export const wavesFor = (p) => S.waves[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)
  *  where no marine zone covers the water, or null if NWS could not be reached. */
 export async function ensureMarine(p) {
   const k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
-  if (k in S.mz || pending.has('m' + k)) return; pending.add('m' + k);
+  if ((k in S.mz && Date.now() - (S.mzAt[k] || 0) < FRESH) || pending.has('m' + k)) return; pending.add('m' + k);
   try {
     const zone = await nws.coastalZoneAt(p.lat, p.lon);
-    S.mz[k] = zone ? { zone, fc: await nws.marineZone(zone.id) } : { zone: null };
-  } catch (e) { S.mz[k] = null; }
+    S.mz[k] = zone ? { zone, fc: await nws.marineZone(zone.id) } : { zone: null }; S.mzAt[k] = Date.now();
+  } catch (e) { if (S.mz[k]) S.mzAt[k] = Date.now() - FRESH + 5 * 60e3; else { S.mz[k] = null; S.mzAt[k] = Date.now(); } }
   pending.delete('m' + k);
   emit();
 }
@@ -152,18 +159,20 @@ export const marineFor = (p) => S.mz[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 export const HARBOR_ENTRANCE = { name: 'Harbor entrance', lat: 40.369, lon: -73.703 };
 
 let alertRequest = 0;
+const refKey = (r) => (r ? r.id || `${r.lat},${r.lon}` : null);
+/** Alerts for the reference launch. A new launch shows Loading; a refresh for the same launch keeps the list shown
+ *  until the new one arrives, and keeps it if that request fails (owner: what was shown stays until new data arrives). */
 export async function loadAlerts() {
-  const request = ++alertRequest, r = S.ref;
-  S.alerts = null;
-  emit();
+  const request = ++alertRequest, r = S.ref, same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
+  if (!same) { S.alerts = null; emit(); }
   try {
     const alerts = await nws.alerts(r.lat, r.lon);
     if (request !== alertRequest || r !== S.ref) return;
-    S.alerts = alerts;
+    S.alerts = alerts; S.alertsFor = refKey(r);
     ok('nws');
   } catch {
     if (request !== alertRequest || r !== S.ref) return;
-    S.alerts = false;
+    if (!same) S.alerts = false;
   }
   emit();
 }
@@ -202,9 +211,12 @@ export function refreshAll() {
   for (const key of pending) if (!key.startsWith('w')) pending.delete(key);
   loadedAt = Date.now();
   loadStations(); loadOnce();
-  ensureWx(loc());
+  refreshPlace();
   emit();
 }
+/** Forecasts for the place in view that age: weather, waves (here and at the harbor entrance) and the NWS harbor
+ *  forecast. Each loader fetches again only when its data is older than FRESH and keeps what is shown meanwhile. */
+function refreshPlace() { const p = loc(); ensureWx(p); ensureWaves(p); ensureWaves(HARBOR_ENTRANCE, false); ensureMarine(p); }
 // Stale data (owner feedback, Dec 19: a page left open showed an old forecast): weather and observations older than
 // FRESH are reloaded when the app comes back to the front, and every 10 minutes while it is open. What was shown stays
 // on screen until the new data arrives; each source keeps its own "updated" time.
@@ -212,7 +224,7 @@ const FRESH = 30 * 60e3; let loadedAt = Date.now();
 export function refreshIfStale() {
   if (Date.now() - loadedAt >= FRESH) return refreshAll();
   // The selected location may have an older forecast than the global refresh.
-  ensureWx(loc());
+  refreshPlace();
   emit();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshIfStale(); });

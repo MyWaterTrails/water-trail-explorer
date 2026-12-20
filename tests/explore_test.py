@@ -580,12 +580,60 @@ async def weather_refresh_checks(p):
     await b.close()
 
 
+async def refresh_state_checks(p):
+    """Owner review, Dec 20: loading, unavailable and none stay distinct, and a refresh keeps what is shown."""
+    b, ctx, pg, errs = await open_page(p, 402, 874, 1)
+    await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(800)
+    # 1. A refresh keeps the alert count; a failed refresh keeps the list
+    gate = {'mode': None}
+    async def alerts(route):
+        if gate['mode'] == 'slow': await asyncio.sleep(2.5)
+        if gate['mode'] == 'fail': return await route.abort()
+        await route.fallback()
+    await pg.route('**/alerts/active**', alerts)
+    before = await pg.inner_text('#m-notices strong')
+    gate['mode'] = 'slow'; await pg.evaluate("window.__mwt.refresh()"); await pg.wait_for_timeout(400)
+    ok('Refresh keeps the alert count while new alerts load', await pg.inner_text('#m-notices strong') == before, before)
+    await pg.wait_for_timeout(2600)
+    gate['mode'] = 'fail'; await pg.evaluate("window.__mwt.refresh()"); await pg.wait_for_timeout(800)
+    ok('A failed alert refresh keeps the last list', await pg.inner_text('#m-notices strong') == before, before)
+    gate['mode'] = None
+    # 2. Swell, harbor-entrance waves and the harbor forecast are fetched again once older than 30 minutes
+    seen = []
+    pg.on('request', lambda r: seen.append(r.url))
+    await pg.evaluate("""()=>{const now=Date.now; Date.now=()=>now()+31*60000; window.__mwt.refresh();}""")
+    await pg.wait_for_timeout(2500)
+    ok('Refresh fetches the wave model again', any('marine-api.open-meteo.com' in u for u in seen), len(seen))
+    ok('Refresh fetches the NWS harbor forecast again', any('/zones/forecast/' in u for u in seen), len(seen))
+    ok('Refresh fetches the harbor-entrance waves again', any('/gridpoints/' in u for u in seen), len(seen))
+    await b.close()
+    # 3. Far-off dates: Loading while NOAA answers, the chart after, "could not be loaded" if it fails
+    for card, cls, word in [('current', '#p-current', 'current'), ('tide', '#p-tide', 'tide')]:
+        b, ctx, pg, errs = await open_page(p, 402, 874, 1)
+        st = {'mode': 'slow'}
+        async def far(route):
+            u = route.request.url
+            if ('currents_predictions' in u and 'range=72' in u) or ('product=predictions' in u and 'begin_date' in u):
+                if st['mode'] == 'fail': return await route.abort()
+                await asyncio.sleep(3)
+            await route.fallback()
+        await pg.route('**/api.tidesandcurrents.noaa.gov/**', far)
+        await pg.evaluate("window.__mwt.set({sheet:'expanded', day:40})"); await pg.wait_for_timeout(700)
+        ok(f'Far date {card}: Loading while NOAA answers, not "No predictions"', f'Loading NOAA {word} predictions' in await pg.inner_text(cls), (await pg.inner_text(cls))[:80])
+        await pg.wait_for_timeout(9000)
+        ok(f'Far date {card}: the chart once NOAA answers', await pg.evaluate(f"!!document.querySelector('{cls} svg')"), (await pg.inner_text(cls))[:80])
+        st['mode'] = 'fail'; await pg.evaluate("window.__mwt.set({day:60})"); await pg.wait_for_timeout(10500)
+        ok(f'Far date {card}: a failed load says could not be loaded', f'NOAA {word} predictions could not be loaded' in await pg.inner_text(cls), (await pg.inner_text(cls))[:80])
+        ok(f'Far date {card}: no page errors', not errs, errs)
+        await b.close()
+
+
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
         for w, h, d in WIDTHS:
             if not only or str(w) in only: await checks(p, w, h, d)
-        if not only or 'refresh' in only: await weather_refresh_checks(p)
+        if not only or 'refresh' in only: await weather_refresh_checks(p); await refresh_state_checks(p)
         if not only or 'review' in only: await review_checks(p)
         if not only or 'data' in only: await data_states(p)
     bad = [k for k, v in OUT.items() if not v]

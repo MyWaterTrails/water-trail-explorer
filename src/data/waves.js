@@ -69,7 +69,8 @@ export async function buoy44065() {
  *  null when the model has no values there, so the caller falls back to the NWS grid. */
 export async function openMeteoWaves(loc) {
   const v = 'wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height,wind_wave_period';
-  const raw = await cached(`mwt14-om1-${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`, 3600e3, () =>
+  const raw = await cached(`mwt14-om1-${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`, 25 * 60e3, // under the 30-minute refresh, so a refresh always gets new model data
+    () =>
     getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat.toFixed(4)}&longitude=${loc.lon.toFixed(4)}&hourly=${v}&timeformat=unixtime&timezone=GMT&forecast_days=8&cell_selection=sea`));
   const h = raw && raw.hourly;
   if (!h || !Array.isArray(h.time)) return null;
