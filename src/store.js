@@ -1,6 +1,8 @@
 // Application state and data loading. UI modules subscribe to 'change' and read state; nothing here touches the DOM.
 import { lsGet, lsSet, localMidnight, HOUR, nm, DAY } from './util.js';
-import PLACES from './data/places.json';
+import places from './data/places.json';
+import labels from './data/displayNames.json';
+const PLACES = places.map(p => ({ ...p, officialName: p.name, name: labels[p.id] || p.name }));
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
 import { loadModel } from './data/model.js';
@@ -27,7 +29,7 @@ export const S = {
   cgone: {}, // current stations that failed after a retry (harbor model stands in)
   net: { offline: navigator.onLine === false, noaa: null, nws: null, lastOk: 0 },
   // data
-  obs: null, obsLatest: {}, cfail: {}, cevFull: {}, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
+  obs: null, obsLatest: {}, cfail: {}, cevFull: {}, currentIndexFailed: false, tideIndexFailed: false, cst: null, cev: {}, cser: {}, tst: null, thl: {}, tser: {}, model: null, modelErr: null,
   wx: {}, waves: {}, mz: {}, buoy: null, water: null, alerts: null, zone: null,
 };
 export const DEFAULT_LAYER_STATE = DEFAULT_LAYERS;
@@ -52,8 +54,8 @@ addEventListener('online', () => { S.net.offline = false; emit(); refreshAll(); 
 // ---------- current stations ----------
 const pending = new Set();
 export async function loadStations() {
-  try { S.cst = await noaa.currentStations(); ok('noaa'); } catch (e) { fail('noaa'); }
-  try { S.tst = await noaa.tideStations(); ok('noaa'); } catch (e) { fail('noaa'); }
+  try { S.cst = await noaa.currentStations(); S.currentIndexFailed = false; ok('noaa'); } catch (e) { S.currentIndexFailed = true; fail('noaa'); }
+  try { S.tst = await noaa.tideStations(); S.tideIndexFailed = false; ok('noaa'); } catch (e) { S.tideIndexFailed = true; fail('noaa'); }
   try { S.obs = await noaa.obsStations(); } catch (e) { S.obs = false; }
   emit();
 }
@@ -149,14 +151,30 @@ export const marineFor = (p) => S.mz[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)];
 /** Where the Outside the harbor view reads the NWS wave forecast: the water at NDBC buoy 44065 (New York Harbor Entrance). */
 export const HARBOR_ENTRANCE = { name: 'Harbor entrance', lat: 40.369, lon: -73.703 };
 
+let alertRequest = 0;
+export async function loadAlerts() {
+  const request = ++alertRequest, r = S.ref;
+  S.alerts = null;
+  emit();
+  try {
+    const alerts = await nws.alerts(r.lat, r.lon);
+    if (request !== alertRequest || r !== S.ref) return;
+    S.alerts = alerts;
+    ok('nws');
+  } catch {
+    if (request !== alertRequest || r !== S.ref) return;
+    S.alerts = false;
+  }
+  emit();
+}
+
 export async function loadOnce() {
-  const r = S.ref;
   const tasks = [
     loadModel().then((m) => { S.model = m; S.modelErr = null; }).catch((e) => { S.modelErr = String(e.message || e); }),
     buoy44065().then((b) => { S.buoy = b; }).catch(() => { S.buoy = false; }),
     loadWindObs(),
     noaa.waterTemp(['8518750', '8516945', '8530973']).then((w) => { S.water = w; }).catch(() => { S.water = false; }),
-    nws.alerts(r.lat, r.lon).then((a) => { S.alerts = a; ok('nws'); }).catch(() => { S.alerts = false; }),
+    loadAlerts(),
     nws.marineZone('ANZ338').then((z) => { S.zone = z; }).catch(() => { S.zone = false; }),
   ];
   await Promise.allSettled(tasks); emit();
