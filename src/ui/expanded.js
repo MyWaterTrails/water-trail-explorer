@@ -116,7 +116,7 @@ function curSourceNote(p, st) {
   const cr = currentReading(viewT(), p), k = cr.primary && cr.primary.src && cr.primary.src.kind;
   if (k !== 'model') return '';
   // below the chart or list, like every note (owner decision, Dec 19)
-  return `<p class="note srcdiff">NOAA predictions are for ${esc(shortName(st.name))}, ${fmtDist(nm(p, st))} away. The harbor model estimate (≈) at your location may differ.</p>`;
+  return `<p class="note srcdiff">This ${S.tideView === 'list' ? 'list' : 'chart'} is NOAA ${esc(shortName(st.name))} station, ${fmtDist(nm(p, st))} away. The current at the top (≈) is the NOAA harbor model at this point, so the two can differ.</p>`;
 }
 function tidalBody(p, st, nt, seg) {
   if (S.tideView === 'list') return `<div class="ghead"><div class="gh"><h2>Tidal Conditions</h2><button class="iconbtn" data-info="tidal" aria-label="About Tidal Conditions">${I.info}</button></div>${seg}</div>${eventList(st, nt)}${curSourceNote(p, st)}`;
@@ -468,11 +468,11 @@ function marineHTML(p) {
   return `<div class="ghead"><h2>Marine Activity</h2><button class="iconbtn" id="m-info" aria-label="About Marine Activity">${I.info}</button></div>
     <div class="mctx"><b>${esc(p.kind === 'place' && p.sub ? p.sub.split(' · ')[0] : p.name)}</b><span>Last 15 minutes</span></div>
     <div class="counts"><div><strong>${MARINE_SAMPLE.total}</strong><span>Vessels reported</span><span class="badge smp">Sample</span></div><div><strong>${MARINE_SAMPLE.ferries}</strong><span>Ferries</span><span class="badge smp">Sample</span></div>
-      <button id="m-notices" aria-label="${nState[1]} for ${esc(S.ref.name)}. Open marine notices"><strong>${nState[0]}</strong><span>Active notices ›</span></button></div>
+      <button id="m-notices" aria-label="${nState[1]}. Open marine notices"><strong>${nState[0]}</strong><span>Active notices ›</span></button></div>
     <button class="linkrow" id="m-toggle" aria-expanded="false" aria-controls="m-types" style="border-top:0;padding:8px 0;min-height:44px"><span>View details</span>${svgSm(I.down, 16)}</button>
     <div id="m-types" hidden><table class="wtable mtypes" aria-label="Vessel types, sample numbers"><thead><tr><th scope="col" style="text-align:left">Vessel type</th><th scope="col" style="text-align:right">Reported</th></tr></thead><tbody>${MARINE_SAMPLE.types.map(([n, v]) => `<tr><td style="text-align:left">${n}</td><td style="text-align:right;font-weight:600">${v}</td></tr>`).join('')}<tr class="tot"><td style="text-align:left">Total</td><td style="text-align:right;font-weight:700">${MARINE_SAMPLE.types.reduce((a, [, v]) => a + v, 0)}</td></tr></tbody></table></div>
-    <p class="note">NWS notices for ${esc(S.ref.name)} · Reference launch</p>
-    <p class="note"><span class="badge smp">Sample</span> Vessel counts are examples, not live traffic. AIS coverage varies.</p>`;
+    <p class="note">Based on available AIS reports. Not all vessels are represented.</p>
+    <p class="note"><span class="badge smp">Sample</span> Vessel numbers are sample values for testing, not live traffic, so no update time is shown. Active notices are live from NWS.</p>`;
 }
 
 // ---------------- Nearby & sources ----------------
