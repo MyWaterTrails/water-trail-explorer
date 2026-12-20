@@ -1,7 +1,7 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal Conditions (stacked Current and Tide Height
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
-import { S, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT } from '../store.js';
+import { S, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT } from '../store.js';
 import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
@@ -66,7 +66,7 @@ export function renderExpanded(force) {
   const mz = marineFor(p), ov = wavesFor(HARBOR_ENTRANCE);
   if (mz === undefined) ensureMarine(p);
   if (ov === undefined) ensureWaves(HARBOR_ENTRANCE, false);
-  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.ref.id, Array.isArray(S.alerts) ? S.alerts.filter(isMarineAlert).length : String(S.alerts), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, !!S.zone, S.net.offline].join('|');
+  const s2 = [mz === undefined ? -1 : mz === null ? 0 : mz.zone ? mz.fc.updated : 'none', ov ? 1 : ov === null ? 0 : -1, swellTab, p.kind, p.id || p.lat, S.day, S.tideView, S.weatherView, S.atmoTab, isAway(), st && (S.cev[st.id] || []).length, st && (S.cser[st.id] || []).length, nt && (S.thl[nt.s.id] || []).length, nt && (S.tser[nt.s.id] || []).length, w?.at, S.day === 0 ? Math.floor(Date.now() / HOUR) : null, wv ? 1 : wv === null ? 0 : -1, !!S.model, S.buoy ? 1 : 0, S.water ? 1 : 0, S.tempObs ? S.tempObs.rows.length : 0, S.ref.id, Array.isArray(S.alerts) ? S.alerts.filter(isMarineAlert).length : String(S.alerts), !!S.cst, !!S.tst, S.currentIndexFailed, S.tideIndexFailed, S.net.noaa, !!S.zone, S.net.offline, st && loadState('c', st.id, dayStart()), nt && loadState('t', nt.s.id, dayStart()), S.wavesAt[p.lat.toFixed(3) + ',' + p.lon.toFixed(3)], S.wavesAt[HARBOR_ENTRANCE.lat.toFixed(3) + ',' + HARBOR_ENTRANCE.lon.toFixed(3)]].join('|');
   if (!force && s2 === sig) return; sig = s2;
   const scroll = $('#exp').scrollTop;
   const d0 = dayStart(), d1 = dayStart(S.day + 1), today = S.day === 0;
@@ -564,7 +564,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         eventTimes: true, dots: ev.map((e) => ({ ...evDot(e), r: 4 })),
         snap: 60e3, readout: (t) => { const e = ev.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a), ev[0]); return e ? { v: e.v, a: e.ty === 'slack' ? slackName(ev, e) : `Max ${e.ty === 'flood' ? 'Flood' : 'Ebb'} ${Math.abs(e.v).toFixed(1)} kt`, b: 'published event ' + timeLabel(e.t) } : { a: '—' }; },
         summary: () => peakSummary(ev) });
-    } else cc.innerHTML = `<p class="note">${pr ? 'No current predictions for this date.' : S.net.noaa === 'error' ? 'NOAA current predictions could not be loaded.' : 'Loading NOAA current predictions…'}</p>`;
+    } else { const ls = loadState('c', st.id, d0); cc.innerHTML = `<p class="note" role="status">${ls === 'error' || (!pr && S.net.noaa === 'error') ? 'NOAA current predictions could not be loaded.' : ls === 'ok' && pr ? 'No current predictions for this date.' : 'Loading NOAA current predictions…'}</p>`; }
     const ctx = $('#slack-ctx');
     if (ctx && pr) { const ref = S.day === 0 ? Date.now() : d0; const ns = pr.events.find((e) => e.ty === 'slack' && e.t > ref); ctx.innerHTML = ns ? `Next slack <button class="go" style="border:0;background:none;padding:0 2px;color:var(--label);text-decoration:underline;min-height:32px" data-event="${ns.t}">${timeLabel(ns.t)}${ns.t >= d1 ? ' ' + weekday(ns.t) : ''}</button>, ${(ns.t - ref) < HOUR ? Math.max(1, Math.round((ns.t - ref) / 6e4)) + ' min' : Math.round((ns.t - ref) / HOUR * 10) / 10 + ' hr'} from ${S.day === 0 ? 'now' : 'midnight'}. Tap to show it on the map.` : ''; }
   }
@@ -578,7 +578,8 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
       const hl = tp.hilo.filter((e) => e.t >= d0 && e.t < d1);
       const pts = ser.length > 10 ? ser : (() => { const a = []; for (let t = d0; t <= d1; t += 15 * 60e3) { const v = tideAt(tp, t); if (v) a.push({ t, v: v.h }); } return a; })();
       const vals = [...pts.map((e) => e.v), ...hl.map((e) => e.v)], lo = Math.min(0, Math.floor(Math.min(...vals))), hi = Math.ceil(Math.max(...vals)) + 1;
-      if (!pts.length && !hl.length) tc.innerHTML = '<p class="note">No tide predictions for this date.</p>';
+      const ls = loadState('t', nt.s.id, d0);
+      if (!pts.length && !hl.length) tc.innerHTML = `<p class="note" role="status">${ls === 'error' ? 'NOAA tide predictions could not be loaded.' : ls === 'ok' ? 'No tide predictions for this date.' : 'Loading NOAA tide predictions…'}</p>`;
       else timeChart(tc, { t0: d0, t1: d1, yMin: lo, yMax: hi, yStep: hi - lo > 6 ? 2 : 1, unit: 'ft', height: 170, nowT: now, lines: [{ pts, color: 'var(--line)', fill: true }],
         eventTimes: true, dots: hl.map((e) => ({ t: e.t, v: e.v, color: 'var(--line)', up: e.type === 'H', time: shortTime(e.t), val: e.v.toFixed(1), label: `${e.type === 'H' ? 'High' : 'Low'} ${e.v.toFixed(1)} ft ${timeLabel(e.t)}` })), aria: 'Tide Height through the day',
         summary: () => hl.length ? `<strong>${hl.map((e) => `${e.type === 'H' ? 'High' : 'Low'} ${e.v.toFixed(1)} ft ${timeLabel(e.t)}`).slice(0, 2).join(' · ')}</strong><span>${hl.length > 2 ? '+' + (hl.length - 2) + ' more in List' : ''}</span>` : '',

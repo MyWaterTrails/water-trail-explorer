@@ -82,7 +82,7 @@ export async function alerts(lat, lon) {
 
 /** Official NWS marine zone forecast text (ANZ338 New York Harbor). Waves in sheltered water are stated here. */
 export async function marineZone(zone = 'ANZ338') {
-  return cached('mwt14-mz-' + zone, 30 * 60e3, async () => {
+  return cached('mwt14-mz-' + zone, 25 * 60e3, async () => {
     const j = await getJSON(`https://api.weather.gov/zones/forecast/${zone}/forecast`, { headers: H });
     const p = j.properties || {};
     return { zone, updated: p.updated, periods: (p.periods || []).map((x) => ({ name: x.name, text: x.detailedForecast })) };
