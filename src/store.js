@@ -23,6 +23,7 @@ export const S = {
   day: 0, // 0 = today, up to 14
   tideView: 'charts', weatherView: 'charts', atmoTab: 'wind',
   layers: { ...DEFAULT_LAYERS, ...lsGet('mwt14-layers4', {}) },
+  base: ['standard', 'satellite', 'chart'].includes(lsGet('mwt14-base', 'standard')) ? lsGet('mwt14-base', 'standard') : 'standard', // map selection in Layers (owner approved, Dec 21)
   place: null, // open place overlay
   measure: null, // {to:{lat,lon}} straight-line measurement from the reference launch
   screen: 'explore', // explore | notifications | route | trip | settings
@@ -38,7 +39,7 @@ const subs = new Set();
 let queued = false;
 export const on = (fn) => subs.add(fn);
 export function emit() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; for (const f of subs) f(S); }); }
-export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); emit(); }
+export function set(patch) { Object.assign(S, patch); if ('layers' in patch) lsSet('mwt14-layers4', S.layers); if ('base' in patch) lsSet('mwt14-base', S.base); emit(); }
 
 export const loc = () => S.focus || S.ref;
 export const isAway = () => !!S.focus;

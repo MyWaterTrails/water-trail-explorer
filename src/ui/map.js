@@ -44,6 +44,25 @@ function supArrowImage() {
   return x.getImageData(0, 0, n, n);
 }
 
+
+/* Map selection (owner approved, Dec 21). One base map at a time; the Standard vector map stays loaded underneath,
+ *  so water checks and arrow placement keep using its water geometry. Overlays sit above the imagery. */
+export const BASES = {
+  satellite: { tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
+  chart: { tiles: ['https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 18 },
+};
+function addBases() {
+  for (const [k, b] of Object.entries(BASES)) {
+    map.addSource('base-' + k, { type: 'raster', tiles: b.tiles, tileSize: b.tileSize, maxzoom: b.maxzoom });
+    map.addLayer({ id: 'base-' + k, type: 'raster', source: 'base-' + k, layout: { visibility: 'none' } }, 'sup');
+  }
+  applyBase();
+}
+export function applyBase() {
+  if (!map || !ready) return;
+  for (const k of Object.keys(BASES)) if (map.getLayer('base-' + k)) map.setLayoutProperty('base-' + k, 'visibility', S.base === k ? 'visible' : 'none');
+}
+
 export function initMap(status) {
   if (!window.maplibregl) { status('The map library could not load. Conditions below still work.'); return; }
   const r = S.ref;
@@ -58,6 +77,7 @@ export function initMap(status) {
     map.addLayer({ id: 'sup', type: 'symbol', source: 'sup', layout: { 'icon-image': 'mwt-sup', 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['coalesce', ['get', 's'], 0.8] }, paint: { 'icon-opacity': ['coalesce', ['get', 'op'], 0.6] } });
     map.addSource('measure', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'measure', type: 'line', source: 'measure', paint: { 'line-color': '#B8F35D', 'line-width': 3, 'line-dasharray': [2, 1.5] } });
+    addBases();
     renderMap(); loadVisible();
   });
   map.on('rotate', () => { orient(); handlers.rotate && handlers.rotate(map.getBearing()); });
