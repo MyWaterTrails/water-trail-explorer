@@ -273,8 +273,7 @@ function acrossHTML(w) {
     ${row('Weather', (h) => { const x = textAt(w, h); return svgSm(wxIcon(x?.text, isDayAt(h)), 20); })}
     ${row('Air temp (°F)', (h) => f(g.temp, h, (v) => Math.round(v) + '°'))}
     ${row('Feels like (°F)', (h) => f(g.feels, h, (v) => Math.round(v) + '°'), 'Feels like, degrees Fahrenheit')}
-    ${row('Wind', (h) => f(g.dir, h, (v) => `<svg viewBox="0 0 24 24" style="transform:rotate(${(v + 180) % 360}deg)" aria-label="blowing toward ${card((v + 180) % 360)}"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`), 'Wind direction arrow', true)}
-    ${row('From', (h) => f(g.dir, h, (v) => card(v)), 'Wind from, compass point')}
+    ${row('Wind', (h) => f(g.dir, h, (v) => `<span class="wdir"><svg viewBox="0 0 24 24" style="transform:rotate(${(v + 180) % 360}deg)" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${card(v)}</span>`), 'Wind from, compass point, with arrow showing where it blows', true)}
     ${row('Bearing (°)', (h) => f(g.dir, h, (v) => Math.round(v) + '°'), 'Wind from, degrees')}
     ${row(`Speed (${windU()})`, (h) => f(g.wind, h, (v) => Math.round(windV(v))))}
     ${row(`Gust (${windU()})`, (h) => f(g.gust, h, (v) => Math.round(windV(v))))}
@@ -483,7 +482,7 @@ function nearbyHTML(p) {
 function sourcesHTML(p, st, nt, w, wv) {
   const li = [], sl = stationLines(p, st, nt);
   li.push(`<b>Current station:</b> ${sl.curSrc}`, `<b>Tide station:</b> ${sl.tideSrc}`);
-  if (st) li.push(`Current: NOAA CO-OPS current predictions, ${esc(st.name)} (${st.id}${st.bin != null ? ', bin ' + st.bin : ''}). ${st.type === 'H' ? 'Six-minute harmonic predictions.' : 'NOAA six-minute predictions where offered; otherwise estimated between published Slack and Max times by the method of NOAA Tidal Current Tables, Table 3 (≈).'}`);
+  if (st) li.push(`Current: NOAA CO-OPS current predictions, ${esc(st.name)} (${st.id}), ${st.depth != null && (st.dt === 'B' || st.dt === 'S') ? `prediction depth ${Math.round(st.depth)} ft below ${st.dt === 'S' ? 'surface' : 'chart datum'}` : 'depth unavailable'}. ${st.type === 'H' ? 'Six-minute harmonic predictions.' : 'NOAA six-minute predictions where offered; otherwise estimated between published Slack and Max times by the method of NOAA Tidal Current Tables, Table 3 (≈).'}`);
   if (S.model) li.push(`Harbor model: NOAA NYOFS surface currents, about 300 × 392 m cells at 4.5 m depth, run issued ${esc(String(S.model.meta.issue).slice(0, 16).replace('T', ' '))} UTC.`);
   if (nt) li.push(`Tide Height: NOAA CO-OPS predictions, ${esc(nt.s.name)} (${nt.s.id}), MLLW.`);
   if (w) li.push(`Wind, weather, rain, visibility: NWS forecast grid ${esc(w.g.cell)}, updated ${timeLabel(Date.parse(w.g.updated))}.`);
@@ -514,7 +513,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   const G = [
     ['Flood', 'Current flowing in from the sea, up the harbor and rivers.'], ['Ebb', 'Current flowing out toward the sea.'],
     ['Slack', 'The turn between Flood and Ebb, when the current is weakest. Slack before Flood and Slack before Ebb name which way it turns next.'],
-    ['Peak Flood, Peak Ebb', 'The strongest predicted flow of the day in each direction.'],
+    ['Max Flood, Max Ebb', 'The strongest predicted flow of the day in each direction.'],
     ['Spring tide', 'The larger tides and stronger currents around each full and new moon. Not about the season.'],
     ['Moon %', 'How much of the moon is lit. Waxing grows toward full; waning shrinks toward new.'],
     ['Tide Height', 'Water level above MLLW, the average of the lower low tides. High and Low are the turning points.'],
@@ -538,7 +537,7 @@ function sourcesHTML(p, st, nt, w, wv) {
 const shortTime = (t) => timeLabel(t).replace(/\s?AM$/i, 'a').replace(/\s?PM$/i, 'p');
 // current event dot: time at the dot, speed on the other side; Slack shows time only
 const evDot = (e) => ({ t: e.t, v: e.v, color: e.ty === 'slack' ? 'var(--slack)' : e.ty === 'ebb' ? 'var(--ebb)' : 'var(--line)', up: e.ty === 'flood', time: shortTime(e.t), val: e.ty === 'slack' ? '' : Math.abs(e.v).toFixed(1), label: `${timeLabel(e.t)} ${e.ty}` });
-const peakSummary = (ev) => { const fl = ev.filter((e) => e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = ev.filter((e) => e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Peak Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Peak Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; };
+const peakSummary = (ev) => { const fl = ev.filter((e) => e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = ev.filter((e) => e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Max Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Max Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; };
 function mountCharts(p, st, nt, w, wv, d0, d1) {
   placeSwellScroll(); placeScrollCues();
   const now = S.day === 0 ? Date.now() : null;
@@ -555,7 +554,7 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
         lines: [{ pts, color: 'var(--line)', color2: 'var(--ebb)', split0: true, fill: true }],
         eventTimes: true, dots: pr.events.filter((e) => e.t >= d0 && e.t < d1).map(evDot),
         aria: 'Current through the day. Use arrow keys to inspect by hour.', initial: null,
-        summary: () => { const fl = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Peak Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Peak Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; },
+        summary: () => { const fl = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'flood').sort((a, b) => b.v - a.v)[0], eb = pr.events.filter((e) => e.t >= d0 && e.t < d1 && e.ty === 'ebb').sort((a, b) => a.v - b.v)[0]; return `<strong>${fl ? 'Max Flood ' + fl.v.toFixed(1) + ' kt' : ''}</strong><span>${eb ? 'Max Ebb ' + Math.abs(eb.v).toFixed(1) + ' kt at ' + timeLabel(eb.t) : ''}</span>`; },
         readout: (t) => { const c = currentAt(st, pr, t); if (!c) return { a: '—' }; return { v: c.type === 'ebb' ? -c.kt : c.kt, a: c.type === 'slack' ? slackName(pr.events, c.event) : `${c.type === 'flood' ? 'Flood' : 'Ebb'} ${c.estimated ? '≈' : ''}${c.kt.toFixed(1)} kt`, b: c.dir != null ? `toward ${card(c.dir)} ${deg3(c.dir)}` : '' }; } });
     } else if (pr && pr.events.some(e => e.t >= d0 && e.t < d1)) {
       const ev = pr.events.filter((e) => e.t >= d0 && e.t < d1);

@@ -269,7 +269,7 @@ function openDate(page) {
 // ⓘ on each Explore section (owner request, Dec 19): what the numbers are and where they come from; terms in the Glossary.
 const SECTION_INFO = {
   tidal: ['About Tidal Conditions', [
-    'Current: NOAA predictions for the current station named under the chart. Flood flows in from the sea, Ebb flows out, and Slack is the turn between them. Peak Flood and Peak Ebb are the strongest predicted flows of the day.',
+    'Current: NOAA predictions for the current station named under the chart. Flood flows in from the sea, Ebb flows out, and Slack is the turn between them. Max Flood and Max Ebb are the strongest predicted flows of the day.',
     'Predictions come from the tide cycle alone. Wind, river flow and rain can shift the timing and speed on the day.',
     'Arrows marked ≈ on the map are the NOAA harbor model, a forecast between stations. Near a station the two can differ in timing.',
     'Tide Height: NOAA predicted water level above MLLW, the average of the lower low tides.']],

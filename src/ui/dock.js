@@ -102,7 +102,7 @@ function renderReadings(T) {
   } else put('current', 'Current', I.current, dash, cr.loading ? 'Loading' : 'No prediction');
   // Wind
   if (far) put('wind', 'Wind', I.wind, dash, 'Forecast to 7 days');
-  else if (wr.wind != null) put('wind', 'Wind', I.wind, `${Math.round(wv(wr.wind))} <small>${windU()}</small>`, `From ${card(wr.dir)}${wr.gust != null && wr.gust > wr.wind + 1 ? ` · G${Math.round(wv(wr.gust))}` : ''}`);
+  else if (wr.wind != null) put('wind', 'Wind', I.wind, `${Math.round(wv(wr.wind))} <small>${windU()}</small>`, `<span class="wdir"><svg viewBox="0 0 24 24" style="transform:rotate(${(wr.dir + 180) % 360}deg)" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${card(wr.dir)}</span>${wr.gust != null && wr.gust > wr.wind + 1 ? ` · G${Math.round(wv(wr.gust))}` : ''}`);
   else put('wind', 'Wind', I.wind, dash, wr.loading ? 'Loading' : 'No forecast');
   // Tide Height
   if (tr.v) put('tide', 'Tide Height', I.tide, `${tr.v.estimated ? '≈ ' : ''}${tr.v.h.toFixed(1)} <small>ft</small>`, tr.v.rising ? 'Rising' : 'Falling');

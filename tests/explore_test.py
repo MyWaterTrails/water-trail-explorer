@@ -316,6 +316,12 @@ async def checks(p, w, h, dpr):
     await pg.click('#g-swell [data-swtab=here]'); await pg.wait_for_timeout(300)
     await setS("{atmoTab:'wind'}"); await pg.wait_for_timeout(300)
     await setS("{weatherView:'list'}"); await pg.wait_for_timeout(300)
+    rows = await ev("[...document.querySelectorAll('#g-weather .across th[scope=row]')].map(t=>t.textContent)")
+    wcell = await ev("(document.querySelector('#g-weather .across tr:nth-child(4) td .wdir')||{}).textContent||''")
+    ok(f'{tag} weather list: one Wind row with arrow and compass point, no From row', 'From' not in rows and 'Wind' in rows and wcell.strip() in ('N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'), f'{rows} {wcell}')
+    body = await ev("document.body.innerText")
+    ok(f'{tag} wording: Max, never Peak; no bin numbers; no From in the Wind tile', 'Peak' not in body and not __import__('re').search(r'\bbin \d', body) and 'From ' not in await ev("document.getElementById('dock').textContent"))
+    ok(f'{tag} Tide Height icon: arrow over water', 'M12 4v9' in await ev("document.querySelector('#p-tide .phead svg').innerHTML"))
     await pg.click('[data-group=weather][data-mode=charts]')
     # date: day 9 is tidal only
     await setS("{day:9}"); await pg.wait_for_timeout(900)
