@@ -49,7 +49,8 @@ function supArrowImage() {
  *  so water checks and arrow placement keep using its water geometry. Overlays sit above the imagery. */
 export const BASES = {
   satellite: { tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
-  chart: { tiles: ['https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 18 },
+  // NOAA Chart Display Service is a tile cache (WMTS, GoogleMapsCompatible, levels 0 to 18); on-demand export returns blank images
+  chart: { tiles: ['https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png'], tileSize: 256, maxzoom: 18 },
 };
 function addBases() {
   for (const [k, b] of Object.entries(BASES)) {

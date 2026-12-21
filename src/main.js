@@ -144,7 +144,7 @@ const LAYERS = [
 // Map type thumbnails (owner approved, Dec 21, adapted from the v2.5 review design). Satellite and Nautical Chart show a
 // real tile of the harbor; if it can't load, the label still works.
 const TILE_SAT = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/14/6160/4823';
-const TILE_CHART = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/export?bbox=-8240523.15,4967795.34,-8238077.16,4970241.33&bboxSR=3857&imageSR=3857&size=256,256&format=png&transparent=false&f=image';
+const TILE_CHART = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/14/6160/4823.png';
 const BASE_OPTS = [
   ['standard', 'Standard', '<svg viewBox="0 0 96 64" aria-hidden="true"><rect width="96" height="64" fill="#2A6C8C"/><path d="M0 0h58l-10 22 14 8-6 34H0z" fill="#E7ECE6"/><path d="M48 22h22v5H47zM46 34h24v5H45zM44 46h26v5H43z" fill="#E7ECE6"/><path d="M8 0v64M0 20h52M30 0l-6 64" stroke="#fff" stroke-width="2"/><path d="M62 0h34v20H70z" fill="#CFE3C4"/></svg>'],
   ['satellite', 'Satellite', `<img src="${TILE_SAT}" alt="" loading="lazy" onerror="this.remove()">`],
