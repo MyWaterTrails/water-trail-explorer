@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MWT map source comparison</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<style>
+  :root{--bg:#0E2433;--panel:#15324A;--line:#79D1FF;--act:#B8F35D;--text:#F3F7F8;--mute:#A9BCC9;--bad:#FF8A7A}
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.35 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+  #app{display:flex;flex-direction:column;height:100dvh}
+  header{padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:15px;margin:0;flex:1 1 100%}
+  .seg{display:flex;gap:4px;background:#0B1C28;border:1px solid #2B4A60;border-radius:9px;padding:3px}
+  .seg button{border:0;background:none;color:var(--text);font:inherit;font-weight:600;padding:6px 10px;border-radius:6px}
+  .seg button[aria-pressed=true]{background:var(--line);color:var(--bg)}
+  button.sm{border:1px solid #2B4A60;background:#0B1C28;color:var(--text);font:inherit;padding:6px 9px;border-radius:8px}
+  .pane{position:relative;flex:1;min-height:0;border-top:1px solid #2B4A60}
+  .map{position:absolute;inset:0}
+  .bar{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;gap:6px;align-items:flex-start;pointer-events:none}
+  .bar select{pointer-events:auto;max-width:62%;font:inherit;font-weight:600;color:var(--text);background:#0E2433E8;border:1px solid #2B4A60;border-radius:8px;padding:6px}
+  .stats{pointer-events:none;margin-left:auto;white-space:nowrap;background:#0E2433E8;border:1px solid #2B4A60;border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.35;text-align:right;font-variant-numeric:tabular-nums}
+  .stats b{color:var(--act)} .stats .bad{color:var(--bad)}
+  .note{position:absolute;left:8px;bottom:8px;z-index:3;background:#0E2433E8;border-radius:7px;padding:4px 8px;font-size:11.5px;color:var(--mute);max-width:calc(100% - 16px)}
+  #tokenRow{display:none;gap:6px;align-items:center;padding:0 12px 6px} #tokenRow input{flex:1;font:inherit;padding:6px;border-radius:7px;border:1px solid #2B4A60;background:#0B1C28;color:var(--text)}
+  .maplibregl-ctrl-attrib{font-size:10px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Map source comparison · My Water Trails (testing only)</h1>
+    <div class="seg" role="group" aria-label="Map type"><button data-kind="sat" aria-pressed="true">Satellite</button><button data-kind="chart" aria-pressed="false">Nautical Chart</button></div>
+    <div class="seg" role="group" aria-label="Test view"><button data-view="close" aria-pressed="true">Pier 4 close</button><button data-view="mid" aria-pressed="false">East River</button><button data-view="wide" aria-pressed="false">Upper Bay</button></div>
+    <button class="sm" id="retest">Retest</button>
+  </header>
+  <div id="tokenRow"><input id="token" placeholder="Mapbox public token (pk.…) — stays on this phone" autocomplete="off"><button class="sm" id="saveTok">Use</button></div>
+  <div class="pane"><div class="map" id="mA"></div><div class="bar"><select id="sA" aria-label="Top map source"></select><div class="stats" id="tA"></div></div><div class="note" id="nA"></div></div>
+  <div class="pane"><div class="map" id="mB"></div><div class="bar"><select id="sB" aria-label="Bottom map source"></select><div class="stats" id="tB"></div></div><div class="note" id="nB"></div></div>
+</div>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script>
+'use strict';
+const VIEWS = { close: { center: [-73.9997, 40.6990], zoom: 18 }, mid: { center: [-73.9890, 40.7040], zoom: 15 }, wide: { center: [-74.0300, 40.6700], zoom: 12 } };
+const USGS = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
+const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/MapServer/exts/MaritimeChartService/MapServer/export';
+const NCDS = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png';
+const ENCD = 'https://encdirect.noaa.gov/arcgis/rest/services/encdirect/enc_harbour/MapServer';
+let token = ''; try { token = localStorage.getItem('mwt-cmp-mapbox') || ''; } catch (e) {}
+const usgs = { id: 'usgs', tiles: [USGS], tileSize: 256, maxzoom: 16 };
+// Each option: raster layers drawn in order, or a vector builder. "now" marks what Explore uses today.
+const OPTS = {
+  sat: [
+    { k: 'usgs', name: 'USGS only (base)', layers: [usgs], note: 'USGS National Map imagery. Source stops at zoom 16, then stretches.' },
+    { k: 'nyslatest', name: 'NYS Latest, on request (Explore now)', layers: [usgs, { id: 'nys', tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 }], note: 'New York State Latest mosaic, drawn on request (about 12 inch). Over USGS.' },
+    { k: 'nys2024', name: 'NYS 2024, ready-made tiles', layers: [usgs, { id: 'nys24', tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/2024/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, minzoom: 13, maxzoom: 19 }], note: 'New York State 2024 flight (NYC), cached tiles to zoom 19, served at about 12 inch. Over USGS.' },
+    { k: 'nys2024hd', name: 'NYS 2024 ready-made, sharp mode', layers: [usgs, { id: 'nys24hd', tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/2024/MapServer/tile/{z}/{y}/{x}'], tileSize: 128, minzoom: 13, maxzoom: 19 }], note: 'Same tiles drawn at half size so each image pixel maps to more screen pixels. Sharper, more requests.' },
+    { k: 'mapbox', name: 'Mapbox Satellite (needs token)', mapbox: true, note: 'Mapbox Satellite, high-density 512 px tiles. Requires the Mapbox logo and © Mapbox © Maxar.' },
+  ],
+  chart: [
+    { k: 'enc1', name: 'ENC Online, standard (Explore now)', layers: [{ id: 'enc1', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'NOAA ENC Online, drawn on request. Labels cut at tile edges.' },
+    { k: 'enc2', name: 'ENC Online, phone resolution', layers: [{ id: 'enc2', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=1024,1024&dpi=192&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'Same service at twice the pixels for phone screens. Sharper; slower; seams remain.' },
+    { k: 'ncds', name: 'NOAA chart tiles, ready-made', layers: [{ id: 'ncds', tiles: [NCDS], tileSize: 256, maxzoom: 18 }], note: 'NOAA Chart Display Service cache (paper chart style). Fastest if it loads.' },
+    { k: 'vector', name: 'ENC vector, drawn on phone', vector: true, note: 'NOAA ENC features drawn by the phone (live query test). Crisp, no seams. Production would serve these from PMTiles.' },
+  ],
+};
+let kind = 'sat', view = 'close';
+const maps = {};
+const $ = (s) => document.querySelector(s);
+
+function fmt(ms) { return ms == null ? '…' : ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1) + ' s'; }
+
+function setup(id) {
+  const m = new maplibregl.Map({ container: 'm' + id, style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#203847' } }], glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' }, center: VIEWS[view].center, zoom: VIEWS[view].zoom, attributionControl: { compact: true }, fadeDuration: 0, maxZoom: 21 });
+  const st = { m, id, run: 0, t0: 0, tiles: 0, errs: 0, idle: null, firstPaint: null, sizes: 0, active: null };
+  m.on('error', (e) => { if (e && (e.tile || e.sourceId)) { st.errs++; draw(st); } });
+  m.on('data', (e) => { if (e.dataType === 'source' && e.tile && st.active && st.active !== 'vector' && e.sourceId && e.sourceId.startsWith('s' + st.run + '-')) { st.tiles++; if (st.firstPaint == null) st.firstPaint = performance.now() - st.t0; draw(st); } });
+  maps[id] = st;
+  m.on('moveend', () => { const o = id === 'A' ? maps.B : maps.A; if (o && !st.syncing) { o.syncing = true; o.m.jumpTo({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing() }); o.syncing = false; } });
+  return st;
+}
+
+function draw(st) {
+  const el = $('#t' + st.id);
+  el.innerHTML = `Full load <b>${fmt(st.idle)}</b><br>${st.active === 'vector' ? 'Data in' : 'First tile'} ${fmt(st.firstPaint)} · ${st.tiles} ${st.active === 'vector' ? 'queries' : 'tiles'}${st.errs ? ` · <span class="bad">${st.errs} failed</span>` : ''}`;
+}
+
+function clear(st) {
+  const m = st.m;
+  for (const l of m.getStyle().layers) if (l.id !== 'bg') m.removeLayer(l.id);
+  for (const s of Object.keys(m.getStyle().sources)) m.removeSource(s);
+}
+
+function apply(st, opt) {
+  const m = st.m;
+  clear(st);
+  st.run++; st.t0 = performance.now(); st.tiles = 0; st.errs = 0; st.idle = null; st.firstPaint = null; st.active = opt.k;
+  const bust = 'mwtcmp=' + Date.now().toString(36) + st.id; // fresh requests on each test, so the phone cache doesn't flatter a source
+  $('#n' + st.id).textContent = opt.note;
+  draw(st);
+  if (opt.mapbox) {
+    if (!token) { $('#n' + st.id).textContent = 'Enter a Mapbox public token above to test Mapbox Satellite.'; $('#tokenRow').style.display = 'flex'; return; }
+    opt = { ...opt, layers: [{ id: 'mb', tiles: [`https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token=${encodeURIComponent(token)}`], tileSize: 512, maxzoom: 22, attribution: '<a href="https://www.mapbox.com/about/maps/">© Mapbox</a> <a href="https://www.maxar.com/">© Maxar</a>' }] };
+  }
+  if (opt.vector) { vectorChart(st, bust); }
+  else for (const L of opt.layers) {
+    const sid = `s${st.run}-${L.id}`;
+    const tiles = L.tiles.map((u) => u + (u.includes('?') ? '&' : '?') + bust);
+    m.addSource(sid, { type: 'raster', tiles, tileSize: L.tileSize, maxzoom: L.maxzoom, ...(L.minzoom ? { minzoom: L.minzoom } : {}), ...(L.attribution ? { attribution: L.attribution } : {}) });
+    m.addLayer({ id: sid, type: 'raster', source: sid, ...(L.minzoom ? { minzoom: L.minzoom } : {}) });
+  }
+  const run = st.run;
+  m.once('idle', () => { if (st.run === run) { st.idle = performance.now() - st.t0; draw(st); } });
+}
+
+/* ENC vector test: query NOAA ENC Direct (harbor scale band) for the visible area and draw it with MapLibre.
+   This measures clarity, not production speed: a real build would pre-cut these features into PMTiles. */
+let encLayerIds = null;
+async function encIds() {
+  if (encLayerIds) return encLayerIds;
+  const r = await fetch(ENCD + '?f=pjson'); const j = await r.json();
+  const want = { land: /Land_Area_area$/, depth: /Depth_Area_area$/, dredged: /Dredged_Area_area$/, contour: /Depth_Contour_line$/, coast: /Coastline_line$/, shore: /Shoreline_Construction_(line|area)$/, restr: /Restricted_Area_area$/, sound: /Sounding_point$/, buoy: /Buoy_(Lateral|Special_Purpose_General|Safe_Water|Cardinal|Isolated_Danger)_point$/, beacon: /Beacon_(Lateral|Special_Purpose_General|Safe_Water)_point$/, light: /Light_point$/, bridge: /Bridge_(line|area)$/, wreck: /(Wreck|Obstruction)_point$/ };
+  const out = {};
+  for (const l of j.layers || []) for (const [k, re] of Object.entries(want)) if (re.test(l.name)) (out[k] = out[k] || []).push(l.id);
+  encLayerIds = out; return out;
+}
+async function encQuery(id, b, bust) {
+  const feats = []; let off = 0;
+  for (let page = 0; page < 6; page++) {
+    const q = new URLSearchParams({ where: '1=1', geometry: b.join(','), geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: '*', outSR: '4326', f: 'geojson', geometryPrecision: '6', resultOffset: String(off), resultRecordCount: '1000' });
+    const r = await fetch(`${ENCD}/${id}/query?${q}&${bust}`); const j = await r.json();
+    const f = (j.features || []); feats.push(...f); if (f.length < 1000) break; off += 1000;
+  }
+  return feats;
+}
+async function vectorChart(st, bust) {
+  const m = st.m, run = st.run, t0 = st.t0;
+  const bb = m.getBounds(), pad = 0.004, b = [bb.getWest() - pad, bb.getSouth() - pad, bb.getEast() + pad, bb.getNorth() + pad];
+  let ids;
+  try { ids = await encIds(); } catch (e) { $('#n' + st.id).textContent = 'Could not reach NOAA ENC Direct from this phone.'; st.errs++; draw(st); return; }
+  const groups = {}; let n = 0, fail = 0;
+  await Promise.all(Object.entries(ids).map(async ([k, list]) => {
+    groups[k] = [];
+    for (const id of list) { try { const f = await encQuery(id, b, bust); groups[k].push(...f); n++; } catch (e) { fail++; } }
+  }));
+  if (st.run !== run) return;
+  st.tiles = n; st.errs = fail; st.firstPaint = performance.now() - t0;
+  const fc = (k) => ({ type: 'FeatureCollection', features: groups[k] || [] });
+  const ft = (v) => (v == null || v === '' ? null : Math.round(Number(v) * 3.28084)); // ENC depths are metres; MWT shows feet
+  (groups.sound || []).forEach((f) => { const p = f.properties || {}; const v = p.DEPTH ?? p.VALSOU ?? (f.geometry && f.geometry.coordinates && f.geometry.coordinates[2]); p._ft = ft(v); });
+  (groups.depth || []).forEach((f) => { const p = f.properties || {}; p._d = Number(p.DRVAL1 ?? 0); });
+  (groups.contour || []).forEach((f) => { const p = f.properties || {}; p._ft = ft(p.VALDCO); });
+  const add = (k) => m.addSource(`s${run}-${k}`, { type: 'geojson', data: fc(k) });
+  ['land', 'depth', 'dredged', 'contour', 'coast', 'shore', 'restr', 'sound', 'buoy', 'beacon', 'light', 'bridge', 'wreck'].forEach(add);
+  const S = (k) => `s${run}-${k}`;
+  m.addLayer({ id: S('depth') + 'f', type: 'fill', source: S('depth'), paint: { 'fill-color': ['step', ['get', '_d'], '#73B6E6', 1.8, '#A9D4F2', 5.4, '#D4ECFA', 9.1, '#FFFFFF'] } });
+  m.addLayer({ id: S('dredged') + 'f', type: 'fill', source: S('dredged'), paint: { 'fill-color': '#E8F4FC', 'fill-outline-color': '#8A9BA8' } });
+  m.addLayer({ id: S('land') + 'f', type: 'fill', source: S('land'), paint: { 'fill-color': '#F2E6B8' } });
+  m.addLayer({ id: S('shore') + 'l', type: 'line', source: S('shore'), paint: { 'line-color': '#5E5E5E', 'line-width': 1.4 } });
+  m.addLayer({ id: S('coast') + 'l', type: 'line', source: S('coast'), paint: { 'line-color': '#3B3B3B', 'line-width': 1.2 } });
+  m.addLayer({ id: S('contour') + 'l', type: 'line', source: S('contour'), paint: { 'line-color': '#7A9CB3', 'line-width': 0.8 } });
+  m.addLayer({ id: S('restr') + 'l', type: 'line', source: S('restr'), paint: { 'line-color': '#C2185B', 'line-width': 1.4, 'line-dasharray': [3, 2] } });
+  m.addLayer({ id: S('bridge') + 'l', type: 'line', source: S('bridge'), paint: { 'line-color': '#4A4A4A', 'line-width': 3 } });
+  m.addLayer({ id: S('sound') + 't', type: 'symbol', source: S('sound'), minzoom: 14, layout: { 'text-field': ['to-string', ['get', '_ft']], 'text-size': 11, 'text-font': ['Noto Sans Italic'], 'text-allow-overlap': false }, paint: { 'text-color': '#2D3E4A' } });
+  m.addLayer({ id: S('buoy') + 'c', type: 'circle', source: S('buoy'), paint: { 'circle-radius': 5, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#222', 'circle-color': ['match', ['to-string', ['get', 'COLOUR']], '3', '#D32F2F', '4', '#2E7D32', '6', '#F9C80E', '#FFFFFF'] } });
+  m.addLayer({ id: S('beacon') + 'c', type: 'circle', source: S('beacon'), paint: { 'circle-radius': 4, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#222', 'circle-color': '#FFFFFF' } });
+  m.addLayer({ id: S('light') + 'c', type: 'circle', source: S('light'), paint: { 'circle-radius': 7, 'circle-color': '#C2185B', 'circle-opacity': 0.35 } });
+  m.addLayer({ id: S('wreck') + 'c', type: 'circle', source: S('wreck'), paint: { 'circle-radius': 3.5, 'circle-color': '#1B1B1B' } });
+  m.once('idle', () => { if (st.run === run) { st.idle = performance.now() - t0; draw(st); } });
+  const total = Object.values(groups).reduce((a, g) => a + g.length, 0);
+  const got = Object.entries(groups).filter(([, g]) => g.length).map(([k, g]) => `${k} ${g.length}`).join(', ');
+  $('#n' + st.id).textContent = `ENC vector, ${total} features (${got || 'none found'}). Soundings in feet. Not for navigation.`;
+}
+
+function fill(sel, which) {
+  sel.innerHTML = OPTS[kind].map((o) => `<option value="${o.k}">${o.name}</option>`).join('');
+  sel.value = OPTS[kind][which].k;
+}
+function choose(id) { const o = OPTS[kind].find((x) => x.k === $('#s' + id).value); apply(maps[id], o); }
+function retest() { ['A', 'B'].forEach(choose); }
+
+const A = setup('A'), B = setup('B');
+let ready = 0;
+[A, B].forEach((st) => st.m.on('load', () => { if (++ready === 2) { fill($('#sA'), kind === 'sat' ? 2 : 1); fill($('#sB'), kind === 'sat' ? 4 : 3); retest(); } }));
+$('#sA').onchange = () => choose('A'); $('#sB').onchange = () => choose('B');
+document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { kind = b.dataset.kind; document.querySelectorAll('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', x === b)); fill($('#sA'), kind === 'sat' ? 2 : 1); fill($('#sB'), kind === 'sat' ? 4 : 3); retest(); }));
+document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { view = b.dataset.view; document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', x === b)); [A, B].forEach((st) => { st.syncing = true; st.m.jumpTo(VIEWS[view]); st.syncing = false; }); retest(); }));
+$('#retest').onclick = retest;
+$('#saveTok').onclick = () => { token = $('#token').value.trim(); try { localStorage.setItem('mwt-cmp-mapbox', token); } catch (e) {} $('#tokenRow').style.display = 'none'; retest(); };
+if (!token) $('#tokenRow').style.display = 'flex';
+</script>
+</body>
+</html>
