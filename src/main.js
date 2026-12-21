@@ -1,6 +1,6 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
 import { S, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
-import { initMap, renderMap, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, waterNames } from './ui/map.js';
+import { initMap, renderMap, applyBase, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS } from './data/nws.js';
 import VERIFY from './data/verify.json';
@@ -163,6 +163,8 @@ function toggleLayers(open) {
 function renderLayers() {
   const cats = [...new Set(LAYERS.map((l) => l[0]))];
   $('#ov-layers').innerHTML = `<div class="ovh"><h2>Layers</h2><button class="x" aria-label="Close layers">${I.close}</button></div>
+    <div class="lcat">Map</div><div class="seg" role="group" aria-label="Map">${[['standard', 'Standard'], ['satellite', 'Satellite'], ['chart', 'Chart']].map(([k, n]) => `<button data-base="${k}" aria-pressed="${S.base === k}">${n}</button>`).join('')}</div>
+    ${S.base === 'chart' ? '<p class="note">NOAA chart. Planning only, not for navigation.</p>' : ''}
     ${cats.map((c) => `<div class="lcat">${c}</div>` + LAYERS.filter((l) => l[0] === c).map(([, k, n, d]) => `<button class="lrow" role="switch" aria-checked="${!!S.layers[k]}" data-layer="${k}"><span class="lic2" aria-hidden="true">${layerIcon(k)}</span><span class="t"><b>${n}</b><small>${d}</small></span><span class="sw" aria-hidden="true"></span></button>`).join('')).join('')}
     <button class="linkrow" id="l-key"><span>Map key and glossary</span>${I.chev}</button>
     <button class="btn" id="l-reset" style="margin-top:12px">Reset to defaults</button>
@@ -170,7 +172,8 @@ function renderLayers() {
   const ov = $('#ov-layers');
   ov.querySelector('.x').onclick = () => toggleLayers(false);
   ov.querySelectorAll('[data-layer]').forEach((b) => (b.onclick = () => set({ layers: { ...S.layers, [b.dataset.layer]: !S.layers[b.dataset.layer] } })));
-  ov.querySelector('#l-reset').onclick = () => set({ layers: { ...DEFAULT_LAYER_STATE } });
+  ov.querySelectorAll('[data-base]').forEach((b) => (b.onclick = () => { set({ base: b.dataset.base }); toggleLayers(false); $('#c-layers').focus(); }));
+  ov.querySelector('#l-reset').onclick = () => set({ layers: { ...DEFAULT_LAYER_STATE }, base: 'standard' });
   ov.querySelector('#l-key').onclick = () => { toggleLayers(false); openGlossary(); };
 }
 
@@ -361,7 +364,7 @@ on(() => {
   if (S.sheet !== lastSheet) { place(S.sheet); lastSheet = S.sheet; }
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
-  renderDock(); renderExpanded(); renderMap(); renderNet();
+  renderDock(); renderExpanded(); renderMap(); applyBase(); renderNet();
   const ret = $('#c-ret'), away = isAway();
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
   ret.setAttribute('aria-label', away ? `Return to ${S.ref.name}` : `At reference: ${S.ref.name}`); ret.title = ret.getAttribute('aria-label');
