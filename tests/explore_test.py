@@ -137,7 +137,11 @@ async def checks(p, w, h, dpr):
     # layers
     await pg.click('#c-layers'); await pg.wait_for_timeout(300)
     names = await ev("[...document.querySelectorAll('#ov-layers .lrow b')].map(e=>e.textContent)")
-    ok(f'{tag} layers: Current arrows, Data stations, Tide height, Spatial currents, Launches, Landings, Pull-ins', names == ['Current arrows', 'Data stations', 'Tide height', 'Spatial currents', 'Launches', 'Landings', 'Pull-ins'], str(names))
+    ok(f'{tag} layers: Current arrows, Data stations, Tide height, Spatial currents, Launch & Landing, Shore Stops', names == ['Current arrows', 'Data stations', 'Tide height', 'Spatial currents', 'Launch & Landing', 'Shore Stops'], str(names))
+    mt = await ev("[...document.querySelectorAll('#ov-layers .bases button')].map(b=>b.textContent.trim()+':'+b.getAttribute('aria-pressed'))")
+    segs = await ev("[...document.querySelectorAll('.ghead > .seg')].map(e=>getComputedStyle(e).display)")
+    ok(f'{tag} Charts/List switches keep their own style (not the map type control)', segs and all(d == 'flex' for d in segs), str(segs))
+    ok(f'{tag} map type: Standard, Satellite, Nautical Chart as thumbnails; Standard selected', mt == ['Standard:true', 'Satellite:false', 'Nautical Chart:false'], str(mt))
     li = await ev("(()=>{const o=document.getElementById('ov-layers');return {icons:[...o.querySelectorAll('.lrow .lic2')].filter(e=>e.innerHTML.trim()).length,rows:o.querySelectorAll('.lrow').length,key:!!o.querySelector('.key'),link:!!o.querySelector('#l-key')}})()")
     ok(f'{tag} layers: every row has its map icon; the key moved to the glossary with a link to it', li['icons'] == li['rows'] and not li['key'] and li['link'], str(li))
     on = await ev("[...document.querySelectorAll('#ov-layers .lrow')].filter(b=>b.getAttribute('aria-checked')==='true').map(b=>b.dataset.layer)")
@@ -146,7 +150,7 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} launches and landings show by default', nplace > 5, str(nplace))
     ok(f'{tag} removed places are gone (Pier 101, Buttermilk Beach)', not await ev("[...document.querySelectorAll('.mk.place')].some(e=>/Pier 101|Buttermilk Beach/.test(e.getAttribute('aria-label')))"))
     await pg.click('#ov-layers [data-layer=launch]'); await pg.wait_for_timeout(500)
-    ok(f'{tag} Launches switch turns launches off (the reference launch stays)', await ev("document.querySelectorAll('.mk.place.launch:not(.ref)').length") == 0)
+    ok(f'{tag} Launch & Landing switch turns launches off (the reference launch stays)', await ev("document.querySelectorAll('.mk.place.launch:not(.ref)').length") == 0)
     sup = "+(/spatial arrows (\\d+)/.exec(window.__mwt.waterCheck())||[0,-1])[1]"
     n_on = await ev(sup)
     await pg.click('#ov-layers [data-layer=spatial]'); await pg.wait_for_timeout(800)
@@ -161,12 +165,12 @@ async def checks(p, w, h, dpr):
     await pg.click('#ov-layers .x'); await pg.wait_for_timeout(200)
 
     # place overlay (pull-in condition)
-    await setS("{layers:{currents:true,tides:true,spatial:false,launch:false,landing:false,pullin:true}}"); await pg.wait_for_timeout(500)
-    await ev("document.querySelector('.mk.place.pullin')?.click()"); await pg.wait_for_timeout(400)
+    await setS("{layers:{currents:true,tides:true,spatial:false,launch:false,landing:true}}"); await pg.wait_for_timeout(500)
+    await ev("(()=>{const els=[...document.querySelectorAll('.mk.place.landing')];for(const e of els){e.click();const o=document.getElementById('ov-place');if(!o.hidden&&/Condition:/.test(o.textContent))return;o.querySelector('.x')?.click()}})()"); await pg.wait_for_timeout(400)
     ov = await ev("document.getElementById('ov-place').hidden?'':document.getElementById('ov-place').textContent")
-    ok(f'{tag} pull-in overlay shows the condition, with no outside credit', 'Pull-in' in ov and 'Condition:' in ov and 'NYC Parks paddling map' not in ov and 'Source:' not in ov, ov[:80])
+    ok(f'{tag} Shore Stop details keep the condition, with no outside credit', 'Shore Stop' in ov and 'Condition:' in ov and 'NYC Parks paddling map' not in ov and 'Source:' not in ov, ov[:80])
     await ev("document.querySelector('#ov-place .x')?.click()")
-    await setS("{layers:{currents:true,tides:true,spatial:false,launch:false,landing:false,pullin:false}}")
+    await setS("{layers:{currents:true,tides:true,spatial:false,launch:false,landing:false}}")
 
     # expanded
     await setS("{sheet:'expanded'}"); await pg.wait_for_timeout(800)
@@ -231,7 +235,7 @@ async def checks(p, w, h, dpr):
     acc = await ev("(()=>{const d=document.querySelector('#exp details.srcacc');return {exists:!!d,open:d&&d.open,disclaimer:!!d&&/Not for navigation/.test(d.nextElementSibling.textContent)}})()")
     ok(f'{tag} Data, Sources & Glossary collapsed by default, safety line visible', acc['exists'] and not acc['open'] and acc['disclaimer'], str(acc))
     gl = await ev("(()=>{const d=document.getElementById('srcacc');return {h:[...d.querySelectorAll('h3.acch')].map(e=>e.textContent),key:d.querySelectorAll('.key > span').length,terms:d.querySelectorAll('.gloss dt').length}})()")
-    ok(f'{tag} Data, Sources & Glossary: map key, sources and glossary', gl['h'] == ['Map key', 'Sources', 'Glossary'] and gl['key'] >= 10 and gl['terms'] >= 10, str(gl))
+    ok(f'{tag} Data, Sources & Glossary: map key, sources and glossary', gl['h'] == ['Map key', 'Sources', 'Glossary'] and gl['key'] >= 9 and gl['terms'] >= 10, str(gl))
     ib = await ev("[...document.querySelectorAll('#exp [data-info]')].map(b=>b.dataset.info)")
     ok(f'{tag} ⓘ on Tidal, Weather and Swell (Marine has its own)', sorted(set(ib)) == ['swell', 'tidal', 'weather'] and await ev("!!document.getElementById('m-info')"), str(ib))
     await ev("document.querySelector('#exp [data-info=tidal]').click()"); await pg.wait_for_timeout(300)

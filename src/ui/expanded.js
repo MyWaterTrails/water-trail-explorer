@@ -1,7 +1,7 @@
 // Expanded sheet (Explore spec v1.2 architecture): day selector, Tidal Conditions (stacked Current and Tide Height
 // charts or one event list), Weather Conditions (Wind / Weather / Precipitation tabs or the Across list),
 // Visibility / Sunset / Water temp, Swell & Wave Energy, Marine activity, nearby places, and sources.
-import { S, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT } from '../store.js';
+import { S, placeCat, placeTypeName, loadState, set, loc, isAway, dayStart, primaryStation, pred, tidePred, nearestTide, wxFor, wavesFor, ensureWaves, marineFor, ensureMarine, HARBOR_ENTRANCE, PLACES, tidalOnly, viewT } from '../store.js';
 import { currentReading } from '../reading.js';
 import { timeChart } from './charts.js';
 import { I, wxIcon, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from '../icons.js';
@@ -477,7 +477,7 @@ function marineHTML(p) {
 // ---------------- Nearby & sources ----------------
 function nearbyHTML(p) {
   const near = PLACES.map((x) => ({ x, d: nm(p, x) })).filter((o) => o.x.id !== p.id).sort((a, b) => a.d - b.d).slice(0, 4);
-  return `<div class="ghead"><h2>Nearby launches & landings</h2></div>${near.map(({ x, d }) => `<button class="linkrow" data-place="${x.id}"><span><strong>${esc(x.name)}</strong><span class="sub">${x.type === 'launch' ? 'Launch' : x.type === 'pullin' ? 'Pull-in' : 'Landing'} · ${fmtDist(d)} straight line</span></span>${svgSm(I.chev, 18)}</button>`).join('')}`;
+  return `<div class="ghead"><h2>Nearby launches & landings</h2></div>${near.map(({ x, d }) => `<button class="linkrow" data-place="${x.id}"><span><strong>${esc(x.name)}</strong><span class="sub">${placeTypeName(x)} · ${fmtDist(d)} straight line</span></span>${svgSm(I.chev, 18)}</button>`).join('')}`;
 }
 function sourcesHTML(p, st, nt, w, wv) {
   const li = [], sl = stationLines(p, st, nt);
@@ -509,7 +509,7 @@ function sourcesHTML(p, st, nt, w, wv) {
   // Data, Sources & Glossary (owner request, Dec 19): map key, sources and terms in one place; collapsed by default and
   // the safety line stays visible (owner decision, Dec 17). The map key moved here from the Layers panel.
   const place = (k, n) => `<span><span class="pmk place ${k}"><i></i></span>${n}</span>`;
-  const key = `<div class="key" aria-label="Map key"><span>${arrowG}Flood</span><span class="kdown">${arrowG}Ebb</span><span>${slackBar}Slack</span><span><b class="kb">≈</b>Estimate</span><span>${SPATIAL_ICON}Spatial currents</span><span><span class="pmk data">${DATA_ICON}</span>Data station</span><span>${tideSquare}Tide station</span>${place('launch', 'Launch')}${place('landing', 'Landing')}${place('pullin', 'Pull-in')}</div>`;
+  const key = `<div class="key" aria-label="Map key"><span>${arrowG}Flood</span><span class="kdown">${arrowG}Ebb</span><span>${slackBar}Slack</span><span><b class="kb">≈</b>Estimate</span><span>${SPATIAL_ICON}Spatial currents</span><span><span class="pmk data">${DATA_ICON}</span>Data station</span><span>${tideSquare}Tide station</span>${place('launch', 'Launch & Landing')}${place('landing', 'Shore Stop')}</div>`;
   const G = [
     ['Flood', 'Current flowing in from the sea, up the harbor and rivers.'], ['Ebb', 'Current flowing out toward the sea.'],
     ['Slack', 'The turn between Flood and Ebb, when the current is weakest. Slack before Flood and Slack before Ebb name which way it turns next.'],
