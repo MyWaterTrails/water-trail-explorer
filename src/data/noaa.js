@@ -26,12 +26,12 @@ async function api(p) {
  *  stationTypes records what NOAA sent, for the diagnostics page. */
 export let stationTypes = {};
 export async function currentStations() {
-  const c = lsGet('mwt14-cst3', null);
+  const c = lsGet('mwt14-cst4', null);
   if (c && Date.now() - c.at < 14 * DAY) { stationTypes = c.types || {}; return c.d; }
   const j = await getJSON(MDAPI + '?type=currentpredictions');
   const byId = {}, types = {};
   for (const x of j.stations || []) {
-    const s = { id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon), bin: x.currbin ?? null, depth: x.depth != null ? +x.depth : null, type: x.type || null };
+    const s = { id: String(x.id), name: String(x.name || x.id), lat: +x.lat, lon: +(x.lng ?? x.lon), bin: x.currbin ?? null, depth: x.depth != null ? +x.depth : null, dt: x.depthType || null, type: x.type || null };
     if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon) || !inBox(s)) continue;
     const o = byId[s.id]; // shallowest bin: paddlers are at the surface
     if (!o || (s.depth != null && (o.depth == null || s.depth < o.depth))) byId[s.id] = s;
@@ -41,7 +41,7 @@ export async function currentStations() {
   const d = [];
   for (const s of all) if (!d.some((k) => nm(k, s) < 0.55)) d.push(s);
   types.kept = d.length; stationTypes = types;
-  lsSet('mwt14-cst3', { at: Date.now(), d, types });
+  lsSet('mwt14-cst4', { at: Date.now(), d, types });
   return d;
 }
 

@@ -3,7 +3,7 @@ const s = (d, extra = '') => `<svg class="i" viewBox="0 0 24 24" fill="none" str
 export const I = {
   current: s('<path d="M3 8h15l-3.5-3.5M21 16H6l3.5 3.5"/>'),
   wind: s('<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>'),
-  tide: s('<path d="M3 17c3-3 6-3 9 0s6 3 9 0M3 11c3-3 6-3 9 0s6 3 9 0"/>'),
+  tide: s('<path d="M12 4v9M9 7l3-3 3 3M9 10l3 3 3-3M4 16.5c2.7-1.9 5.3-1.9 8 0s5.3 1.9 8 0M4 20c2.7-1.9 5.3-1.9 8 0s5.3 1.9 8 0"/>'),
   weather: s('<path d="M8 3v1M3.5 8H5M4.6 4.6l1 1M11.4 6.6A4 4 0 0 0 4.3 9.4M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z"/>'),
   na: s('<path d="M8 12h8"/>'),
   cloud: s('<path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z"/>'),
