@@ -47,21 +47,30 @@ function supArrowImage() {
 
 /* Map selection (owner approved, Dec 21). One base map at a time; the Standard vector map stays loaded underneath,
  *  so water checks and arrow placement keep using its water geometry. Overlays sit above the imagery. */
+const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/MapServer/exts/MaritimeChartService/MapServer/export';
+// Each map type is one or more raster layers, drawn in order. Satellite: USGS imagery everywhere (to source zoom 16), with
+// New York State's latest orthoimagery (about 12 inch pixels) on top where the state covers, from zoom 13.
+// Chart: NOAA ENC Online (ECDIS Display Service), rendered on request.
 export const BASES = {
-  satellite: { tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
-  // NOAA Chart Display Service is a tile cache (WMTS, GoogleMapsCompatible, levels 0 to 18); on-demand export returns blank images
-  chart: { tiles: ['https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png'], tileSize: 256, maxzoom: 18 },
+  satellite: [
+    { id: 'usgs', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
+    { id: 'nys', tiles: ['https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&f=image'], tileSize: 512, minzoom: 13, maxzoom: 20 },
+  ],
+  chart: [
+    { id: 'enc', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 },
+  ],
 };
 function addBases() {
-  for (const [k, b] of Object.entries(BASES)) {
-    map.addSource('base-' + k, { type: 'raster', tiles: b.tiles, tileSize: b.tileSize, maxzoom: b.maxzoom });
-    map.addLayer({ id: 'base-' + k, type: 'raster', source: 'base-' + k, layout: { visibility: 'none' } }, 'sup');
+  for (const [k, list] of Object.entries(BASES)) for (const b of list) {
+    const id = `base-${k}-${b.id}`;
+    map.addSource(id, { type: 'raster', tiles: b.tiles, tileSize: b.tileSize, maxzoom: b.maxzoom, ...(b.minzoom ? { minzoom: b.minzoom } : {}) });
+    map.addLayer({ id, type: 'raster', source: id, ...(b.minzoom ? { minzoom: b.minzoom } : {}), layout: { visibility: 'none' } }, 'sup');
   }
   applyBase();
 }
 export function applyBase() {
   if (!map || !ready) return;
-  for (const k of Object.keys(BASES)) if (map.getLayer('base-' + k)) map.setLayoutProperty('base-' + k, 'visibility', S.base === k ? 'visible' : 'none');
+  for (const [k, list] of Object.entries(BASES)) for (const b of list) { const id = `base-${k}-${b.id}`; if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', S.base === k ? 'visible' : 'none'); }
 }
 
 export function initMap(status) {

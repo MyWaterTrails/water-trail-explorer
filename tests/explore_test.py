@@ -326,12 +326,12 @@ async def checks(p, w, h, dpr):
     body = await ev("document.body.innerText")
     ok(f'{tag} wording: Max, never Peak; no bin numbers; no From in the Wind tile', 'Peak' not in body and not __import__('re').search(r'\bbin \d', body) and 'From ' not in await ev("document.getElementById('dock').textContent"))
     ok(f'{tag} Tide Height icon: arrow over water', 'M12 4v9' in await ev("document.querySelector('#p-tide .phead svg').innerHTML"))
-    vis = "(()=>{const m=window.__mwt.getMap();if(!m||!m.getLayer('base-satellite'))return 'no map';return ['satellite','chart'].map(k=>m.getLayoutProperty('base-'+k,'visibility')).join()})()"
+    vis = "(()=>{const m=window.__mwt.getMap();if(!m||!m.getLayer('base-satellite-usgs'))return 'no map';return ['satellite-usgs','satellite-nys','chart-enc'].map(k=>m.getLayoutProperty('base-'+k,'visibility')).join()})()"
     seq = [await ev(vis)]
     for bk in ('satellite', 'chart', 'standard'):
         await setS("{base:'%s'}" % bk); await pg.wait_for_timeout(250); seq.append(await ev(vis))
     bases = '|'.join(seq) if seq[0] != 'no map' else 'no map'
-    ok(f'{tag} map selection: one base at a time, Standard by default and after reset', bases in ('no map', 'none,none|visible,none|none,visible|none,none'), bases)
+    ok(f'{tag} map selection: one base at a time, Standard by default and after reset', bases in ('no map', 'none,none,none|visible,visible,none|none,none,visible|none,none,none'), bases)
     await pg.click('[data-group=weather][data-mode=charts]')
     # date: day 9 is tidal only
     await setS("{day:9}"); await pg.wait_for_timeout(900)
