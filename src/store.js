@@ -11,7 +11,11 @@ import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 export { PLACES };
 export const placeById = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
-const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: true, launch: true, landing: true, pullin: false };
+const DEFAULT_LAYERS = { currents: true, data: true, tides: false, spatial: true, launch: true, landing: true };
+/* Two access categories (owner approved, Dec 20, 2.7c): Launch & Landing and Shore Stops. Data keeps its finer types;
+ * landings and pull-ins both show as Shore Stops. Limits and conditions stay in the place details. */
+export const placeCat = (p) => (p.type === 'launch' ? 'launch' : 'landing');
+export const placeTypeName = (p) => (p.type === 'launch' ? 'Launch & Landing' : 'Shore Stop');
 const refFromPlace = (p) => ({ kind: 'place', id: p.id, name: p.name, sub: `${p.waterway} · ${p.borough}`, lat: p.lat, lon: p.lon });
 
 export const S = {

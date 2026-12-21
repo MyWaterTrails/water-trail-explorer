@@ -435,8 +435,13 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 
 /* Keep the view switch on the trailing edge even when the heading wraps. */
 #g-tidal .ghead > .seg, #g-weather .ghead > .seg{margin-inline-start:auto}
-.wdir{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.wdir svg,.across .wdir svg{width:16px;height:16px;margin:0;display:inline-block;color:var(--line);flex:none}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface-2,rgba(255,255,255,.06));border:1px solid var(--border);border-radius:10px;padding:3px;margin:4px 0 2px}
-.seg button{border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:600;padding:8px 0;border-radius:7px;min-height:36px}
-.seg button[aria-pressed=true]{background:var(--line);color:var(--canvas)}
+.wdir{white-space:nowrap}
+.wdir svg,.across .wdir svg{width:16px;height:16px;margin:0 4px 0 0;display:inline-block;vertical-align:-3px;color:var(--line)}
+.bases{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+.bases button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:center}
+.bases .th{display:block;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:#3B5A6B;box-shadow:inset 0 0 0 1px var(--border)}
+.bases .th svg,.bases .th img{display:block;width:100%;height:100%;object-fit:cover}
+.bases .bn{display:block;font-size:12px;font-weight:600;margin-top:6px}
+.bases button[aria-pressed=true] .th{box-shadow:0 0 0 2.5px var(--act)}
+.bases button[aria-pressed=true] .bn{color:var(--act)}
+#map-badge{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:12px;z-index:6;max-width:calc(100% - 80px);background:#0E2433E6;color:#F3F7F8;font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px;pointer-events:none}

@@ -1,7 +1,7 @@
 // MapLibre map: OpenFreeMap basemap restyled to the MWT marine palette, current arrows (Option C), Slack markers,
 // event-only station squares, tide stations, places by type, the reference, a tapped water point, spatial currents
 // (harbor model vectors, a symbol layer) and the straight-line measurement.
-import { S, set, PLACES, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
+import { S, placeCat, placeTypeName, set, PLACES, pred, ensureCurrent, viewT, primaryStation, dayStart } from '../store.js';
 import { currentAt, slackName } from '../data/noaa.js';
 import { modelAt } from '../data/model.js';
 import { arrowG, slackBar, tideSquare, ARROW_PTS, BAR_PTS } from '../icons.js';
@@ -174,10 +174,10 @@ export function renderMap() {
   const keepP = new Set();
   for (const p of PLACES) {
     const isRef = S.ref.id === p.id; // reference saved by older builds may lack 'kind'
-    if (!isRef && !L[p.type]) continue;
+    if (!isRef && !L[placeCat(p)]) continue;
     keepP.add(p.id);
-    const typeName = p.type === 'launch' ? 'Launch' : p.type === 'pullin' ? 'Pull-in' : 'Landing';
-    const m = upsert(markers.place, p.id, [p.lon, p.lat], () => mk('place ' + p.type, `<i></i><span class="lbl">${esc(p.name)}</span>`, `${p.name}, ${typeName}`, () => handlers.place && handlers.place(p)));
+    const typeName = placeTypeName(p);
+    const m = upsert(markers.place, p.id, [p.lon, p.lat], () => mk('place ' + placeCat(p), `<i></i><span class="lbl">${esc(p.name)}</span>`, `${p.name}, ${typeName}`, () => handlers.place && handlers.place(p)));
     const el = m.getElement();
     el.classList.toggle('ref', isRef);
     el.querySelector('.lbl').hidden = !isRef && !(S.place && S.place.id === p.id) && map.getZoom() < 14.5;
