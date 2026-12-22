@@ -34,7 +34,7 @@
     <div class="seg" role="group" aria-label="Test view"><button data-view="close" aria-pressed="true">Pier 4 close</button><button data-view="mid" aria-pressed="false">East River</button><button data-view="wide" aria-pressed="false">Upper Bay</button></div>
     <button class="sm" id="retest">Retest</button>
   </header>
-  <div id="tokenRow"><input id="token" placeholder="Mapbox public token (pk.…) — stays on this phone" autocomplete="off"><button class="sm" id="saveTok">Use</button></div>
+  <div id="tokenRow"><input id="token" placeholder="Mapbox public token (pk.…) — stays on this phone" autocomplete="off"><button class="sm" id="saveTok">Use</button><button class="sm" id="clearTok">Clear</button></div>
   <div class="pane"><div class="map" id="mA"></div><div class="bar"><select id="sA" aria-label="Top map source"></select><div class="stats" id="tA"></div></div><div class="note" id="nA"></div></div>
   <div class="pane"><div class="map" id="mB"></div><div class="bar"><select id="sB" aria-label="Bottom map source"></select><div class="stats" id="tB"></div></div><div class="note" id="nB"></div></div>
 </div>
@@ -115,18 +115,36 @@ function apply(st, opt) {
   draw(st);
   if (opt.mapbox) {
     if (!token) { $('#n' + st.id).textContent = 'Enter a Mapbox public token above to test Mapbox Satellite.'; $('#tokenRow').style.display = 'flex'; return; }
-    opt = { ...opt, layers: [{ id: 'mb', tiles: [`https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token=${encodeURIComponent(token)}`], tileSize: 512, maxzoom: 22, attribution: '<a href="https://www.mapbox.com/about/maps/">© Mapbox</a> <a href="https://www.maxar.com/">© Maxar</a>' }] };
+    $('#tokenRow').style.display = 'flex'; $('#token').value = token;
+    mapboxProbe(st, st.run);
+    // @2x images are 512 px on the standard 256 grid: tileSize 256 keeps them sharp. No cache-bust parameter (Mapbox may reject unknown ones).
+    opt = { ...opt, layers: [{ id: 'mb', nobust: true, tiles: [`https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token=${encodeURIComponent(token.replace(/\s+/g, ''))}`], tileSize: 256, maxzoom: 19, attribution: '<a href="https://www.mapbox.com/about/maps/">© Mapbox</a> <a href="https://www.maxar.com/">© Maxar</a>' }] };
   }
   if (opt.pmt) { const run = st.run; pmtReady.then(() => { if (st.run === run) { $('#n' + st.id).textContent = opt.note + ` Loaded from ${PMT_FROM}.`; pmtChart(st); } }); }
   else if (opt.vector) { vectorChart(st, bust); }
   else for (const L of opt.layers) {
     const sid = `s${st.run}-${L.id}`;
-    const tiles = L.tiles.map((u) => u + (u.includes('?') ? '&' : '?') + bust);
+    const tiles = L.nobust ? L.tiles : L.tiles.map((u) => u + (u.includes('?') ? '&' : '?') + bust);
     m.addSource(sid, { type: 'raster', tiles, tileSize: L.tileSize, maxzoom: L.maxzoom, ...(L.minzoom ? { minzoom: L.minzoom } : {}), ...(L.attribution ? { attribution: L.attribution } : {}) });
     m.addLayer({ id: sid, type: 'raster', source: sid, ...(L.minzoom ? { minzoom: L.minzoom } : {}) });
   }
   const run = st.run;
   m.once('idle', () => { if (st.run === run) { st.idle = performance.now() - st.t0; draw(st); } });
+}
+
+/* Ask Mapbox for one tile at the map centre and show its answer, so a refusal says why. */
+async function mapboxProbe(st, run) {
+  const m = st.m, c = m.getCenter(), z = Math.min(19, Math.floor(m.getZoom()));
+  const n = 2 ** z, x = Math.floor((c.lng + 180) / 360 * n);
+  const y = Math.floor((1 - Math.asinh(Math.tan(c.lat * Math.PI / 180)) / Math.PI) / 2 * n);
+  const tk = token.replace(/\s+/g, '');
+  let msg;
+  try {
+    const r = await fetch(`https://api.mapbox.com/v4/mapbox.satellite/${z}/${x}/${y}@2x.jpg90?access_token=${encodeURIComponent(tk)}`);
+    if (r.ok) msg = `Mapbox check: tile OK (zoom ${z}).`;
+    else { let t = ''; try { t = (await r.json()).message || ''; } catch (e) {} msg = `Mapbox check: refused, HTTP ${r.status}${t ? ' · ' + t : ''}.`; }
+  } catch (e) { msg = 'Mapbox check: no answer (network or browser blocked the request).'; }
+  if (st.run === run) $('#n' + st.id).textContent = msg + ' Token starts ' + tk.slice(0, 6) + '…, ' + tk.length + ' characters.';
 }
 
 /* ENC vector tiles from one PMTiles file. Depths in the file are metres (S-57); shown in feet. */
@@ -243,7 +261,8 @@ $('#sA').onchange = () => choose('A'); $('#sB').onchange = () => choose('B');
 document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { kind = b.dataset.kind; document.querySelectorAll('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', x === b)); fill($('#sA'), kind === 'sat' ? 2 : 1); fill($('#sB'), kind === 'sat' ? 4 : 3); retest(); }));
 document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { view = b.dataset.view; document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', x === b)); [A, B].forEach((st) => { st.syncing = true; st.m.jumpTo(VIEWS[view]); st.syncing = false; }); retest(); }));
 $('#retest').onclick = retest;
-$('#saveTok').onclick = () => { token = $('#token').value.trim(); try { localStorage.setItem('mwt-cmp-mapbox', token); } catch (e) {} $('#tokenRow').style.display = 'none'; retest(); };
+$('#clearTok').onclick = () => { token = ''; $('#token').value = ''; try { localStorage.removeItem('mwt-cmp-mapbox'); } catch (e) {} retest(); };
+$('#saveTok').onclick = () => { token = $('#token').value.replace(/\s+/g, ''); try { localStorage.setItem('mwt-cmp-mapbox', token); } catch (e) {} $('#tokenRow').style.display = 'none'; retest(); };
 if (!token) $('#tokenRow').style.display = 'flex';
 </script>
 </body>
