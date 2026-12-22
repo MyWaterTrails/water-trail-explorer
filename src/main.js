@@ -134,7 +134,7 @@ $('#c-ret').onclick = () => { if (isAway()) actions.returnToRef(); };
 
 // ---------- layers ----------
 const LAYERS = [
-  ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current stations and the NOAA harbor model (≈). Arrows grow with speed.'],
+  ['Environmental conditions', 'currents', 'Current arrows', 'NOAA current stations and the NOAA harbor model. Arrows grow with speed.'],
   ['Environmental conditions', 'data', 'Data stations', 'NOAA stations that measure conditions now: water level, wind, temperature and real-time current meters. Tap for the latest readings.'],
   ['Environmental conditions', 'tides', 'Tide height', 'NOAA tide prediction stations. Tap for Tide Height.'],
   ['Environmental conditions', 'spatial', 'Spatial currents', 'Small arrows showing the direction of the water between stations, from the NOAA harbor model.'],
@@ -281,14 +281,14 @@ const SECTION_INFO = {
   tidal: ['About Tidal Conditions', [
     'Current: NOAA predictions for the current station named under the chart. Flood flows in from the sea, Ebb flows out, and Slack is the turn between them. Max Flood and Max Ebb are the strongest predicted flows of the day.',
     'Predictions come from the tide cycle alone. Wind, river flow and rain can shift the timing and speed on the day.',
-    'Arrows marked ≈ on the map are the NOAA harbor model, a forecast between stations. Near a station the two can differ in timing.',
+    'Between stations, arrows show the NOAA harbor model. Near a station the two can differ in timing.',
     'Tide Height: NOAA predicted water level above MLLW, the average of the lower low tides.']],
   weather: ['About Weather Conditions', [
-    'Wind: earlier hours of today are measured on the water at the nearest NOAA station that reports; later hours are the NWS forecast. Hours or gusts a station did not measure use the forecast, marked ≈.',
+    'Wind: earlier hours of today are measured on the water at the nearest NOAA station that reports; later hours are the NWS forecast. Hours or gusts a station did not measure use the forecast.',
     'Wind is named by the direction it comes from. G13 kt is the strongest gust expected, a short burst above the steady wind.',
     'Feels like is the NWS apparent temperature: how cold or warm it feels with wind chill or humidity.',
     'Weather and Precipitation: the NWS forecast for this 2.5 km grid square. Day and night icons follow this place\'s sunrise and sunset.',
-    'Rain (in) in the List is the expected rain in each hour. NWS forecasts rain for periods of several hours, so each hour is an even share of that total, marked ≈. A dash means no value, not zero.',
+    'Rain (in) in the List is the expected rain in each hour. NWS forecasts rain for periods of several hours, so each hour is an even share of that total. A dash means no value, not zero.',
     'Today\'s high and low cover the whole day: hours before the forecast begins use temperatures measured at the nearest NWS station.']],
   swell: ['About Swell & Wave Energy', [
     'Here is the NWS marine forecast for the zone that covers this water, written by NWS forecasters in New York. It gives one range for the whole zone, so sheltered water near the shore is often calmer.',

@@ -152,7 +152,7 @@ export function renderMap() {
     } else {
       size = Math.round(32 + 14 * Math.min(1, c.kt / 3.5)); // 32 px at slack-ish speeds up to 46 px at 3.5 kt and over (owner decision, Dec 17)
       const sp = (c.kt < 0.05 ? '<0.1' : c.kt.toFixed(1)) + ' kt';
-      html = `<span class="arw" data-dir="${c.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">${c.estimated ? '≈' : ''}${sp}</span>`;
+      html = `<span class="arw" data-dir="${c.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">${sp}</span>`;
       label = `${nmS}: ${c.type} ${c.estimated ? 'about ' : ''}${c.kt.toFixed(1)} knots toward ${card(c.dir)}, ${c.source === 'table3' ? 'estimated between NOAA published times' : 'NOAA prediction'}`;
     }
     el.style.setProperty('--s', size + 'px');
@@ -206,7 +206,7 @@ const supSoon = () => { clearTimeout(supT); supT = setTimeout(() => { placeOnWat
 
 /** Harbor model arrows (owner decision, Dec 17): where NOAA has no current station within 0.75 nmi (Buttermilk
  *  Channel, the Brooklyn piers), or a station failed to load after a retry, an arrow from NOAA's harbor model
- *  (NYOFS) fills the gap. Same style as station arrows; the badge shows ≈ and the tap card names the source.
+ *  (NYOFS) fills the gap. Same style as station arrows; the tap card names the source.
  *  Spaced about 110 px apart on screen, none at under 0.1 kt, none outside the model run's time range. */
 /** A tapped model arrow carries the ring itself; open water, or a model arrow no longer drawn after a pan, gets a ring
  *  of its own (owner decision, Dec 18: one ring for all). */
@@ -254,7 +254,7 @@ function paintModel(m, i, T) {
   const el = m.getElement(), v = modelAt(S.model, i, T), id = 'm' + i;
   el.classList.toggle('still', !v || v.kt < 0.1); if (!v || v.kt < 0.1) return;
   const size = Math.round(32 + 14 * Math.min(1, v.kt / 3.5));
-  const html = `<span class="arw" data-dir="${v.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">≈${v.kt.toFixed(1)} kt</span>`;
+  const html = `<span class="arw" data-dir="${v.dir}" data-shape="arrow">${arrowG}</span><span class="lbl">${v.kt.toFixed(1)} kt</span>`;
   el.style.setProperty('--s', size + 'px'); el.classList.toggle('sel', !!(S.focus && S.focus.model === id));
   if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
   el.setAttribute('aria-label', `NOAA harbor model: about ${v.kt.toFixed(1)} knots toward ${card(v.dir)}, estimate`);
