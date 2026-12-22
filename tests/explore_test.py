@@ -34,7 +34,8 @@ async def checks(p, w, h, dpr):
     S = lambda k: pg.evaluate(f'window.__mwt.S.{k}')
     setS = lambda o: pg.evaluate(f'window.__mwt.set({o})')
 
-    # readings
+    # Allow concurrent fixture requests to complete before checking all four readings.
+    await pg.wait_for_function("""() => document.querySelectorAll('#readings .v').length === 4 && [...document.querySelectorAll('#readings .v')].every(e => e.textContent.trim() !== '—')""", timeout=12000)
     labels = await ev("[...document.querySelectorAll('#readings .lb')].map(e=>e.textContent)")
     ok(f'{tag} readings Current, Wind, Tide Height, Weather', labels == ['Current', 'Wind', 'Tide Height', 'Weather'], str(labels))
     vals = await ev("[...document.querySelectorAll('#readings .v')].map(e=>e.textContent)")
@@ -48,7 +49,7 @@ async def checks(p, w, h, dpr):
 
     # map labels say Flood/Ebb/Slack
     ml = await ev("[...document.querySelectorAll('.mk.cur:not(.off) .lbl')].map(e=>e.textContent)")
-    ok(f'{tag} map current badges show speed in kt or Slack', ml and all(re.fullmatch(r'(≈)?(<0\.1|\d+\.\d) kt|Slack|Events', x) for x in ml), str(ml))
+    ok(f'{tag} map current badges show speed in kt or Slack', ml and all(re.fullmatch(r'(<0\.1|\d+\.\d) kt|Slack|Events', x) for x in ml), str(ml))
     await pg.wait_for_timeout(1500)
     sub = await ev("[...document.querySelectorAll('.mk.cur')].filter(e=>/^Test /.test(e.getAttribute('aria-label'))).map(e=>e.getAttribute('aria-label'))")
     ids = await ev("(window.__mwt.S.cst||[]).map(x=>x.id)")
@@ -195,7 +196,7 @@ async def checks(p, w, h, dpr):
     tabs = await ev("[...document.querySelectorAll('#g-swell [data-swtab]')].map(b=>b.textContent+':'+b.getAttribute('aria-selected'))")
     ok(f'{tag} swell opens on Here, with Outside the harbor beside it', tabs == ['Here:true', 'Outside the harbor:false'], str(tabs))
     ok(f'{tag} swell Here is the place\'s 3-hour chart with energy, and the NWS harbor forecast under it', await ev("!!document.querySelector('#g-swell .swchart')") and ' kJ' in sw and 'NWS marine forecast' in sw and 'New York Harbor' in sw and 'kW/m' not in sw and 'Demo data' not in sw, sw[:200])
-    ok(f'{tag} swell Here uses the Open-Meteo wave model, marked ≈, with swell and wind waves split', '≈ Open-Meteo wave model' in sw and await ev("!!document.querySelector('#g-swell .msplit')") and 'Swell 1.0 ft at 11 s from SSE' in sw, sw[:240])
+    ok(f'{tag} swell Here uses the Open-Meteo wave model, with swell and wind waves split', 'Open-Meteo wave model' in sw and '≈' not in sw and await ev("!!document.querySelector('#g-swell .msplit')") and 'Swell 1.0 ft at 11 s from SSE' in sw, sw[:240])
     ok(f'{tag} swell never shows 0 ft (NWS whole feet: under half a foot reads <1 ft)', not re.search(r'(^|[^\d.])0 ft', sw), sw[:200])
     await pg.click('#g-swell [data-swtab=out]'); await pg.wait_for_timeout(300)
     sw = await ev("document.getElementById('g-swell').textContent")
@@ -234,8 +235,8 @@ async def checks(p, w, h, dpr):
     ok(f'{tag} today chart: past dimmed and a thin Now line', pz['hatch'] and pz['now'], str(pz))
     acc = await ev("(()=>{const d=document.querySelector('#exp details.srcacc');return {exists:!!d,open:d&&d.open,disclaimer:!!d&&/Not for navigation/.test(d.nextElementSibling.textContent)}})()")
     ok(f'{tag} Data, Sources & Glossary collapsed by default, safety line visible', acc['exists'] and not acc['open'] and acc['disclaimer'], str(acc))
-    gl = await ev("(()=>{const d=document.getElementById('srcacc');return {h:[...d.querySelectorAll('h3.acch')].map(e=>e.textContent),key:d.querySelectorAll('.key > span').length,terms:d.querySelectorAll('.gloss dt').length}})()")
-    ok(f'{tag} Data, Sources & Glossary: map key, sources and glossary', gl['h'] == ['Map key', 'Sources', 'Glossary'] and gl['key'] >= 9 and gl['terms'] >= 10, str(gl))
+    gl = await ev("(()=>{const d=document.getElementById('srcacc');return {h:[...d.querySelectorAll('h3.acch')].map(e=>e.textContent),key:[...d.querySelectorAll('.key > span')].map(e=>e.textContent.trim()),terms:d.querySelectorAll('.gloss dt').length}})()")
+    ok(f'{tag} Data, Sources & Glossary: map key, sources and glossary', gl['h'] == ['Map key', 'Sources', 'Glossary'] and gl['key'] == ['Flood', 'Ebb', 'Slack', 'Spatial currents', 'Data station', 'Tide station', 'Launch & Landing', 'Shore Stop'] and gl['terms'] >= 10, str(gl))
     ib = await ev("[...document.querySelectorAll('#exp [data-info]')].map(b=>b.dataset.info)")
     ok(f'{tag} ⓘ on Tidal, Weather and Swell (Marine has its own)', sorted(set(ib)) == ['swell', 'tidal', 'weather'] and await ev("!!document.getElementById('m-info')"), str(ib))
     await ev("document.querySelector('#exp [data-info=tidal]').click()"); await pg.wait_for_timeout(300)
@@ -283,19 +284,19 @@ async def checks(p, w, h, dpr):
     wb = await ev("(()=>{const r=document.querySelector('#ch-wind svg.chart').getBoundingClientRect();return [r.left+r.width*0.8,r.top+r.height*0.6]})()")
     await pg.mouse.click(wb[0], wb[1]); await pg.wait_for_timeout(200)
     wt = await ev("(()=>{const t=document.querySelector('#ch-wind .ctip');return t&&!t.hidden?t.querySelector('strong').textContent:''})()")
-    ok(f'{tag} wind bubble is minimal: speed, compass point, degrees and G gust, no "from" (owner decisions, Dec 17 and 19)', bool(re.fullmatch(r'≈?\d+ (kt|mph) [NSEW]{1,3} \d{3}°( G≈?\d+ (kt|mph))?', wt)), wt)
+    ok(f'{tag} wind bubble is minimal: speed, compass point, degrees and G gust, no "from" (owner decisions, Dec 17 and 19)', bool(re.fullmatch(r'\d+ (kt|mph) [NSEW]{1,3} \d{3}°( G\d+ (kt|mph))?', wt)), wt)
     wl = await ev("""(()=>{const svg=document.querySelector('#ch-wind svg.chart'),ps=[...svg.querySelectorAll('path')].filter(p=>p.getAttribute('stroke')==='var(--line)'&&p.getAttribute('fill')==='none');
       const g=[...svg.querySelectorAll('path')].filter(p=>p.getAttribute('stroke')==='var(--gust)');
       const xs=[...svg.querySelectorAll('line')].map(l=>+l.getAttribute('x1')).filter(x=>x>0);return {n:ps.length,gn:g.length,b:ps.map(p=>{const b=p.getBBox();return [Math.round(b.x),Math.round(b.x+b.width)]}),w:svg.viewBox.baseVal.width}})()""")
     ok(f'{tag} wind chart: one continuous wind line and one gust line (owner feedback, Dec 18)', wl['n'] == 1 and wl['gn'] == 1, str(wl))
     ok(f'{tag} wind chart: the line reaches the end of the day', wl['n'] == 1 and wl['b'][0][1] >= wl['w'] - 40, str(wl))
     wsl = await ev("(document.querySelector('#g-weather .wline')||{}).innerText||''")
-    ok(f'{tag} wind summary under the chart: Later with G gusts, no source line (owner decisions, Dec 19)', 'Later' in wsl and bool(re.search(r'G\d+ (kt|mph)', wsl)) and not await ev("!!document.querySelector('#g-weather .obsnote')"), wsl)
+    ok(f'{tag} wind summary names gusts and their time', not re.search(r'Now|Later|≈', wsl) and bool(re.search(r'Gusts may reach \d+ (kt|mph) around \d+', wsl)) and not await ev("!!document.querySelector('#g-weather .obsnote')"), wsl)
     await setS("{atmoTab:'weather'}"); await pg.wait_for_timeout(400)
     hs = await ev("[...document.querySelectorAll('#g-weather .hstrip .t')].map(e=>e.textContent.replace(/\\s/g,' '))")
     ok(f'{tag} hourly weather runs to 12 AM (owner feedback, Dec 18)', bool(hs) and hs[-1].endswith('12 AM'), str(hs[-3:]))
     wxl = await ev("(document.querySelector('#g-weather .wline')||{}).innerText||''")
-    ok(f'{tag} weather summary: natural language, en dash range, never "mostly partly"', 'Later' in wxl and '°F' in wxl and 'mostly partly' not in wxl and bool(re.search(r'Later \d+(–\d+)?°F (and|with) ', wxl)), wxl)
+    ok(f'{tag} weather summary: natural language, en dash range, never "mostly partly"', not re.search(r'Now|Later|mostly partly', wxl) and bool(re.search(r'\d+(–\d+)?°F (and|with) ', wxl)), wxl)
     hdr = await ev("(document.querySelector('#g-weather section').innerText||'')")
     ok(f'{tag} weather header: Feels like shown, H and L for the day', 'Feels like' in hdr and bool(re.search(r'H \d+° · L \d+°', hdr)), hdr[:120])
     # Review findings 3.1 and 3.2 (Dec 19): a 60% chance with no amount never reads 0.00 in; missing words never show sun
@@ -442,10 +443,11 @@ async def data_states(p):
     krows = await pg.evaluate("[...document.querySelectorAll('#ov-place table.obs th')].map(e=>e.textContent)")
     ok('a missing NOAA reading is left out, not shown as zero', krows == ['Water level'], str(krows))
     await pg.click('#ov-place .x'); await pg.wait_for_timeout(300)
-    # Swell & Wave Energy (owner decision, Dec 19): real NWS waves only, never demo values; Now and Later summary
+    # Swell & Wave Energy (owner decision, Dec 19): real NWS waves only, never demo values; trend summary
     await pg.evaluate("window.__mwt.set({sheet:'expanded'})"); await pg.wait_for_timeout(900)
     pl = json.load(open('src/data/places.json')); q = next(x for x in pl if x['id'] == 'pier-84-kayak-dock'); r0 = await pg.evaluate("window.__mwt.S.ref")
     await pg.evaluate("r=>window.__mwt.set({ref:r})", {'kind': 'place', 'id': q['id'], 'name': q['name'], 'sub': q['waterway'], 'lat': q['lat'], 'lon': q['lon']}); await pg.wait_for_timeout(1500)
+    await pg.wait_for_function("!document.getElementById('g-swell').innerText.includes('Loading')", timeout=12000)
     hud = await pg.evaluate("document.getElementById('g-swell').innerText")
     ok('swell: where the wave model has no values (narrow Hudson), the chart falls back to the NWS forecast', 'Open-Meteo' not in hud and await pg.evaluate("!!document.querySelector('#g-swell .swchart')"), hud[:160])
     await pg.evaluate("r=>window.__mwt.set({ref:r})", r0); await pg.wait_for_timeout(1500)
@@ -461,8 +463,7 @@ async def data_states(p):
     ek = await pg.evaluate("(()=>{const L=[...document.querySelectorAll('#g-swell .swth th')].map(e=>e.textContent);const c=n=>[...document.querySelectorAll('#g-swell .swt.swtd tr:nth-child('+(L.indexOf(n)+1)+') td')].map(e=>e.textContent);const H=c('Height'),T=c('Period'),E=c('Energy');const out=[];for(let i=0;i<H.length;i++){const h=parseFloat(H[i]),t=parseFloat(T[i]);if(h>0&&t>0){const f=(a,b)=>1.962*(a*0.3048)**2*b**2;out.push([parseFloat(E[i].replace('<','')),f(h-0.05,t-0.5)-0.06,f(h+0.05,t+0.5)+0.06])}}return out})()")
     ok('swell card: Wave Energy (kJ) = 1.962 × H² (m) × T² (s) for every interval, within display rounding', bool(ek) and all(lo <= v <= hi for v, lo, hi in ek), str(ek))
     swl = await pg.evaluate("(document.querySelector('#g-swell .wline')||{}).textContent||''")
-    last = await pg.evaluate("new Date().getHours() >= 21")  # after 9 PM the last 3-hour interval of the day is now: no Later
-    ok('swell summary: Now and Later in a sentence', ' ft' in swl and ('Later' in swl or last), swl)
+    ok('swell summary shows height without time headings', ' ft' in swl and not re.search(r'Now|Later', swl), swl)
     await pg.evaluate("(()=>{const S=window.__mwt.S;for(const k in S.waves){const w=S.waves[k];if(w&&w.g){w.g.waveP=new Map();w.g.waveP2=new Map();}}window.__mwt.set({day:0})})()"); await pg.wait_for_timeout(800)
     await pg.evaluate("document.querySelector('#g-swell [data-swi=\"5\"]').scrollIntoView({inline:'center',block:'center'})"); await pg.click('#g-swell [data-swi="5"]'); await pg.wait_for_timeout(300)
     nper = await pg.evaluate("[...document.querySelectorAll('#g-swell .swm strong')].map(e=>e.textContent)")

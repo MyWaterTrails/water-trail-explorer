@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict');
+const src = require('fs').readFileSync('src/ui/expanded.js','utf8');
+const S={day:0}, windU=()=>'kt', windV=v=>v/1.150779, deg3=d=>d+'°', card=d=>d===270?'W':'WNW', hourLabel=h=>h+' PM', valueAt=(a,t)=>a[t];
+const summary=eval(src.slice(src.indexOf('const spanText'),src.indexOf('const SIG'))+';windSummary');
+const row={kt:18,dir:286,gust:24}, g={wind:{4:9*1.150779,5:11*1.150779},gust:{5:24*1.150779},dir:{4:270,5:286}};
+assert.equal(summary(row,[4,5],g).join(' · '),'18 kt WNW (286°), gusting to 24 kt · easing to 9–11 kt, shifting from W to WNW. Gusts may reach 24 kt around 5 PM.');
+assert.match(summary({kt:4},[4,5],g)[1],/^increasing/);
+assert.equal(summary({kt:4},[],g)[0],'4 kt');
+assert.deepEqual(summary(null,[],g),[]);
+assert.match(summary({kt:10},[4,5],g)[1],/^expected range/);
+assert.match(summary(null,[4,5],g)[0],/^Forecast/);
+console.log('Wind summary checks passed');

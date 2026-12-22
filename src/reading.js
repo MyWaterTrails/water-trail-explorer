@@ -20,7 +20,7 @@ export function currentReading(T, p = loc()) {
   const mi = p.model && S.model ? +String(p.model).slice(1) : NaN, mv = Number.isFinite(mi) ? modelAt(S.model, mi, T) : null;
   if (mv) primary = { kt: mv.kt, type: null, dir: mv.dir, estimated: true, src: { kind: 'model', label: 'Forecast · Point · NOAA harbor model' } };
   else if (c && (p.kind === 'station' || d <= 0.6)) primary = { ...c, src: stationLine };
-  else if (m && m.kt >= 0.05) primary = { kt: m.kt, type: null, dir: m.dir, estimated: true, src: modelLine }; // the model is an estimate: shown with ≈
+  else if (m && m.kt >= 0.05) primary = { kt: m.kt, type: null, dir: m.dir, estimated: true, src: modelLine }; // the model is an estimate: identified in details
   else if (c) primary = { ...c, src: stationLine };
   const loading = !!st && !pr && S.net.noaa !== 'error';
   return { primary, station: st, stationLine, model: m, modelLine, loading, nextSlack: pr ? nextEvent(pr, T, 'slack') : null, pred: pr };
