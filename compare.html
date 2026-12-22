@@ -46,10 +46,18 @@ const VIEWS = { close: { center: [-73.9997, 40.6990], zoom: 18 }, mid: { center:
 const USGS = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
 const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/MapServer/exts/MaritimeChartService/MapServer/export';
 const NCDS = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png';
-let PMT = new URL('mwt-enc-nyc.pmtiles', location.href).href;
-const PMT_RAW = 'https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/prototype/basemap-compare/mwt-enc-nyc.pmtiles';
-// The chart file must be served in pieces (HTTP range). If this host can't, read it from GitHub directly.
-const pmtReady = fetch(PMT, { headers: { Range: 'bytes=0-126' } }).then((r) => { if (r.status !== 206) PMT = PMT_RAW; }).catch(() => { PMT = PMT_RAW; });
+// Chart file sources, tried in order. It must be served in pieces (HTTP range): the first that does is used.
+const PMT_SOURCES = [
+  ['R2', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc.pmtiles'],
+  ['GitHub', new URL('mwt-enc-nyc.pmtiles', location.href).href],
+  ['GitHub', 'https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/prototype/basemap-compare/mwt-enc-nyc.pmtiles'],
+];
+let PMT = PMT_SOURCES[0][1], PMT_FROM = PMT_SOURCES[0][0];
+const pmtReady = (async () => {
+  for (const [name, url] of PMT_SOURCES) {
+    try { const r = await fetch(url, { headers: { Range: 'bytes=0-126' } }); if (r.status === 206) { PMT = url; PMT_FROM = name; return; } } catch (e) {}
+  }
+})();
 if (window.pmtiles) maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
 const ENCD = 'https://encdirect.noaa.gov/arcgis/rest/services/encdirect/enc_harbour/MapServer';
 let token = ''; try { token = localStorage.getItem('mwt-cmp-mapbox') || ''; } catch (e) {}
@@ -67,7 +75,7 @@ const OPTS = {
     { k: 'enc1', name: 'ENC Online, standard (Explore now)', layers: [{ id: 'enc1', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'NOAA ENC Online, drawn on request. Labels cut at tile edges.' },
     { k: 'enc2', name: 'ENC Online, phone resolution', layers: [{ id: 'enc2', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=1024,1024&dpi=192&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'Same service at twice the pixels for phone screens. Sharper; slower; seams remain.' },
     { k: 'ncds', name: 'NOAA chart tiles, ready-made', layers: [{ id: 'ncds', tiles: [NCDS], tileSize: 256, maxzoom: 18 }], note: 'NOAA Chart Display Service cache (paper chart style). Fastest if it loads.' },
-    { k: 'pmt', name: 'ENC vector tiles, one file (PMTiles)', pmt: true, note: 'NOAA harbor charts (35 cells) pre-cut into one 12.7 MB vector tile file. Crisp, no seams, labels stay whole. Not for navigation.' },
+    { k: 'pmt', name: 'ENC vector tiles, one file (PMTiles)', pmt: true, note: 'NOAA harbor charts (35 cells) pre-cut into one 12.8 MB vector tile file. Crisp, no seams, labels stay whole. Not for navigation.' },
     { k: 'vector', name: 'ENC vector, drawn on phone', vector: true, note: 'NOAA ENC features drawn by the phone (live query test). Crisp, no seams. Production would serve these from PMTiles.' },
   ],
 };
@@ -109,7 +117,7 @@ function apply(st, opt) {
     if (!token) { $('#n' + st.id).textContent = 'Enter a Mapbox public token above to test Mapbox Satellite.'; $('#tokenRow').style.display = 'flex'; return; }
     opt = { ...opt, layers: [{ id: 'mb', tiles: [`https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token=${encodeURIComponent(token)}`], tileSize: 512, maxzoom: 22, attribution: '<a href="https://www.mapbox.com/about/maps/">© Mapbox</a> <a href="https://www.maxar.com/">© Maxar</a>' }] };
   }
-  if (opt.pmt) { const run = st.run; pmtReady.then(() => { if (st.run === run) pmtChart(st); }); }
+  if (opt.pmt) { const run = st.run; pmtReady.then(() => { if (st.run === run) { $('#n' + st.id).textContent = opt.note + ` Loaded from ${PMT_FROM}.`; pmtChart(st); } }); }
   else if (opt.vector) { vectorChart(st, bust); }
   else for (const L of opt.layers) {
     const sid = `s${st.run}-${L.id}`;
