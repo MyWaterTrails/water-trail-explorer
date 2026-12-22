@@ -39,12 +39,15 @@
   <div class="pane"><div class="map" id="mB"></div><div class="bar"><select id="sB" aria-label="Bottom map source"></select><div class="stats" id="tB"></div></div><div class="note" id="nB"></div></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
 <script>
 'use strict';
 const VIEWS = { close: { center: [-73.9997, 40.6990], zoom: 18 }, mid: { center: [-73.9890, 40.7040], zoom: 15 }, wide: { center: [-74.0300, 40.6700], zoom: 12 } };
 const USGS = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
 const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/MapServer/exts/MaritimeChartService/MapServer/export';
 const NCDS = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png';
+const PMT = new URL('mwt-enc-nyc.pmtiles', location.href).href;
+if (window.pmtiles) maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
 const ENCD = 'https://encdirect.noaa.gov/arcgis/rest/services/encdirect/enc_harbour/MapServer';
 let token = ''; try { token = localStorage.getItem('mwt-cmp-mapbox') || ''; } catch (e) {}
 const usgs = { id: 'usgs', tiles: [USGS], tileSize: 256, maxzoom: 16 };
@@ -61,6 +64,7 @@ const OPTS = {
     { k: 'enc1', name: 'ENC Online, standard (Explore now)', layers: [{ id: 'enc1', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'NOAA ENC Online, drawn on request. Labels cut at tile edges.' },
     { k: 'enc2', name: 'ENC Online, phone resolution', layers: [{ id: 'enc2', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=1024,1024&dpi=192&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'Same service at twice the pixels for phone screens. Sharper; slower; seams remain.' },
     { k: 'ncds', name: 'NOAA chart tiles, ready-made', layers: [{ id: 'ncds', tiles: [NCDS], tileSize: 256, maxzoom: 18 }], note: 'NOAA Chart Display Service cache (paper chart style). Fastest if it loads.' },
+    { k: 'pmt', name: 'ENC vector tiles, one file (PMTiles)', pmt: true, note: 'NOAA harbor charts (35 cells) pre-cut into one 12.7 MB vector tile file. Crisp, no seams, labels stay whole. Not for navigation.' },
     { k: 'vector', name: 'ENC vector, drawn on phone', vector: true, note: 'NOAA ENC features drawn by the phone (live query test). Crisp, no seams. Production would serve these from PMTiles.' },
   ],
 };
@@ -73,7 +77,7 @@ function fmt(ms) { return ms == null ? '…' : ms < 1000 ? Math.round(ms) + ' ms
 function setup(id) {
   const m = new maplibregl.Map({ container: 'm' + id, style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#203847' } }], glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' }, center: VIEWS[view].center, zoom: VIEWS[view].zoom, attributionControl: { compact: true }, fadeDuration: 0, maxZoom: 21 });
   const st = { m, id, run: 0, t0: 0, tiles: 0, errs: 0, idle: null, firstPaint: null, sizes: 0, active: null };
-  m.on('error', (e) => { if (e && (e.tile || e.sourceId)) { st.errs++; draw(st); } });
+  m.on('error', (e) => { if (e && (e.tile || e.sourceId)) { st.errs++; draw(st); } if (e && e.error) console.warn('map error', st.id, e.sourceId || '', String(e.error.message || e.error).slice(0, 160)); });
   m.on('data', (e) => { if (e.dataType === 'source' && e.tile && st.active && st.active !== 'vector' && e.sourceId && e.sourceId.startsWith('s' + st.run + '-')) { st.tiles++; if (st.firstPaint == null) st.firstPaint = performance.now() - st.t0; draw(st); } });
   maps[id] = st;
   m.on('moveend', () => { const o = id === 'A' ? maps.B : maps.A; if (o && !st.syncing) { o.syncing = true; o.m.jumpTo({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing() }); o.syncing = false; } });
@@ -102,7 +106,8 @@ function apply(st, opt) {
     if (!token) { $('#n' + st.id).textContent = 'Enter a Mapbox public token above to test Mapbox Satellite.'; $('#tokenRow').style.display = 'flex'; return; }
     opt = { ...opt, layers: [{ id: 'mb', tiles: [`https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token=${encodeURIComponent(token)}`], tileSize: 512, maxzoom: 22, attribution: '<a href="https://www.mapbox.com/about/maps/">© Mapbox</a> <a href="https://www.maxar.com/">© Maxar</a>' }] };
   }
-  if (opt.vector) { vectorChart(st, bust); }
+  if (opt.pmt) { pmtChart(st); }
+  else if (opt.vector) { vectorChart(st, bust); }
   else for (const L of opt.layers) {
     const sid = `s${st.run}-${L.id}`;
     const tiles = L.tiles.map((u) => u + (u.includes('?') ? '&' : '?') + bust);
@@ -111,6 +116,47 @@ function apply(st, opt) {
   }
   const run = st.run;
   m.once('idle', () => { if (st.run === run) { st.idle = performance.now() - st.t0; draw(st); } });
+}
+
+/* ENC vector tiles from one PMTiles file. Depths in the file are metres (S-57); shown in feet. */
+function pmtChart(st) {
+  const m = st.m, run = st.run, src = `s${run}-pmt`;
+  m.addSource(src, { type: 'vector', url: 'pmtiles://' + PMT, attribution: 'NOAA ENC · Not for navigation' });
+  const L = (id, type, layer, paint, extra) => m.addLayer({ id: `${src}-${id}`, type, source: src, 'source-layer': layer, paint, ...(extra || {}) });
+  const POLY = ['==', ['geometry-type'], 'Polygon'], LINE = ['==', ['geometry-type'], 'LineString'], PT = ['==', ['geometry-type'], 'Point'];
+  const FT = (k) => ['round', ['*', ['to-number', ['get', k], 0], 3.28084]];
+  // Chart land colour under everything: areas with no water feature read as land or structure, never as a hole.
+  m.addLayer({ id: `${src}-base`, type: 'background', paint: { 'background-color': '#F2E6B8' } });
+  // Water by charted depth (metres in the data): drying, 0–6 ft, 6–18 ft, 18–30 ft, deeper.
+  L('depth', 'fill', 'depth_area', { 'fill-color': ['step', ['to-number', ['get', 'DRVAL1'], 0], '#C9DDB4', 0, '#8FC3EC', 1.8, '#BCDDF5', 5.4, '#DDEEFA', 9.1, '#FFFFFF'] });
+  L('dredged', 'fill', 'dredged', { 'fill-color': '#EEF6FC' });
+  L('unsurv', 'fill', 'unsurveyed', { 'fill-color': '#E6EEF2' });
+  L('dredgedl', 'line', 'dredged', { 'line-color': '#8A9BA8', 'line-width': 0.7, 'line-dasharray': [4, 2] }, { minzoom: 13 });
+  L('land', 'fill', 'land', { 'fill-color': '#F2E6B8' });
+  L('struct', 'fill', 'shoreline_construction', { 'fill-color': '#D8CDA6' }, { filter: POLY });
+  L('pontoon', 'fill', 'pontoon', { 'fill-color': '#D8CDA6' }, { filter: POLY });
+  L('fdock', 'fill', 'floating_dock', { 'fill-color': '#D8CDA6' });
+  L('hulk', 'fill', 'hulk', { 'fill-color': '#B9B09A' }, { filter: POLY });
+  L('fair', 'line', 'fairway', { 'line-color': '#6D4C8F', 'line-width': 0.9, 'line-dasharray': [6, 3], 'line-opacity': 0.8 }, { filter: POLY });
+  L('restr', 'line', 'restricted', { 'line-color': '#C2185B', 'line-width': 1, 'line-dasharray': [3, 2], 'line-opacity': 0.7 });
+  L('anch', 'line', 'anchorage', { 'line-color': '#7B1FA2', 'line-width': 1, 'line-dasharray': [2, 2], 'line-opacity': 0.7 });
+  L('cable', 'line', 'cable', { 'line-color': '#9C27B0', 'line-width': 0.8, 'line-dasharray': [1, 2], 'line-opacity': 0.6 });
+  L('contour', 'line', 'contour', { 'line-color': '#7A9CB3', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.4, 16, 1] });
+  L('shore', 'line', 'shoreline_construction', { 'line-color': '#6A6A6A', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 17, 1.4] });
+  L('pontl', 'line', 'pontoon', { 'line-color': '#6A6A6A', 'line-width': 0.8 });
+  L('coast', 'line', 'coast', { 'line-color': '#3B3B3B', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 16, 1.3] });
+  L('bridgef', 'fill', 'bridge', { 'fill-color': '#9A9A9A', 'fill-opacity': 0.75 }, { filter: POLY });
+  L('bridgel', 'line', 'bridge', { 'line-color': '#5A5A5A', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 17, 1.2] });
+  L('sound', 'symbol', 'sounding', { 'text-color': '#2D3E4A', 'text-halo-color': 'rgba(255,255,255,0.7)', 'text-halo-width': 1 }, { minzoom: 15, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 9, 18, 12], 'text-font': ['Noto Sans Italic'], 'text-padding': 2 } });
+  L('cntlbl', 'symbol', 'contour', { 'text-color': '#4F7690', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 15, layout: { 'symbol-placement': 'line', 'text-field': ['to-string', FT('VALDCO')], 'text-size': 10, 'text-font': ['Noto Sans Regular'] } });
+  L('rock', 'symbol', 'rock', { 'text-color': '#1B1B1B' }, { layout: { 'text-field': '+', 'text-size': 13, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true } });
+  L('obst', 'circle', 'obstruction', { 'circle-radius': 3, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1B1B1B', 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.8 }, { filter: PT });
+  L('wreck', 'circle', 'wreck', { 'circle-radius': 3.5, 'circle-color': '#1B1B1B' }, { filter: PT });
+  L('light', 'circle', 'light', { 'circle-radius': 7, 'circle-color': '#C2185B', 'circle-opacity': 0.3 });
+  const COL = ['match', ['slice', ['to-string', ['get', 'COLOUR']], 0, 1], '3', '#D32F2F', '4', '#2E7D32', '6', '#F9C80E', '#FFFFFF'];
+  L('buoy', 'circle', 'buoy', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 17, 6], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': COL });
+  L('beacon', 'circle', 'beacon', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2, 17, 5], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': COL });
+  L('blbl', 'symbol', 'buoy', { 'text-color': '#2D3E4A', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 16, layout: { 'text-field': ['coalesce', ['get', 'OBJNAM'], ''], 'text-size': 10, 'text-font': ['Noto Sans Regular'], 'text-offset': [0, 1.2], 'text-anchor': 'top' } });
 }
 
 /* ENC vector test: query NOAA ENC Direct (harbor scale band) for the visible area and draw it with MapLibre.
