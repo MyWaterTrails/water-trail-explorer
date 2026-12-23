@@ -48,7 +48,8 @@ const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/
 const NCDS = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png';
 // Chart file sources, tried in order. It must be served in pieces (HTTP range): the first that does is used.
 const PMT_SOURCES = [
-  ['R2', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v2.pmtiles'],
+  ['R2', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v3.pmtiles'],
+  ['R2 (earlier file)', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v2.pmtiles'],
   ['R2 (earlier file)', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc.pmtiles'],
   ['GitHub (earlier file)', new URL('mwt-enc-nyc.pmtiles', location.href).href],
   ['GitHub (earlier file)', 'https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/prototype/basemap-compare/mwt-enc-nyc.pmtiles'],
@@ -161,8 +162,13 @@ async function streetBase(st, run) {
   let first = null;
   for (const l of libertyStyle.layers) {
     // Chart view: roads in quiet greys, no street names or road shields; places, parks and landmarks stay.
-    if (l['source-layer'] === 'transportation_name') continue;
+    if (l['source-layer'] === 'transportation_name' && (/shield|ref/.test(l.id) || (l.layout && l.layout['icon-image']))) continue;
     const L = { ...l, id: pre + l.id }; if (l.source) L.source = pre + l.source;
+    if (l['source-layer'] === 'transportation_name') {
+      L.minzoom = Math.max(16, l.minzoom || 0);
+      L.layout = { ...(l.layout || {}), 'text-size': 10 };
+      L.paint = { ...(l.paint || {}), 'text-color': '#8A9094', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 };
+    }
     if (l.type === 'line' && l['source-layer'] === 'transportation' && !/rail|ferry|path|aeroway/.test(l.id)) {
       L.paint = { ...(l.paint || {}), 'line-color': /motorway|trunk|primary/.test(l.id) ? '#D4D1CB' : '#E6E3DE' };
     }
@@ -183,9 +189,9 @@ function pmtChart(st, before) {
   // Chart land colour under everything: areas with no water feature read as land or structure, never as a hole.
   if (!street) m.addLayer({ id: `${src}-base`, type: 'background', paint: { 'background-color': '#F2E6B8' } });
   // Water by charted depth (metres in the data): drying, 0–6 ft, 6–18 ft, 18–30 ft, deeper.
-  L('depth', 'fill', 'depth_area', { 'fill-color': ['step', ['to-number', ['get', 'DRVAL1'], 0], '#C9DDB4', 0, '#8FC3EC', 1.8, '#B3D7F2', 5.4, '#CDE5F7', 9.1, '#E2F0FA'] });
-  L('dredged', 'fill', 'dredged', { 'fill-color': '#E2F0FA' });
-  L('unsurv', 'fill', 'unsurveyed', { 'fill-color': '#DCE7EE' });
+  L('depth', 'fill', 'depth_area', { 'fill-color': ['step', ['to-number', ['get', 'DRVAL1'], 0], '#C2D9AC', 0, '#7DB6E3', 1.8, '#A3CCEC', 5.4, '#BFDCF2', 9.1, '#D3E8F6'] });
+  L('dredged', 'fill', 'dredged', { 'fill-color': '#D3E8F6' });
+  L('unsurv', 'fill', 'unsurveyed', { 'fill-color': '#D3DFE7' });
   L('dredgedl', 'line', 'dredged', { 'line-color': '#8A9BA8', 'line-width': 0.7, 'line-dasharray': [4, 2] }, { minzoom: 13 });
   L('land', 'fill', 'land', { 'fill-color': '#F2E6B8' });
   L('struct', 'fill', 'shoreline_construction', { 'fill-color': '#D8CDA6' }, { filter: POLY });
@@ -195,13 +201,17 @@ function pmtChart(st, before) {
   L('fair', 'line', 'fairway', { 'line-color': '#6D4C8F', 'line-width': 0.9, 'line-dasharray': [6, 3], 'line-opacity': 0.8 }, { filter: POLY });
   L('restr', 'line', 'restricted', { 'line-color': '#C2185B', 'line-width': 1, 'line-dasharray': [3, 2], 'line-opacity': 0.7 }, { minzoom: 13 });
   L('anch', 'line', 'anchorage', { 'line-color': '#7B1FA2', 'line-width': 1, 'line-dasharray': [2, 2], 'line-opacity': 0.7 }, { minzoom: 13 });
+  L('drying', 'line', 'contour', { 'line-color': '#5E6B60', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 17, 1.6], 'line-dasharray': [0.6, 1.8] }, { minzoom: 12, filter: ['==', ['to-number', ['get', 'VALDCO'], -1], 0] });
+  L('kelp', 'fill', 'kelp', { 'fill-color': '#7A9A5A', 'fill-opacity': 0.25 }, { minzoom: 12, filter: POLY });
+  L('kelpl', 'line', 'kelp', { 'line-color': '#5F7F45', 'line-width': 0.8, 'line-dasharray': [2, 2] }, { minzoom: 12, filter: POLY });
+  L('kelpp', 'symbol', 'kelp', { 'text-color': '#4E6B38' }, { minzoom: 13, filter: PT, layout: { 'text-field': '⌇', 'text-size': 14, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true } });
   L('contour', 'line', 'contour', { 'line-color': '#7A9CB3', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.4, 16, 1] }, { minzoom: 11 });
   L('shore', 'line', 'shoreline_construction', { 'line-color': '#6A6A6A', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 17, 1.4] }, { minzoom: 11 });
   L('pontl', 'line', 'pontoon', { 'line-color': '#6A6A6A', 'line-width': 0.8 }, { minzoom: 12 });
   L('coast', 'line', 'coast', { 'line-color': '#3B3B3B', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 16, 1.3] });
   L('bridgef', 'fill', 'bridge', { 'fill-color': '#9A9A9A', 'fill-opacity': 0.75 }, { filter: POLY });
   L('bridgel', 'line', 'bridge', { 'line-color': '#5A5A5A', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 17, 1.2] });
-  L('sound', 'symbol', 'sounding', { 'text-color': '#2D3E4A', 'text-halo-color': 'rgba(255,255,255,0.7)', 'text-halo-width': 1 }, { minzoom: 15, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 9, 18, 12], 'text-font': ['Noto Sans Italic'], 'text-padding': 0 } });
+  L('sound', 'symbol', 'sounding', { 'text-color': '#6A7B87', 'text-halo-color': 'rgba(255,255,255,0.55)', 'text-halo-width': 0.8 }, { minzoom: 15, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 8, 18, 11], 'text-font': ['Noto Sans Italic'], 'text-padding': 0 } });
   L('cntlbl', 'symbol', 'contour', { 'text-color': '#4F7690', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 15, layout: { 'symbol-placement': 'line', 'text-field': ['to-string', FT('VALDCO')], 'text-size': 10, 'text-font': ['Noto Sans Regular'] } });
   L('rock', 'symbol', 'rock', { 'text-color': '#1B1B1B' }, { minzoom: 14, layout: { 'text-field': '+', 'text-size': 13, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true } });
   L('obst', 'circle', 'obstruction', { 'circle-radius': 3, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1B1B1B', 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.8 }, { minzoom: 14, filter: PT });
