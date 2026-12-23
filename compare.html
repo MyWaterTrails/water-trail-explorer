@@ -82,7 +82,7 @@ const OPTS = {
     { k: 'enc1', name: 'ENC Online, standard (Explore now)', layers: [{ id: 'enc1', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'NOAA ENC Online, drawn on request. Labels cut at tile edges.' },
     { k: 'enc2', name: 'ENC Online, phone resolution', layers: [{ id: 'enc2', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=1024,1024&dpi=192&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'Same service at twice the pixels for phone screens. Sharper; slower; seams remain.' },
     { k: 'pmtstreet', name: 'ENC vector over street map', pmt: true, street: true, note: 'NOAA harbor charts drawn over the street map (OpenFreeMap). Water, depths, hazards, buoys and piers from NOAA; land, streets and labels from the street map. Depths in feet. Not for navigation.' },
-    { k: 'pmt', name: 'ENC vector tiles, one file (PMTiles)', pmt: true, note: 'NOAA harbor charts (35 cells) pre-cut into one vector tile file. Crisp, no seams, labels stay whole. Depths in feet. Not for navigation.' },
+    { k: 'pmt', name: 'ENC vector tiles, one file (PMTiles)', pmt: true, note: 'NOAA harbor charts (45 cells) pre-cut into one vector tile file. Crisp, no seams, labels stay whole. Depths in feet. Not for navigation.' },
   ],
 };
 let kind = 'sat', view = 'close';
