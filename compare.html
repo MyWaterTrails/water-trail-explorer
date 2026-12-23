@@ -48,8 +48,8 @@ const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/
 const NCDS = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png';
 // Chart file sources, tried in order. It must be served in pieces (HTTP range): the first that does is used.
 const PMT_SOURCES = [
-  ['R2', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v5.pmtiles'],
-  ['R2 (earlier file)', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v4.pmtiles'],
+  ['R2', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v6.pmtiles'],
+  ['R2 (earlier file)', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v5.pmtiles'],
   ['R2 (earlier file)', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc.pmtiles'],
   ['GitHub (earlier file)', new URL('mwt-enc-nyc.pmtiles', location.href).href],
   ['GitHub (earlier file)', 'https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/prototype/basemap-compare/mwt-enc-nyc.pmtiles'],
@@ -165,7 +165,7 @@ async function streetBase(st, run) {
     if (l['source-layer'] === 'transportation_name' && (/shield|ref/.test(l.id) || (l.layout && l.layout['icon-image']))) continue;
     // Points of interest: only water-relevant ones keep an icon (ferry terminals, marinas and boat ramps);
     // parks and beaches keep their name without an icon; everything else (shops, food, viewpoints, transit, schools) is hidden.
-    if (l.id === 'poi_transit' || l.id === 'airport') continue;
+    if (l.id === 'poi_transit' || l.id === 'airport' || l.id === 'road_area_pattern' || /^tunnel/.test(l.id)) continue;
     if (l['source-layer'] === 'poi') {
       const base = l.filter || true;
       m.addLayer({ ...l, id: pre + l.id, source: pre + l.source, filter: ['all', base, ['match', ['get', 'class'], ['harbor', 'ferry_terminal'], true, false]] });
@@ -176,9 +176,9 @@ async function streetBase(st, run) {
     }
     const L = { ...l, id: pre + l.id }; if (l.source) L.source = pre + l.source;
     if (l['source-layer'] === 'transportation_name') {
-      L.minzoom = Math.max(16, l.minzoom || 0);
-      L.layout = { ...(l.layout || {}), 'text-size': 10 };
-      L.paint = { ...(l.paint || {}), 'text-color': '#8A9094', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 };
+      L.minzoom = Math.max(15, l.minzoom || 0);
+      L.layout = { ...(l.layout || {}), 'text-size': 11 };
+      L.paint = { ...(l.paint || {}), 'text-color': '#62686C', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 };
     }
     if (l.type === 'line' && l['source-layer'] === 'transportation' && !/rail|ferry|path|aeroway/.test(l.id)) {
       L.paint = { ...(l.paint || {}), 'line-color': /casing/.test(l.id) ? '#C3C2B4' : /motorway|trunk|primary/.test(l.id) ? '#F6F5F0' : '#EEEDE6' };
@@ -205,7 +205,7 @@ function pmtChart(st, before) {
   chartPatterns(m);
   m.addSource(src, { type: 'vector', url: 'pmtiles://' + PMT, attribution: 'NOAA ENC · Not for navigation' });
   // On the street map: no chart land, structure fills or place names (the street map has them); outlines and water only.
-  const SKIP = new Set(['land', 'struct', 'pontoon', 'fdock']);
+  const SKIP = new Set(['land']);
   const L = (id, type, layer, paint, extra) => { if (street && SKIP.has(id)) return; m.addLayer({ id: `${src}-${id}`, type, source: src, 'source-layer': layer, paint, ...(extra || {}) }, (type === 'symbol' || type === 'circle') ? undefined : before); };
   // Chart areas and lines sit under the street map's roads; chart marks and text sit on top, so roads never hide a buoy or a clearance.
   const POLY = ['==', ['geometry-type'], 'Polygon'], LINE = ['==', ['geometry-type'], 'LineString'], PT = ['==', ['geometry-type'], 'Point'];
@@ -218,9 +218,9 @@ function pmtChart(st, before) {
   L('unsurv', 'fill', 'unsurveyed', { 'fill-color': '#D3DFE7' });
   L('dredgedl', 'line', 'dredged', { 'line-color': '#8A9BA8', 'line-width': 0.7, 'line-dasharray': [4, 2] }, { minzoom: 13 });
   L('land', 'fill', 'land', { 'fill-color': '#F2E6B8' });
-  L('struct', 'fill', 'shoreline_construction', { 'fill-color': '#D8CDA6' }, { filter: POLY });
-  L('pontoon', 'fill', 'pontoon', { 'fill-color': '#D8CDA6' }, { filter: POLY });
-  L('fdock', 'fill', 'floating_dock', { 'fill-color': '#D8CDA6' });
+  L('struct', 'fill', 'shoreline_construction', { 'fill-color': street ? '#D0CFC0' : '#D8CDA6' }, { filter: POLY });
+  L('pontoon', 'fill', 'pontoon', { 'fill-color': street ? '#D0CFC0' : '#D8CDA6' }, { filter: POLY });
+  L('fdock', 'fill', 'floating_dock', { 'fill-color': street ? '#D0CFC0' : '#D8CDA6' });
   L('hulk', 'fill', 'hulk', { 'fill-color': '#B9B09A' }, { filter: POLY });
   L('fair', 'line', 'fairway', { 'line-color': '#6D4C8F', 'line-width': 0.9, 'line-dasharray': [6, 3], 'line-opacity': 0.8 }, { filter: POLY });
   // Restricted areas (IHO Standard Display): dashed magenta outline only, the chart convention. Kinds come from NOAA's own notes;
@@ -237,8 +237,10 @@ function pmtChart(st, before) {
   L('coast', 'line', 'coast', { 'line-color': '#3B3B3B', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 16, 1.3] });
   L('bridgef', 'fill', 'bridge', { 'fill-color': '#9A9A9A', 'fill-opacity': 0.75 }, { filter: POLY });
   L('bridgel', 'line', 'bridge', { 'line-color': '#5A5A5A', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 17, 1.2] });
-  L('sound', 'symbol', 'sounding', { 'text-color': '#6A7B87', 'text-halo-color': 'rgba(255,255,255,0.55)', 'text-halo-width': 0.8 }, { minzoom: 14, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 8, 18, 11], 'text-font': ['Noto Sans Italic'], 'text-padding': 0 } });
-  L('cntlbl', 'symbol', 'contour', { 'text-color': '#4F7690', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 15, layout: { 'symbol-placement': 'line', 'text-field': ['to-string', FT('VALDCO')], 'text-size': 10, 'text-font': ['Noto Sans Regular'] } });
+  // Soundings: from zoom 14 shallower numbers win where labels collide; from zoom 15 every NOAA sounding is drawn.
+  L('sound', 'symbol', 'sounding', { 'text-color': '#6A7B87', 'text-halo-color': 'rgba(255,255,255,0.55)', 'text-halo-width': 0.8 }, { minzoom: 14, maxzoom: 15, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 8, 18, 11], 'text-font': ['Noto Sans Italic'], 'text-padding': 0, 'symbol-sort-key': ['to-number', ['get', 'DEPTH'], 99] } });
+  L('soundhi', 'symbol', 'sounding', { 'text-color': '#6A7B87', 'text-halo-color': 'rgba(255,255,255,0.55)', 'text-halo-width': 0.8 }, { minzoom: 15, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 8, 18, 11], 'text-font': ['Noto Sans Italic'], 'text-padding': 0, 'text-allow-overlap': true, 'symbol-sort-key': ['to-number', ['get', 'DEPTH'], 99] } });
+  L('cntlbl', 'symbol', 'contour', { 'text-color': '#4F7690', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 16, layout: { 'symbol-placement': 'line', 'text-field': ['to-string', FT('VALDCO')], 'text-size': 10, 'text-font': ['Noto Sans Regular'] } });
   L('rock', 'symbol', 'rock', { 'text-color': '#1B1B1B' }, { minzoom: 13, layout: { 'text-field': '+', 'text-size': 13, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true } });
   L('obst', 'circle', 'obstruction', { 'circle-radius': 3, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1B1B1B', 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.8 }, { minzoom: 14, filter: PT });
   L('wreck', 'circle', 'wreck', { 'circle-radius': 3.5, 'circle-color': '#1B1B1B' }, { minzoom: 13, filter: PT });
@@ -277,6 +279,11 @@ function pmtChart(st, before) {
   L('bridgeclrl', 'symbol', 'bridge', { 'text-color': '#4A4F52', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['all', ['has', 'VERCLR'], ['==', ['geometry-type'], 'LineString']], layout: { 'symbol-placement': 'line-center', 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['get', 'VERCLR'], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 } });
   L('bridgeclr', 'symbol', 'bridge', { 'text-color': '#4A4F52', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['all', ['has', 'VERCLR'], ['!=', ['geometry-type'], 'LineString']], layout: { 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['get', 'VERCLR'], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 } });
   L('cableclr', 'symbol', 'overhead_cable', { 'text-color': '#4A4F52', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['any', ['has', 'VERCLR'], ['has', 'VERCSA']], layout: { 'symbol-placement': 'line', 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['coalesce', ['get', 'VERCSA'], ['get', 'VERCLR']], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 } });
+  L('obstd', 'symbol', 'obstruction', { 'text-color': '#2D3E4A', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 }, { minzoom: 15, filter: ['all', PT, ['has', 'VALSOU']], layout: { 'text-field': ['to-string', FT('VALSOU')], 'text-font': ['Noto Sans Italic'], 'text-size': 10, 'text-offset': [0, 1], 'text-anchor': 'top' } });
+  L('wreckd', 'symbol', 'wreck', { 'text-color': '#2D3E4A', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 }, { minzoom: 15, filter: ['all', PT, ['has', 'VALSOU']], layout: { 'text-field': ['to-string', FT('VALSOU')], 'text-font': ['Noto Sans Italic'], 'text-size': 10, 'text-offset': [0, 1], 'text-anchor': 'top' } });
+  L('fairname', 'symbol', 'fairway', { 'text-color': '#5B4A7A', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 }, { minzoom: 14, filter: ['all', POLY, ['has', 'OBJNAM']], layout: { 'text-field': ['get', 'OBJNAM'], 'text-font': ['Noto Sans Italic'], 'text-size': 11, 'text-max-width': 10 } });
+  // Pier and berth names from NOAA. Number-only names get the chart's 'Nr' prefix so they never read as depths.
+  L('berth', 'symbol', 'berth', { 'text-color': '#3E4448', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.2 }, { minzoom: 15, layout: { 'text-field': ['case', ['>=', ['to-number', ['get', 'OBJNAM'], -1], 0], ['concat', 'Nr ', ['get', 'OBJNAM']], ['get', 'OBJNAM']], 'text-font': ['Noto Sans Regular'], 'text-size': 11 } });
   L('ltxt', 'symbol', 'light', { 'text-color': '#6A7B87', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 }, { minzoom: 16, layout: { 'text-field': ['coalesce', ['get', 'txt'], ''], 'text-font': ['Noto Sans Italic'], 'text-size': 10, 'text-offset': [0, -1.3], 'text-anchor': 'bottom' } });
   L('blbl', 'symbol', 'buoy', { 'text-color': '#2D3E4A', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 15, layout: { 'text-field': ['coalesce', ['get', 'num'], ''], 'text-size': 10, 'text-font': ['Noto Sans Regular'], 'text-offset': [0, 1.2], 'text-anchor': 'top' } });
 }
