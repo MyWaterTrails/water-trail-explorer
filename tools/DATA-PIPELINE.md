@@ -8,7 +8,7 @@ Builds the vector chart file (PMTiles) from NOAA Electronic Navigational Charts 
 
 Needs: GDAL (ogr2ogr), Python 3 with shapely, tippecanoe (felt/tippecanoe).
 
-1. Download the NOAA ENC cells for the area from https://charts.noaa.gov/ENCs/ENCs.shtml and unzip them. The NYC chart uses the 35 harbor-scale cells (names starting US5NY).
+1. Download the NOAA ENC cells for the area from https://charts.noaa.gov/ENCs/ENCs.shtml and unzip them. The NYC chart uses the 45 harbor-scale cells (names starting US5NY); approach cells (US4) are not used.
 2. `python3 convert.py <folder with the .000 cells> <work folder>`: one GeoJSON file per S-57 layer, merged across cells. Depths stay in metres.
 3. `python3 labels.py <work folder> <work folder>/LABELS.geojson`: one label point per named place (water areas, channels, land regions, bridges, structures).
 4. `python3 buoy_numbers.py <work folder>` and `python3 light_text.py <work folder>`: buoy numbers and light descriptions (for example "Fl R 5s").
