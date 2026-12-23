@@ -75,7 +75,6 @@ const OPTS = {
   chart: [
     { k: 'enc1', name: 'ENC Online, standard (Explore now)', layers: [{ id: 'enc1', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=512,512&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'NOAA ENC Online, drawn on request. Labels cut at tile edges.' },
     { k: 'enc2', name: 'ENC Online, phone resolution', layers: [{ id: 'enc2', tiles: [ENC + '?bbox={bbox-epsg-3857}&bboxSR=102100&imageSR=102100&size=1024,1024&dpi=192&format=png&transparent=false&f=image'], tileSize: 512, maxzoom: 20 }], note: 'Same service at twice the pixels for phone screens. Sharper; slower; seams remain.' },
-    { k: 'ncds', name: 'NOAA chart tiles, ready-made', layers: [{ id: 'ncds', tiles: [NCDS], tileSize: 256, maxzoom: 18 }], note: 'NOAA Chart Display Service cache (paper chart style). Fastest if it loads.' },
     { k: 'pmtstreet', name: 'ENC vector over street map', pmt: true, street: true, note: 'NOAA harbor charts drawn over the street map (OpenFreeMap). Water, depths, hazards, buoys and piers from NOAA; land, streets and labels from the street map. Depths in feet. Not for navigation.' },
     { k: 'pmt', name: 'ENC vector tiles, one file (PMTiles)', pmt: true, note: 'NOAA harbor charts (35 cells) pre-cut into one vector tile file. Crisp, no seams, labels stay whole. Depths in feet. Not for navigation.' },
   ],
@@ -161,7 +160,12 @@ async function streetBase(st, run) {
   if (libertyStyle.sprite) m.setSprite(libertyStyle.sprite);
   let first = null;
   for (const l of libertyStyle.layers) {
+    // Chart view: roads in quiet greys, no street names or road shields; places, parks and landmarks stay.
+    if (l['source-layer'] === 'transportation_name') continue;
     const L = { ...l, id: pre + l.id }; if (l.source) L.source = pre + l.source;
+    if (l.type === 'line' && l['source-layer'] === 'transportation' && !/rail|ferry|path|aeroway/.test(l.id)) {
+      L.paint = { ...(l.paint || {}), 'line-color': /motorway|trunk|primary/.test(l.id) ? '#D4D1CB' : '#E6E3DE' };
+    }
     m.addLayer(L);
     if (!first && /^(tunnel|road|highway|bridge|aeroway|railway)/.test(l.id)) first = L.id;
   }
@@ -179,9 +183,9 @@ function pmtChart(st, before) {
   // Chart land colour under everything: areas with no water feature read as land or structure, never as a hole.
   if (!street) m.addLayer({ id: `${src}-base`, type: 'background', paint: { 'background-color': '#F2E6B8' } });
   // Water by charted depth (metres in the data): drying, 0–6 ft, 6–18 ft, 18–30 ft, deeper.
-  L('depth', 'fill', 'depth_area', { 'fill-color': ['step', ['to-number', ['get', 'DRVAL1'], 0], '#C9DDB4', 0, '#8FC3EC', 1.8, '#BCDDF5', 5.4, '#DDEEFA', 9.1, '#FFFFFF'] });
-  L('dredged', 'fill', 'dredged', { 'fill-color': '#EEF6FC' });
-  L('unsurv', 'fill', 'unsurveyed', { 'fill-color': '#E6EEF2' });
+  L('depth', 'fill', 'depth_area', { 'fill-color': ['step', ['to-number', ['get', 'DRVAL1'], 0], '#C9DDB4', 0, '#8FC3EC', 1.8, '#B3D7F2', 5.4, '#CDE5F7', 9.1, '#E2F0FA'] });
+  L('dredged', 'fill', 'dredged', { 'fill-color': '#E2F0FA' });
+  L('unsurv', 'fill', 'unsurveyed', { 'fill-color': '#DCE7EE' });
   L('dredgedl', 'line', 'dredged', { 'line-color': '#8A9BA8', 'line-width': 0.7, 'line-dasharray': [4, 2] }, { minzoom: 13 });
   L('land', 'fill', 'land', { 'fill-color': '#F2E6B8' });
   L('struct', 'fill', 'shoreline_construction', { 'fill-color': '#D8CDA6' }, { filter: POLY });
@@ -203,8 +207,8 @@ function pmtChart(st, before) {
   L('obst', 'circle', 'obstruction', { 'circle-radius': 3, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1B1B1B', 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.8 }, { minzoom: 14, filter: PT });
   L('wreck', 'circle', 'wreck', { 'circle-radius': 3.5, 'circle-color': '#1B1B1B' }, { minzoom: 13, filter: PT });
   const COL = ['match', ['slice', ['to-string', ['get', 'COLOUR']], 2, 3], '3', '#D32F2F', '4', '#2E7D32', '6', '#F9C80E', '#FFFFFF'];
-  L('buoy', 'circle', 'buoy', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 17, 6], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': COL }, { minzoom: 12 });
-  L('beacon', 'circle', 'beacon', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2, 17, 5], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': COL }, { minzoom: 12 });
+  L('buoy', 'circle', 'buoy', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 17, 6], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': COL }, { minzoom: 13 });
+  L('beacon', 'circle', 'beacon', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2, 17, 5], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': COL }, { minzoom: 13 });
   // Names for orientation: water areas (italic), land and parks, bridges, named piers. Larger features from wider zooms.
   const NAMEZ = ['step', ['zoom'], 0, 11, 1, 13, 2, 14, 3];
   L('names', 'symbol', 'label', { 'text-color': ['match', ['get', 'kind'], 'water', '#3D6E91', '#4A4A4A'], 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.2 },
