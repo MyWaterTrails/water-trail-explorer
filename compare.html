@@ -22,6 +22,8 @@
   .stats{pointer-events:none;margin-left:auto;white-space:nowrap;background:#0E2433E8;border:1px solid #2B4A60;border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.35;text-align:right;font-variant-numeric:tabular-nums}
   .stats b{color:var(--act)} .stats .bad{color:var(--bad)}
   .note:empty{display:none}
+  .zoomlvl{background:rgba(255,255,255,.92);color:#1B2733;font:600 12px/1 system-ui,sans-serif;padding:5px 7px;border-radius:4px;box-shadow:0 0 0 2px rgba(0,0,0,.1);text-align:center}
+  .maplibregl-ctrl-group button{width:36px;height:36px} .maplibregl-ctrl-group button .maplibregl-ctrl-icon{background-size:28px}
   .note{position:absolute;left:8px;bottom:8px;z-index:3;background:#0E2433E8;border-radius:7px;padding:4px 8px;font-size:11.5px;color:var(--mute);max-width:calc(100% - 16px)}
   #tokenRow{display:none;gap:6px;align-items:center;padding:0 12px 6px} #tokenRow input{flex:1;font:inherit;padding:6px;border-radius:7px;border:1px solid #2B4A60;background:#0B1C28;color:var(--text)}
   .maplibregl-ctrl-attrib{font-size:10px}
@@ -100,6 +102,11 @@ function setup(id) {
   m.on('error', (e) => { if (e && (e.tile || e.sourceId)) { st.errs++; draw(st); } if (e && e.error) console.warn('map error', st.id, e.sourceId || '', String(e.error.message || e.error).slice(0, 160)); });
   m.on('data', (e) => { if (e.dataType === 'source' && e.tile && st.active && st.active !== 'vector' && e.sourceId && e.sourceId.startsWith('s' + st.run + '-')) { st.tiles++; if (st.firstPaint == null) st.firstPaint = performance.now() - st.t0; draw(st); } });
   maps[id] = st;
+  // Zoom buttons for desktop (both maps stay in step), with the current zoom level shown under them.
+  m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  const zl = document.createElement('div'); zl.className = 'maplibregl-ctrl zoomlvl';
+  m.addControl({ onAdd: () => zl, onRemove: () => zl.remove() }, 'bottom-right');
+  const showZ = () => (zl.textContent = 'zoom ' + m.getZoom().toFixed(1)); m.on('zoom', showZ); showZ();
   m.on('moveend', () => { const o = id === 'A' ? maps.B : maps.A; if (o && !st.syncing) { o.syncing = true; o.m.jumpTo({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing() }); o.syncing = false; } });
   return st;
 }
@@ -257,7 +264,7 @@ function pmtChart(st, before) {
   L('bridgef', 'fill', 'bridge', { 'fill-color': '#9A9A9A', 'fill-opacity': 0.75 }, { filter: POLY });
   L('bridgel', 'line', 'bridge', { 'line-color': '#5A5A5A', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 17, 1.2] });
   // Soundings: from zoom 14 shallower numbers win where labels collide; from zoom 15 every NOAA sounding is drawn.
-  L('sound', 'symbol', 'sounding', { 'text-color': '#34434F', 'text-halo-color': 'rgba(255,255,255,0.55)', 'text-halo-width': 0.8 }, { minzoom: 14, maxzoom: 15, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 8, 18, 11], 'text-font': ['Noto Sans Italic'], 'text-padding': 0, 'symbol-sort-key': ['to-number', ['get', 'DEPTH'], 99] } });
+  L('sound', 'symbol', 'sounding', { 'text-color': '#34434F', 'text-halo-color': 'rgba(255,255,255,0.55)', 'text-halo-width': 0.8 }, { minzoom: 12, maxzoom: 15, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 10, 15, 9, 18, 11], 'text-font': ['Noto Sans Italic'], 'text-padding': ['interpolate', ['linear'], ['zoom'], 12, 6, 14, 2, 15, 0], 'symbol-sort-key': ['to-number', ['get', 'DEPTH'], 99] } });
   L('soundhi', 'symbol', 'sounding', { 'text-color': '#34434F', 'text-halo-color': 'rgba(255,255,255,0.55)', 'text-halo-width': 0.8 }, { minzoom: 15, layout: { 'text-field': ['to-string', FT('DEPTH')], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 8, 18, 11], 'text-font': ['Noto Sans Italic'], 'text-padding': 0, 'text-allow-overlap': true, 'symbol-sort-key': ['to-number', ['get', 'DEPTH'], 99] } });
   L('cntlbl', 'symbol', 'contour', { 'text-color': '#1C415C', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 16, layout: { 'symbol-placement': 'line', 'text-field': ['to-string', FT('VALDCO')], 'text-size': 10, 'text-font': ['Noto Sans Regular'] } });
   L('rock', 'symbol', 'rock', { 'text-color': '#1B1B1B' }, { minzoom: 13, layout: { 'text-field': '+', 'text-size': 13, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true } });
