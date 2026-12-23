@@ -210,6 +210,9 @@ async function streetBase(st, run) {
     // Place and neighbourhood names on land: dark grey with a solid white halo, readable on land and park colours.
     if (l.type === 'symbol' && l['source-layer'] === 'place') L.paint = { ...(l.paint || {}), 'text-color': '#2B3033', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 };
     if (l.type === 'background') L.paint = { ...(l.paint || {}), 'background-color': '#DAD9CA' };
+    // Water the chart has no depths for (e.g. Gowanus Canal) uses the lightest chart blue, so blue means water everywhere.
+    if (l.type === 'fill' && l['source-layer'] === 'water') L.paint = { ...(l.paint || {}), 'fill-color': '#D3E8F6' };
+    if (l.type === 'line' && l['source-layer'] === 'waterway') L.paint = { ...(l.paint || {}), 'line-color': '#A9CCE6' };
     if (l.type === 'fill' && l['source-layer'] === 'landuse') L.paint = { ...(l.paint || {}), 'fill-color': '#D5D4C5', 'fill-opacity': 0.6 };
     if (l.type === 'fill' && l['source-layer'] === 'building') L.paint = { ...(l.paint || {}), 'fill-color': '#CBCABC', 'fill-outline-color': '#BDBCAE' };
     m.addLayer(L);
