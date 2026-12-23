@@ -1,0 +1,12 @@
+{
+  "name": "water-trail-explorer",
+  "private": true,
+  "description": "My Water Trails Explore prototype. Source in src/, built into one index.html.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check-build": "node tools/build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
