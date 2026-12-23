@@ -48,8 +48,8 @@ const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/
 const NCDS = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png';
 // Chart file sources, tried in order. It must be served in pieces (HTTP range): the first that does is used.
 const PMT_SOURCES = [
-  ['R2', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v4.pmtiles'],
-  ['R2 (earlier file)', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v3.pmtiles'],
+  ['R2', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v5.pmtiles'],
+  ['R2 (earlier file)', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v4.pmtiles'],
   ['R2 (earlier file)', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc.pmtiles'],
   ['GitHub (earlier file)', new URL('mwt-enc-nyc.pmtiles', location.href).href],
   ['GitHub (earlier file)', 'https://raw.githubusercontent.com/MyWaterTrails/water-trail-explorer/prototype/basemap-compare/mwt-enc-nyc.pmtiles'],
@@ -196,6 +196,7 @@ async function streetBase(st, run) {
 function chartPatterns(m) {
   const mk = (id, draw) => { if (m.hasImage(id)) return; const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); draw(g); m.addImage(id, g.getImageData(0, 0, 16, 16), { pixelRatio: 2 }); };
   mk('mwt-hatch', (g) => { g.strokeStyle = 'rgba(194,24,91,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-4, 20); g.lineTo(20, -4); g.moveTo(-12, 12); g.lineTo(12, -12); g.moveTo(4, 28); g.lineTo(28, 4); g.stroke(); });
+  if (!m.hasImage('mwt-light')) { const c = document.createElement('canvas'); c.width = 14; c.height = 22; const g = c.getContext('2d'); g.translate(3, 20); g.rotate(Math.PI / 6); g.fillStyle = 'rgba(176,48,110,0.9)'; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-4, -6, -3, -14, 0, -17); g.bezierCurveTo(3, -14, 4, -6, 0, 0); g.fill(); m.addImage('mwt-light', g.getImageData(0, 0, 14, 22), { pixelRatio: 2 }); }
   mk('mwt-rips', (g) => { g.strokeStyle = 'rgba(36,85,111,0.7)'; g.lineWidth = 1.2; for (const y of [4, 12]) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(4, y - 3, 8, y + 3, 16, y); g.stroke(); } });
 }
 
@@ -205,7 +206,8 @@ function pmtChart(st, before) {
   m.addSource(src, { type: 'vector', url: 'pmtiles://' + PMT, attribution: 'NOAA ENC · Not for navigation' });
   // On the street map: no chart land, structure fills or place names (the street map has them); outlines and water only.
   const SKIP = new Set(['land', 'struct', 'pontoon', 'fdock']);
-  const L = (id, type, layer, paint, extra) => { if (street && SKIP.has(id)) return; m.addLayer({ id: `${src}-${id}`, type, source: src, 'source-layer': layer, paint, ...(extra || {}) }, before); };
+  const L = (id, type, layer, paint, extra) => { if (street && SKIP.has(id)) return; m.addLayer({ id: `${src}-${id}`, type, source: src, 'source-layer': layer, paint, ...(extra || {}) }, (type === 'symbol' || type === 'circle') ? undefined : before); };
+  // Chart areas and lines sit under the street map's roads; chart marks and text sit on top, so roads never hide a buoy or a clearance.
   const POLY = ['==', ['geometry-type'], 'Polygon'], LINE = ['==', ['geometry-type'], 'LineString'], PT = ['==', ['geometry-type'], 'Point'];
   const FT = (k) => ['round', ['*', ['to-number', ['get', k], 0], 3.28084]];
   // Chart land colour under everything: areas with no water feature read as land or structure, never as a hole.
@@ -221,9 +223,9 @@ function pmtChart(st, before) {
   L('fdock', 'fill', 'floating_dock', { 'fill-color': '#D8CDA6' });
   L('hulk', 'fill', 'hulk', { 'fill-color': '#B9B09A' }, { filter: POLY });
   L('fair', 'line', 'fairway', { 'line-color': '#6D4C8F', 'line-width': 0.9, 'line-dasharray': [6, 3], 'line-opacity': 0.8 }, { filter: POLY });
-  // Restricted, safety and security zones by size: small site-specific zones hatched, mid-size outlined, port-wide administrative zones left out.
-  L('restrh', 'fill', 'restricted', { 'fill-pattern': 'mwt-hatch', 'fill-opacity': 0.7 }, { minzoom: 12, filter: ['all', POLY, ['<', ['to-number', ['get', 'akm2'], 999], 3]] });
-  L('restr', 'line', 'restricted', { 'line-color': '#C2185B', 'line-width': 1, 'line-dasharray': [3, 2], 'line-opacity': 0.7 }, { minzoom: 12, filter: ['<', ['to-number', ['get', 'akm2'], 999], 40] });
+  // Restricted areas (IHO Standard Display): dashed magenta outline only, the chart convention. Kinds come from NOAA's own notes;
+  // temporary event rules, the no-discharge zone and ship-only rules were left out when the file was built.
+  L('restr', 'line', 'restricted', { 'line-color': '#B0306E', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.4], 'line-dasharray': [3, 2], 'line-opacity': ['match', ['get', 'zone'], 'other', 0.45, 0.85] }, { minzoom: 12 });
   L('anch', 'line', 'anchorage', { 'line-color': '#7B1FA2', 'line-width': 1, 'line-dasharray': [2, 2], 'line-opacity': 0.7 }, { minzoom: 13 });
   L('drying', 'line', 'contour', { 'line-color': '#5E6B60', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 17, 1.6], 'line-dasharray': [0.6, 1.8] }, { minzoom: 12, filter: ['==', ['to-number', ['get', 'VALDCO'], -1], 0] });
   L('kelp', 'fill', 'kelp', { 'fill-color': '#7A9A5A', 'fill-opacity': 0.25 }, { minzoom: 12, filter: POLY });
@@ -250,12 +252,31 @@ function pmtChart(st, before) {
   // Moorings: dolphins, piles and mooring buoys near piers and marinas.
   L('mooring', 'circle', 'mooring', { 'circle-radius': 2, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#3E4A50', 'circle-stroke-width': 1 }, { minzoom: 15, filter: PT });
   L('mooringa', 'fill', 'mooring', { 'fill-color': '#8D9497', 'fill-opacity': 0.5 }, { minzoom: 15, filter: POLY });
+  // IHO Display Base and Standard Display features, ranked by zoom.
+  L('precaution', 'line', 'precaution', { 'line-color': '#B0306E', 'line-width': 1, 'line-dasharray': [1, 2], 'line-opacity': 0.7 }, { minzoom: 12, filter: POLY });
+  L('dumping', 'line', 'dumping', { 'line-color': '#7D8A93', 'line-width': 0.8, 'line-dasharray': [2, 2] }, { minzoom: 13, filter: POLY });
+  L('navline', 'line', 'navline', { 'line-color': '#5E6A72', 'line-width': 0.8 }, { minzoom: 13 });
+  L('rectrack', 'line', 'rectrack', { 'line-color': '#5E6A72', 'line-width': 0.8, 'line-dasharray': [4, 3] }, { minzoom: 13 });
+  L('caution', 'line', 'caution', { 'line-color': '#B0306E', 'line-width': 0.8, 'line-dasharray': [1, 2], 'line-opacity': 0.6 }, { minzoom: 13, filter: POLY });
+  L('cautionp', 'symbol', 'caution', { 'text-color': '#B0306E', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 14, filter: PT, layout: { 'text-field': '!', 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-allow-overlap': true } });
+  L('ohcable', 'line', 'overhead_cable', { 'line-color': '#4A4F52', 'line-width': 1, 'line-dasharray': [3, 1.5] }, { minzoom: 12 });
+  L('ohpipe', 'line', 'overhead_pipe', { 'line-color': '#4A4F52', 'line-width': 1.4 }, { minzoom: 12 });
+  L('pylon', 'circle', 'pylon', { 'circle-radius': 2, 'circle-color': '#6B6F72' }, { minzoom: 13, filter: PT });
+  L('pylona', 'fill', 'pylon', { 'fill-color': '#6B6F72' }, { minzoom: 13, filter: POLY });
+  L('pile', 'circle', 'pile', { 'circle-radius': 1.2, 'circle-color': '#4A4F52' }, { minzoom: 15 });
+  L('daymark', 'circle', 'daymark', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 2, 17, 4], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': ['match', ['slice', ['to-string', ['get', 'COLOUR']], 2, 3], '3', '#D32F2F', '4', '#2E7D32', '#FFFFFF'] }, { minzoom: 13 });
+  // Lights (Standard Display): small magenta flare from zoom 14; description (e.g. Fl R 5s) from zoom 16. No range circles.
+  L('lightsym', 'symbol', 'light', {}, { minzoom: 14, layout: { 'icon-image': 'mwt-light', 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 1, 17, 1.4], 'icon-anchor': 'bottom-left', 'icon-allow-overlap': true } });
+  L('fog', 'symbol', 'fog', { 'text-color': '#8E2A63', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 15, layout: { 'text-field': ['match', ['to-number', ['get', 'CATFOG'], 0], 7, 'Bell', 8, 'Whis', 9, 'Gong', 10, 'Horn', 3, 'Siren', 2, 'Dia', 'Fog sig'], 'text-font': ['Noto Sans Italic'], 'text-size': 10, 'text-offset': [1.2, 0.9], 'text-anchor': 'top-left' } });
   L('buoy', 'circle', 'buoy', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2, 14, 3.5, 17, 6], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': COL }, { minzoom: 12 });
   L('beacon', 'circle', 'beacon', { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2, 17, 5], 'circle-stroke-width': 1.2, 'circle-stroke-color': '#222', 'circle-color': COL }, { minzoom: 12 });
   // Names for orientation: water areas (italic), land and parks, bridges, named piers. Larger features from wider zooms.
   const NAMEZ = ['step', ['zoom'], 0, 11, 1, 13, 2, 14, 3];
   L('names', 'symbol', 'label', { 'text-color': ['match', ['get', 'kind'], 'water', '#3D6E91', '#4A4A4A'], 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.2 },
     { filter: street ? ['all', ['==', ['get', 'kind'], 'water'], ['<', ['get', 'rank'], NAMEZ]] : ['<', ['get', 'rank'], NAMEZ], layout: { 'text-field': ['get', 'name'], 'text-font': ['match', ['get', 'kind'], 'water', ['literal', ['Noto Sans Italic']], ['literal', ['Noto Sans Regular']]], 'text-size': ['match', ['get', 'rank'], 0, 13, 1, 12, 11], 'text-max-width': 8, 'text-padding': 4 } });
+  L('bridgeclrl', 'symbol', 'bridge', { 'text-color': '#4A4F52', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['all', ['has', 'VERCLR'], ['==', ['geometry-type'], 'LineString']], layout: { 'symbol-placement': 'line-center', 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['get', 'VERCLR'], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 } });
+  L('bridgeclr', 'symbol', 'bridge', { 'text-color': '#4A4F52', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['all', ['has', 'VERCLR'], ['!=', ['geometry-type'], 'LineString']], layout: { 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['get', 'VERCLR'], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 } });
+  L('cableclr', 'symbol', 'overhead_cable', { 'text-color': '#4A4F52', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['any', ['has', 'VERCLR'], ['has', 'VERCSA']], layout: { 'symbol-placement': 'line', 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['coalesce', ['get', 'VERCSA'], ['get', 'VERCLR']], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 } });
   L('ltxt', 'symbol', 'light', { 'text-color': '#6A7B87', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1 }, { minzoom: 16, layout: { 'text-field': ['coalesce', ['get', 'txt'], ''], 'text-font': ['Noto Sans Italic'], 'text-size': 10, 'text-offset': [0, -1.3], 'text-anchor': 'bottom' } });
   L('blbl', 'symbol', 'buoy', { 'text-color': '#2D3E4A', 'text-halo-color': '#fff', 'text-halo-width': 1 }, { minzoom: 15, layout: { 'text-field': ['coalesce', ['get', 'num'], ''], 'text-size': 10, 'text-font': ['Noto Sans Regular'], 'text-offset': [0, 1.2], 'text-anchor': 'top' } });
 }
