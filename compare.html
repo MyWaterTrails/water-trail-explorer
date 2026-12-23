@@ -163,6 +163,17 @@ async function streetBase(st, run) {
   for (const l of libertyStyle.layers) {
     // Chart view: roads in quiet greys, no street names or road shields; places, parks and landmarks stay.
     if (l['source-layer'] === 'transportation_name' && (/shield|ref/.test(l.id) || (l.layout && l.layout['icon-image']))) continue;
+    // Points of interest: only water-relevant ones keep an icon (ferry terminals, marinas and boat ramps);
+    // parks and beaches keep their name without an icon; everything else (shops, food, viewpoints, transit, schools) is hidden.
+    if (l.id === 'poi_transit' || l.id === 'airport') continue;
+    if (l['source-layer'] === 'poi') {
+      const base = l.filter || true;
+      m.addLayer({ ...l, id: pre + l.id, source: pre + l.source, filter: ['all', base, ['match', ['get', 'class'], ['harbor', 'ferry_terminal'], true, false]] });
+      const layout = { ...(l.layout || {}) }; delete layout['icon-image']; layout['text-offset'] = [0, 0]; layout['text-anchor'] = 'center';
+      m.addLayer({ ...l, id: pre + l.id + '-names', source: pre + l.source, layout, filter: ['all', base, ['match', ['get', 'class'], ['park', 'beach'], true, false]] });
+      if (!first && /^(tunnel|road|highway|bridge|aeroway|railway)/.test(l.id)) first = pre + l.id;
+      continue;
+    }
     const L = { ...l, id: pre + l.id }; if (l.source) L.source = pre + l.source;
     if (l['source-layer'] === 'transportation_name') {
       L.minzoom = Math.max(16, l.minzoom || 0);
