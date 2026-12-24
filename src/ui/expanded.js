@@ -186,7 +186,7 @@ function weatherHTML(p, w) {
     panel = `<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 4px"><div><div class="big">${valueAt(g.temp, t) != null ? Math.round(valueAt(g.temp, t)) + '<small>°F</small>' : '—'}</div><div style="font-weight:600;margin-top:4px">${esc(tx?.text || 'Description not available')}</div>${fl != null ? `<div class="sub" style="margin-top:2px">Feels like ${Math.round(fl)}°F</div>` : ''}</div><div class="sub" style="text-align:right">${temps.length ? `H ${Math.round(Math.max(...temps))}° · L ${Math.round(Math.min(...temps))}°` : ''}<br>${S.day === 0 ? 'Today' : esc(weekday(dayStart()))}</div></div>
       <div class="hstrip" tabindex="0" aria-label="Hourly temperature and chance of rain, scroll sideways">${[...hrs, dayStart(S.day + 1)].filter((h) => S.day > 0 || h >= Math.floor(Date.now() / HOUR) * HOUR).map((h) => { const x = textAt(w, h); return `<div class="${S.day === 0 && h === Math.floor(Date.now() / HOUR) * HOUR ? 'now' : ''}"><span class="t">${hourLabel(h)}</span>${svgSm(wxIcon(x?.text, isDayAt(h)), 24)}<span class="m">${valueAt(g.temp, h) != null ? Math.round(valueAt(g.temp, h)) + '°' : '—'}</span><span class="p">${valueAt(g.pop, h) != null ? Math.round(valueAt(g.pop, h)) + '%' : ''}</span>${(valueAt(g.qpf, h) ?? 0) >= 0.01 ? `<span class="q" aria-label="about ${valueAt(g.qpf, h).toFixed(2)} inches expected">${valueAt(g.qpf, h).toFixed(2)} in</span>` : ''}</div>`; }).join('')}</div>${wxSummary(w)}`;
   } else {
-    panel = `<div class="readout"></div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain (in/h)</span><span><i class="ln g"></i>Chance</span></div>${rainSummary(w)}`;
+    panel = `<div class="readout"></div><div class="ch" id="ch-rain"></div><div class="legend"><span><i class="bar"></i>Expected rain</span><span class="sub">chance of rain under each time</span></div>${rainSummary(w)}`;
   }
   return head + `<div class="tabs-in" role="tablist" aria-label="Weather">${tabs}</div><section role="tabpanel">${panel}</section>`;
 }
@@ -281,12 +281,20 @@ function rainWindows(hours) {
     ? 'around ' + hourLabel(start)
     : 'from ' + hourLabel(start) + ' to ' + (end === dayStart(S.day+1) ? 'midnight' : hourLabel(end))).join(' and ');
 }
+// Rain intensity by rate, as defined for weather observing (NWS Federal Meteorological Handbook No. 1; AMS glossary):
+// light up to 0.10 in/h, moderate 0.11 to 0.30, heavy over 0.30. Owner decision, Dec 24: the chart names the intensity.
+export const RAIN_BANDS = [{ from: 0, to: 0.10, label: 'Light', cls: 'b-light' }, { from: 0.10, to: 0.30, label: 'Moderate', cls: 'b-mod' }, { from: 0.30, to: 0.40, label: 'Heavy', cls: 'b-heavy' }];
+export function rainIntensity(q) {
+  if (q == null) return null;
+  const r = Math.round(q * 100) / 100;
+  return q < 0.005 ? 'No rain' : r <= 0.10 ? 'Light' : r <= 0.30 ? 'Moderate' : 'Heavy';
+}
 function rainSummary(w) {
   const g = w.g, ah = aheadHrs(), out = [];
   const pp = S.day === 0 ? valueAt(g.pop,nowHr()) : null;
   const q = S.day === 0 ? valueAt(g.qpf,nowHr()) : null;
-  if (pp != null) out.push(`${Math.round(pp)}% chance of rain${q > 0.004 ? `, about ${q.toFixed(2)} in this hour` : ''}`);
-  else if (q > 0.004) out.push(`About ${q.toFixed(2)} in this hour`);
+  if (pp != null) out.push(q > 0.004 ? `${rainIntensity(q)} rain this hour, ${Math.round(pp)}% chance, about ${q.toFixed(2)} in` : `${Math.round(pp)}% chance of rain`);
+  else if (q > 0.004) out.push(`${rainIntensity(q)} rain this hour, about ${q.toFixed(2)} in`);
   if (!ah.length) return sumHTML(out);
   const pops = ah.map((h) => valueAt(g.pop, h)).filter((v) => v != null);
   // Missing amounts stay missing (review finding, Dec 19): a total only when NWS gives an amount for every hour ahead;
@@ -689,12 +697,16 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   }
   const rc = $('#ch-rain');
   if (rc && w) {
-    const g = w.g, hrs = dayHrs(), qm = Math.max(0.1, Math.ceil(Math.max(0, ...hrs.map((t) => valueAt(g.qpf, t) ?? 0)) * 20) / 20);
-    timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: 100, yStep: 50, yFmt: (v) => v + '%', height: 170, nowT: now, snap: HOUR,
-      bars: [{ pts: hrs.map((t) => ({ t, v: valueAt(g.qpf, t) != null ? (valueAt(g.qpf, t) / qm) * 100 : null })), color: 'var(--line)', opacity: 0.85 }],
-      lines: [{ pts: hrs.map((t) => ({ t, v: valueAt(g.pop, t) })), color: 'var(--gust)', width: 1.8 }],
-      summary: () => `<span></span><span>bar height up to ${qm.toFixed(2)} in/h</span>`,
-      readout: (t) => { const pp = valueAt(g.pop, t), q = valueAt(g.qpf, t); return { v: pp, a: pp != null ? Math.round(pp) + '% chance' : '—', b: q != null ? q.toFixed(2) + ' in expected' : '' }; } });
+    // One fixed scale every day, 0 to 0.40 in/h, with the intensity bands; chance moves under the time axis so the
+    // bars are not read as percentages (owner decision, Dec 24). Tap label: "5 PM · 93%" over "Moderate", no rate.
+    const g = w.g, hrs = dayHrs(), QMAX = 0.4, cap = (q) => (q == null ? null : Math.min(q, QMAX));
+    timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: QMAX, yStep: 0.1, height: 150, nowT: now, snap: HOUR, padL: 58, bands: RAIN_BANDS,
+      aria: 'Expected rain by hour, in light, moderate and heavy bands',
+      bars: [{ pts: hrs.map((t) => ({ t, v: cap(valueAt(g.qpf, t)) })), color: 'var(--line)', opacity: 0.85 }],
+      foot: hrs.filter((t) => (t - d0) % (3 * HOUR) === 0).map((t) => { const pp = valueAt(g.pop, t); return { t: t + HOUR / 2, text: pp == null ? '' : Math.round(pp) + '%' }; }),
+      summary: () => '',
+      readout: (t) => { const pp = valueAt(g.pop, t), q = valueAt(g.qpf, t), name = rainIntensity(q);
+        return { v: cap(q), top: hourLabel(t) + (pp != null ? ' · ' + Math.round(pp) + '%' : ''), a: name ?? 'Not available', text: name ? `${name}${pp != null ? ', ' + Math.round(pp) + '% chance' : ''}` : 'rain not available' }; } });
   }
   const swc = $('#g-swell');
   if (swc) swc.querySelectorAll('[data-swi]').forEach((btn) => (btn.onclick = () => { swellSel = +btn.dataset.swi; swc.innerHTML = safe('Swell & Wave Energy', () => swellHTML(p, wavesFor(p), marineFor(p), wavesFor(HARBOR_ENTRANCE))); mountCharts(p, st, nt, w, wv, d0, d1); }));
