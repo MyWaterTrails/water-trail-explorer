@@ -283,7 +283,13 @@ function rainWindows(hours) {
 }
 // Rain intensity by rate, as defined for weather observing (NWS Federal Meteorological Handbook No. 1; AMS glossary):
 // light up to 0.10 in/h, moderate 0.11 to 0.30, heavy over 0.30. Owner decision, Dec 24: the chart names the intensity.
-export const RAIN_BANDS = [{ from: 0, to: 0.10, label: 'Light', cls: 'b-light' }, { from: 0.10, to: 0.30, label: 'Moderate', cls: 'b-mod' }, { from: 0.30, to: 0.40, label: 'Heavy', cls: 'b-heavy' }];
+export const RAIN_BANDS = [{ from: 0, to: 1, label: 'Light', cls: 'b-light' }, { from: 1, to: 2, label: 'Moderate', cls: 'b-mod' }, { from: 2, to: 3, label: 'Heavy', cls: 'b-heavy' }];
+// Equal height for each band, as in Apple Weather (owner decision, Dec 24): a rate is placed within its own band, so
+// light rain is not squeezed into a thin strip. Heavy runs from 0.30 to 1.00 in/h; anything above sits at the top.
+export function rainBandPos(q) {
+  if (q == null) return null;
+  return q <= 0.10 ? Math.max(0, q) / 0.10 : q <= 0.30 ? 1 + (q - 0.10) / 0.20 : 2 + Math.min(1, (q - 0.30) / 0.70);
+}
 export function rainIntensity(q) {
   if (q == null) return null;
   const r = Math.round(q * 100) / 100;
@@ -697,10 +703,10 @@ function mountCharts(p, st, nt, w, wv, d0, d1) {
   }
   const rc = $('#ch-rain');
   if (rc && w) {
-    // One fixed scale every day, 0 to 0.40 in/h, with the intensity bands; chance moves under the time axis so the
+    // One fixed scale every day: Light, Moderate and Heavy bands of equal height; chance moves under the time axis so the
     // bars are not read as percentages (owner decision, Dec 24). Tap label: "5 PM · 93%" over "Moderate", no rate.
-    const g = w.g, hrs = dayHrs(), QMAX = 0.4, cap = (q) => (q == null ? null : Math.min(q, QMAX));
-    timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: QMAX, yStep: 0.1, height: 150, nowT: now, snap: HOUR, padL: 58, bands: RAIN_BANDS,
+    const g = w.g, hrs = dayHrs(), cap = rainBandPos;
+    timeChart(rc, { t0: d0, t1: d1, yMin: 0, yMax: 3, yStep: 1, height: 150, nowT: now, snap: HOUR, padL: 58, bands: RAIN_BANDS,
       aria: 'Expected rain by hour, in light, moderate and heavy bands',
       bars: [{ pts: hrs.map((t) => ({ t, v: cap(valueAt(g.qpf, t)) })), color: 'var(--line)', opacity: 0.85 }],
       foot: hrs.filter((t) => (t - d0) % (3 * HOUR) === 0).map((t) => { const pp = valueAt(g.pop, t); return { t: t + HOUR / 2, text: pp == null ? '' : Math.round(pp) + '%' }; }),
