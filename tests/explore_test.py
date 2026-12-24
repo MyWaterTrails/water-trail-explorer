@@ -388,6 +388,9 @@ async def data_states(p):
     for mode, expect, miss in [('noaa-down', 'NOAA', ['Tide Height']), ('nws-down', 'NWS', ['Wind', 'Weather']), ('all-down', 'NOAA and NWS', ['Current', 'Wind', 'Tide Height', 'Weather'])]:
         b, ctx, pg, errs = await open_page(p, 393, 852, 3, mode)
         await pg.evaluate("sessionStorage.clear();localStorage.clear()")
+        # NWS requests retry twice (1.5 s, then 4 s) before they count as failed, so wait for the status
+        try: await pg.wait_for_function("e => (document.querySelector('#net')?.textContent || '').trim().startsWith(e)", arg=expect, timeout=12000)
+        except Exception: pass
         msg = (await pg.text_content('#net') or '').strip()
         ok(f'{mode}: status names the source', msg.startswith(expect), msg)
         items = await pg.evaluate("[...document.querySelectorAll('#readings .reading')].map(b=>[b.querySelector('.lb').textContent,b.querySelector('.v').textContent])")
@@ -548,7 +551,9 @@ async def review_checks(p):
     await pg.wait_for_timeout(750)
     ref = await pg.evaluate('window.__mwt.S.ref')
     point = f"{ref['lat']:.4f},{ref['lon']:.4f}"
-    ok('New launch requests matching alerts', bool(calls) and point in calls[-1], calls)
+    zones = await pg.evaluate("(() => { const r = window.__mwt.S.ref; return window.__mwt.placeZones ? window.__mwt.placeZones(r.id) : []; })()")
+    ok('New launch requests matching alerts', bool(calls) and any(point in c for c in calls), calls)
+    ok('New launch also requests its shore and marine zone alerts', all(any(f'zone={z}' in c for c in calls) for z in zones) and len(zones) >= 1, [calls, zones])
     await pg.evaluate("window.__mwt.set({focus:{kind:'water',id:'away',name:'Test inlet',lat:40.51,lon:-74.2},cst:[],tst:[]})")
     await pg.wait_for_timeout(500)
     ok('Current unavailable', 'No nearby current station' in await pg.inner_text('#p-current'))

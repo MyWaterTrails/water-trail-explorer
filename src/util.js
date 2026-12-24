@@ -54,10 +54,20 @@ export const fmtDist = (n) => (dv(n) < 0.1 ? 'under 0.1 ' + distU() : dv(n).toFi
 /** Visibility (NWS statute miles) in the chosen distance unit. */
 export const visV = (mi) => (mi == null ? null : dv(mi / 1.15078));
 
+/** Fetch JSON. opts.retries (default 0): try again after 1.5 s, then 4 s, when the request times out, the network
+ *  drops or the server answers 429 or 5xx (NWS returns brief 500 and 503 errors under heavy load). A 4xx answer fails at once.
+ *  opts.timeout (default 20 s) stops a request that hangs. Other opts pass to fetch. */
 export async function getJSON(url, opts = {}) {
-  const r = await fetch(url, opts);
-  if (!r.ok) throw new Error(`${r.status} ${url.split('?')[0]}`);
-  return r.json();
+  const { retries = 0, timeout = 20e3, ...init } = opts, waits = [1500, 4000];
+  for (let i = 0; ; i++) {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeout);
+    let r = null, err = null;
+    try { r = await fetch(url, { ...init, signal: ac.signal }); } catch (e) { err = e; } finally { clearTimeout(timer); }
+    if (r && r.ok) return r.json();
+    const again = !r || r.status === 429 || r.status >= 500;
+    if (!again || i >= retries) throw err || new Error(`${r.status} ${url.split('?')[0]}`);
+    await new Promise((res) => setTimeout(res, waits[Math.min(i, waits.length - 1)]));
+  }
 }
 /** sessionStorage cache with max age */
 export function cached(key, maxMs, fn) {
