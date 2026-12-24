@@ -22,6 +22,8 @@
   .stats{pointer-events:none;margin-left:auto;white-space:nowrap;background:#0E2433E8;border:1px solid #2B4A60;border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.35;text-align:right;font-variant-numeric:tabular-nums}
   .stats b{color:var(--act)} .stats .bad{color:var(--bad)}
   .note:empty{display:none}
+  .depnote{position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(255,255,255,.94);color:#15191B;font:500 12px/1.2 system-ui,sans-serif;padding:5px 8px;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+  .depnote[hidden]{display:none}
   .zoomlvl{background:rgba(255,255,255,.92);color:#1B2733;font:600 12px/1 system-ui,sans-serif;padding:5px 7px;border-radius:4px;box-shadow:0 0 0 2px rgba(0,0,0,.1);text-align:center}
   .maplibregl-ctrl-group button{width:36px;height:36px} .maplibregl-ctrl-group button .maplibregl-ctrl-icon{background-size:28px}
   .note{position:absolute;left:8px;bottom:8px;z-index:3;background:#0E2433E8;border-radius:7px;padding:4px 8px;font-size:11.5px;color:var(--mute);max-width:calc(100% - 16px)}
@@ -38,8 +40,8 @@
     <button class="sm" id="retest">Retest</button>
   </header>
   <div id="tokenRow"><input id="token" placeholder="Mapbox public token (pk.…) — stays on this phone" autocomplete="off"><button class="sm" id="saveTok">Use</button><button class="sm" id="clearTok">Clear</button></div>
-  <div class="pane"><div class="map" id="mA"></div><div class="bar"><select id="sA" aria-label="Top map source"></select><div class="stats" id="tA"></div></div><div class="note" id="nA"></div></div>
-  <div class="pane"><div class="map" id="mB"></div><div class="bar"><select id="sB" aria-label="Bottom map source"></select><div class="stats" id="tB"></div></div><div class="note" id="nB"></div></div>
+  <div class="pane"><div class="map" id="mA"></div><div class="bar"><select id="sA" aria-label="Top map source"></select><div class="stats" id="tA"></div></div><div class="note" id="nA"></div><div class="depnote" id="dA" hidden>Depths in feet at low water (MLLW)</div></div>
+  <div class="pane"><div class="map" id="mB"></div><div class="bar"><select id="sB" aria-label="Bottom map source"></select><div class="stats" id="tB"></div></div><div class="note" id="nB"></div><div class="depnote" id="dB" hidden>Depths in feet at low water (MLLW)</div></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
@@ -51,6 +53,12 @@ const ENC = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/
 const NCDS = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png';
 // Chart file sources, tried in order. It must be served in pieces (HTTP range): the first that does is used.
 // Street map water names that NOAA's chart does not name (checked against the NYC harbor charts, Dec 2026).
+// Water name tiers (from the size of each named NOAA area, with hand corrections). 0 = large bay, zoom 11 to 14.5;
+// 1 = river or strait, zoom 11 and up; 2 = route-defining channel or reach, zoom 11.5; 3 = channel or flat, zoom 12; 4 (default) = local name, zoom 13.
+// 9 = administrative or project title (anchorage areas, traffic schemes, dredging projects): not shown on the map.
+const NAME_TIER = {"Ambrose Channel": 2, "Anchorage Channel": 2, "Arthur Kill": 1, "Arthur Kill Channel": 2, "Bay Ridge Channel": 2, "Bay Ridge Flats": 3, "Beach Channel": 3, "Belford Harbor and Compton Creek Channel": 9, "Buttermilk Channel": 2, "City Island Harbor": 3, "East Bank": 3, "East River": 1, "East River Channel": 2, "East River Channel - Reach J": 9, "East River Channel - Reach K": 9, "East Rockaway Inlet": 3, "Eastchester Bay": 2, "False Hook": 2, "False Hook Channel": 3, "Flushing  Bay": 2, "Flushing Bay": 3, "Flushing Bay, Cape Ruth": 9, "Flushing Bay, College Point South": 9, "Flushing Bay, Southeast Area": 9, "Flushing Bay, Southwest Area": 9, "Flushing Bay, West Area": 9, "Flynns Knoll": 3, "Grass Hassock Channel": 3, "Grassy Bay": 3, "Gravesend Bay": 3, "Great Kills Harbor": 2, "Hackensack River": 2, "Hackensack River Channel": 3, "Harlem River": 1, "Hell Gate": 2, "Hudson River": 1, "Hudson River Channel": 2, "Island Channel": 3, "Jamaica Bay": 0, "Keyport Harbor": 3, "Kill Van Kull": 1, "Kill Van Kull Channel": 2, "Larchmont Harbor": 3, "Little Neck Bay": 2, "Long Island Sound": 0, "Long Island Sound Marine Inspection and Captain of the Port Zone": 9, "Lower Bay": 0, "Lower Bay , Raritan Bay Channel and Arthur Kill Channel": 9, "Lower Bay - Ambrose Channel": 9, "Lower Bay Channel": 2, "Lower Bay, Raritan Bay Channel": 9, "Lower Bay, Raritan Bay Channel and Arthur Kill Channel": 9, "Main Ship Channel": 2, "Manhasset Bay": 2, "Manhattan, Fort Washington Point Anchorage Are": 9, "Navy Terminal Channel": 2, "New Jersey Pierhead Channel": 3, "Newark Bay": 0, "Newark Bay Channel": 2, "North Atlantic Ocean": 0, "North Channel": 2, "Off New York Traffic Separation Scheme": 9, "Old Orchard Shoal": 2, "Passaic River": 3, "Pierhead Channel": 3, "Port Elizabeth Branch Reach Channel": 3, "Port Jersey Channel": 3, "Port Newark Channel": 3, "Pumpkin Patch Channel": 3, "Raritan Bay": 0, "Raritan River": 3, "Raritan River Channel": 3, "Red Hook Channel": 3, "Rockaway Inlet": 2, "Rockaway Inlet/Jamaica Bay Federal Navigation Channel": 9, "Romer Shoal": 2, "Round Shoal": 3, "Sandy Hook Bay": 0, "Sandy Hook Channel": 2, "Sandy Hook and Raritan Bay Channels": 9, "South Brother Island Channel": 3, "Swash Channel": 3, "The Narrows": 1, "West Bank": 3};
+// Names NOAA's harbor-scale cells do not carry as an area name. "Upper Bay" follows NOAA's own usage (chart 12327, Upper Bay anchorages).
+const MWT_NAMES = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: 'Upper Bay', tier: 0 }, geometry: { type: 'Point', coordinates: [-74.0400, 40.6680] } }] };
 const OSM_WATER_NAMES = ["Barretto Cove", "Bashes Creek", "Bellmans Creek", "Betts Creek", "Black Bank Creek", "Bound Creek", "Bridge Creek", "Cornell Creek", "Deep Creek", "Doctor Creek", "East Creek", "Eleventh Street Basin", "Elizabeth River", "Goose Creek", "Goose Hill Channel", "Gowanus Canal", "Hammond Cove", "Hammond Creek", "Harlem River Ship Canal", "Harsimus Cove", "Hawtree Creek", "Head of Bay", "Kingsland Creek", "Little Basin", "Luyster Creek", "Marshes Creek", "Mitchell's Creek", "Mitchells Creek", "Monroe Inlet", "Moonachie Creek", "Morses Creek", "Neck Creek", "North Cove", "Old Place Creek", "Palmer Inlet", "Paunpeck Creek", "Pelham Bay", "Pierson's Creek", "Piles Creek", "Port Elizabeth Branch Reach", "Port Newark Inshore Reach East", "Pugsley's Creek", "Ralph\u2019s Creek", "Rum Creek", "Saw Mill Creek", "Sawmill Creek", "Secaucus Creek", "Seventh Street Basin", "Simonsons Creek", "Sixth Street Basin", "Sleight Creek", "Smiths Creek", "Spring Creek", "Spuyten Duyvil Creek", "The Lagoon", "Third River", "Wagner Cove", "West Creek"];
 const PMT_SOURCES = [
   ['R2', 'https://pub-014c34f45785447d8ad5e16580431bc5.r2.dev/mwt-enc-nyc-v8.pmtiles'],
@@ -127,6 +135,7 @@ function apply(st, opt) {
   clear(st);
   st.run++; st.t0 = performance.now(); st.tiles = 0; st.errs = 0; st.idle = null; st.firstPaint = null; st.active = opt.k;
   const bust = 'mwtcmp=' + Date.now().toString(36) + st.id; // fresh requests on each test, so the phone cache doesn't flatter a source
+  $('#d' + st.id).hidden = !opt.pmt; // chart.depth.units (Copy Matrix): fixed note whenever the vector chart is shown
   $('#n' + st.id).textContent = ''; // source descriptions are not shown over the map (private test page)
   draw(st);
   if (opt.mapbox) {
@@ -185,7 +194,8 @@ async function streetBase(st, run) {
     // (e.g. Gowanus Canal, Harsimus Cove, North Cove). Ponds, fountains and inland brooks are left out.
     if (l.type === 'symbol' && (l['source-layer'] === 'water_name' || l['source-layer'] === 'waterway')) {
       m.addLayer({ ...l, id: pre + l.id, source: pre + l.source, filter: ['all', l.filter || true, ['in', ['coalesce', ['get', 'name:latin'], ['get', 'name']], ['literal', OSM_WATER_NAMES]]],
-        layout: { ...(l.layout || {}), 'text-font': ['Noto Sans Italic'], 'text-size': 15 },
+        minzoom: Math.max(l.minzoom || 0, 13), // local names: same tier as NOAA's small names (zoom 13, 13 px)
+        layout: { ...(l.layout || {}), 'text-font': ['Noto Sans Italic'], 'text-size': 13 },
         paint: { ...(l.paint || {}), 'text-color': '#0E2236', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 } });
       continue;
     }
@@ -201,14 +211,20 @@ async function streetBase(st, run) {
     const L = { ...l, id: pre + l.id }; if (l.source) L.source = pre + l.source;
     if (l['source-layer'] === 'transportation_name') {
       L.minzoom = Math.max(/major/.test(l.id) ? 13 : 14, l.minzoom || 0);
-      L.layout = { ...(l.layout || {}), 'text-size': 13.5 };
-      L.paint = { ...(l.paint || {}), 'text-color': '#1A1E20', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 };
+      // Street names step back at zoom 13 so the water reads first; full size and near-black from 14, for finding landings.
+      L.layout = { ...(l.layout || {}), 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 11.5, 14, 12.5, 16, 13.5] };
+      L.paint = { ...(l.paint || {}), 'text-color': ['interpolate', ['linear'], ['zoom'], 13, '#5A6064', 14, '#2A2F32', 15, '#1A1E20'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 };
     }
     if (l.type === 'line' && l['source-layer'] === 'transportation' && !/rail|ferry|path|aeroway/.test(l.id)) {
       L.paint = { ...(l.paint || {}), 'line-color': /casing/.test(l.id) ? '#C3C2B4' : /motorway|trunk|primary/.test(l.id) ? '#F6F5F0' : '#EEEDE6' };
     }
     // Place and neighbourhood names on land: dark grey with a solid white halo, readable on land and park colours.
-    if (l.type === 'symbol' && l['source-layer'] === 'place') L.paint = { ...(l.paint || {}), 'text-color': '#15191B', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 };
+    // Place names on land step back below zoom 13 so they never outweigh the water names; islands get their own layer below.
+    if (l.type === 'symbol' && l['source-layer'] === 'place') {
+      L.paint = { ...(l.paint || {}), 'text-color': ['interpolate', ['linear'], ['zoom'], 11, '#5A6064', 13, '#2A2F32', 14, '#15191B'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 };
+      L.layout = { ...(l.layout || {}), 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 13, 12.5, 15, 14] };
+      if (l.id === 'label_other') L.filter = ['all', l.filter || true, ['!', ['match', ['get', 'class'], ['island', 'islet'], true, false]]];
+    }
     if (l.type === 'fill-extrusion') { m.addLayer({ id: pre + l.id, type: 'fill', source: pre + l.source, 'source-layer': l['source-layer'], minzoom: l.minzoom, filter: l.filter, paint: { 'fill-color': '#CBCABC', 'fill-outline-color': '#B5B4A6' } }); continue; }
     if (l.type === 'background') L.paint = { ...(l.paint || {}), 'background-color': '#DAD9CA' };
     // Water the chart has no depths for (e.g. Gowanus Canal) uses the lightest chart blue, so blue means water everywhere.
@@ -219,6 +235,11 @@ async function streetBase(st, run) {
     m.addLayer(L);
     if (!first && /^(tunnel|road|highway|bridge|aeroway|railway)/.test(l.id)) first = L.id;
   }
+  // Island names (street map): large islands from zoom 11, named islands such as Governors Island from 12, marsh islands from 14.
+  m.addLayer({ id: pre + 'islands', type: 'symbol', source: pre + 'openmaptiles', 'source-layer': 'place', minzoom: 11,
+    filter: ['all', ['match', ['get', 'class'], ['island', 'islet'], true, false], ['!', ['in', '(historical)', ['coalesce', ['get', 'name'], '']]], ['<=', ['coalesce', ['get', 'rank'], 9], ['step', ['zoom'], 3, 12, 5, 14, 9]]],
+    layout: { 'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 12, 14, 13.5], 'text-max-width': 7, 'symbol-sort-key': 1 },
+    paint: { 'text-color': '#15191B', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.8 } });
   return first;
 }
 
@@ -305,8 +326,19 @@ function pmtChart(st, before) {
   // Names for orientation: water areas (italic), land and parks, bridges, named piers. Larger features from wider zooms.
   const NAMEZ = ['step', ['zoom'], 0, 11, 1, 13, 2, 14, 3];
   // All chart text meets at least 4.5:1 on the darkest (shallow) blue, plus a white halo. Water names in deep navy; land and structure names in dark grey.
-  L('names', 'symbol', 'label', { 'text-color': ['match', ['get', 'kind'], ['water', 'channel'], '#0E2236', '#15191B'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 },
-    { filter: street ? ['all', ['match', ['get', 'kind'], ['water', 'channel', 'structure'], true, false], ['<', ['get', 'rank'], NAMEZ]] : ['<', ['get', 'rank'], NAMEZ], layout: { 'text-field': ['get', 'name'], 'text-font': ['match', ['get', 'kind'], ['water', 'channel'], ['literal', ['Noto Sans Italic']], ['literal', ['Noto Sans Regular']]], 'text-size': ['match', ['get', 'kind'], ['water', 'channel'], ['match', ['get', 'rank'], 0, 16, 1, 15, 14], 13.5], 'text-max-width': 8, 'text-padding': 4 } });
+  const TIER = ['case', ['match', ['get', 'kind'], ['water', 'channel'], true, false], ['coalesce', ['get', ['get', 'name'], ['literal', NAME_TIER]], 4], -1];
+  const TSIZE = ['match', TIER, [0, 1], 17.5, 2, 15, 3, 14, 13];
+  const NAMEPAINT = { 'text-color': ['match', ['get', 'kind'], ['water', 'channel'], '#0E2236', '#15191B'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 };
+  const NAMELAYOUT = { 'text-field': ['get', 'name'], 'text-font': ['match', ['get', 'kind'], ['water', 'channel'], ['literal', ['Noto Sans Italic']], ['literal', ['Noto Sans Regular']]], 'text-max-width': 8, 'text-padding': 4 };
+  // Rivers and straits from zoom 11; main channels from 11.5; flats and minor channels from 12; local names from 13. Land and pier names keep their size rank.
+  L('names', 'symbol', 'label', NAMEPAINT,
+    { filter: ['all', ['!=', TIER, 0], ['!=', TIER, 9], street ? ['match', ['get', 'kind'], ['water', 'channel', 'structure'], true, false] : true,
+        ['case', ['>=', TIER, 0], ['<', TIER, ['step', ['zoom'], 1.5, 11.5, 2.5, 12, 3.5, 13, 4.5]], ['<', ['get', 'rank'], NAMEZ]]],
+      layout: { ...NAMELAYOUT, 'text-size': ['case', ['>=', TIER, 0], TSIZE, 13.5], 'text-letter-spacing': ['case', ['==', TIER, 1], 0.04, 0], 'symbol-sort-key': ['case', ['>=', TIER, 0], TIER, 5] } });
+  // Large bays: zoom 11 to 14.5, largest text, placed first (drawn after the other names, so it wins any overlap); inside the bay its local names take over.
+  L('namesbig', 'symbol', 'label', NAMEPAINT, { maxzoom: 14.5, filter: ['==', TIER, 0], layout: { ...NAMELAYOUT, 'text-size': 17.5, 'text-letter-spacing': 0.04, 'symbol-sort-key': 0 } });
+  m.addSource(src + '-mwt', { type: 'geojson', data: MWT_NAMES });
+  m.addLayer({ id: `${src}-mwtnames`, type: 'symbol', source: src + '-mwt', minzoom: 11, maxzoom: 14.5, paint: NAMEPAINT, layout: { ...NAMELAYOUT, 'text-font': ['Noto Sans Italic'], 'text-size': 17.5, 'text-letter-spacing': 0.04 } });
   L('bridgeclrl', 'symbol', 'bridge', { 'text-color': '#15191B', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['all', ['has', 'VERCLR'], ['==', ['geometry-type'], 'LineString']], layout: { 'symbol-placement': 'line-center', 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['get', 'VERCLR'], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 12.5 } });
   L('bridgeclr', 'symbol', 'bridge', { 'text-color': '#15191B', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['all', ['has', 'VERCLR'], ['!=', ['geometry-type'], 'LineString']], layout: { 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['get', 'VERCLR'], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 12.5 } });
   L('cableclr', 'symbol', 'overhead_cable', { 'text-color': '#15191B', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1 }, { minzoom: 16, filter: ['any', ['has', 'VERCLR'], ['has', 'VERCSA']], layout: { 'symbol-placement': 'line', 'text-field': ['concat', 'clr ', ['to-string', ['round', ['*', ['to-number', ['coalesce', ['get', 'VERCSA'], ['get', 'VERCLR']], 0], 3.28084]]], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 12.5 } });
