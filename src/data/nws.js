@@ -4,6 +4,8 @@
 import { getJSON, cached, HOUR } from '../util.js';
 
 const H = { Accept: 'application/geo+json' };
+// NWS requests try again twice before they count as failed (see getJSON).
+const NWS = { headers: H, retries: 2 };
 const ISO_DUR = /P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/;
 const durMs = (s) => { const m = ISO_DUR.exec(s) || []; return ((+m[1] || 0) * 24 + (+m[2] || 0)) * HOUR + (+m[3] || 0) * 60e3; };
 
@@ -22,7 +24,7 @@ const kmh2mph = (v) => v / 1.609344, c2f = (v) => (v * 9) / 5 + 32, m2ft = (v) =
 export async function point(lat, lon) {
   const k = `mwt14-pt-${lat.toFixed(3)},${lon.toFixed(3)}`;
   return cached(k, 24 * HOUR, async () => {
-    const p = (await getJSON(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: H })).properties;
+    const p = (await getJSON(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, NWS)).properties;
     return { office: p.gridId, x: p.gridX, y: p.gridY, grid: p.forecastGridData, hourly: p.forecastHourly, zone: p.forecastZone };
   });
 }
@@ -30,7 +32,7 @@ export async function point(lat, lon) {
 /** Parsed grid forecast for a point: hourly Maps keyed by UTC ms. Units converted to mph, °F, in, ft, mi. */
 export async function grid(pt) {
   return cached('mwt14-grid3-' + pt.office + pt.x + ',' + pt.y, 20 * 60e3, async () => {
-    const j = await getJSON(pt.grid, { headers: H }), p = j.properties;
+    const j = await getJSON(pt.grid, NWS), p = j.properties;
     const ring = (j.geometry && j.geometry.coordinates && j.geometry.coordinates[0]) || [];
     const ctr = ring.length > 1 ? ring.slice(0, -1).reduce((a, c, i, r) => [a[0] + c[0] / r.length, a[1] + c[1] / r.length], [0, 0]) : null;
     const wv = (p.waveHeight && p.waveHeight.values) || [];
@@ -52,7 +54,7 @@ export async function grid(pt) {
 
 export async function hourlyText(pt) {
   return cached('mwt14-hr-' + pt.office + pt.x + ',' + pt.y, 20 * 60e3, async () => {
-    const p = (await getJSON(pt.hourly, { headers: H })).properties;
+    const p = (await getJSON(pt.hourly, NWS)).properties;
     return (p.periods || []).map((x) => ({ t: Date.parse(x.startTime), text: x.shortForecast, day: x.isDaytime, icon: x.icon }));
   });
 }
@@ -74,16 +76,26 @@ export const isMarineAlert = (a) => MARINE_EVENTS.has(String(a.event || '').trim
 export const NWS_LEVELS = ['Warning', 'Watch', 'Advisory', 'Statement', 'Information'];
 export const nwsLevel = (ev = '') => /warning/i.test(ev) ? 'Warning' : /watch/i.test(ev) ? 'Watch' : /advisory/i.test(ev) ? 'Advisory' : /statement/i.test(ev) ? 'Statement' : 'Information';
 
-export async function alerts(lat, lon) {
-  const j = await getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}&status=actual`, { headers: H });
-  if (!Array.isArray(j?.features)) throw new Error('Missing NWS alert collection');
-  return j.features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
+/** Active alerts for a launch: by its point, and by its NWS zones. A point query returns only the zones the point
+ *  falls in, so a launch on land misses the marine zone (Dec 24: Pier 4 Beach returned the Coastal Flood Warning but
+ *  not the Gale Warning for New York Harbor) and a point on the water misses the shore zone (the Battery returned only
+ *  the Gale Warning). zones: the launch's shore and marine zones from places.json (nwsZone, nwsMarineZone: the NWS
+ *  forecast zone containing or nearest the launch, and the marine zone within 1 nmi; none past that, as on the Hudson
+ *  above the Battery). Without zones, only the point. Merged by alert ID; fails only if every lookup fails. */
+export async function alerts(lat, lon, zones = []) {
+  const at = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+  const asks = [`point=${at}`, ...zones.filter((z) => /^[A-Z]{2}Z\d{3}$/.test(z)).map((z) => `zone=${z}`)];
+  const got = await Promise.allSettled(asks.map((q) => getJSON(`https://api.weather.gov/alerts/active?${q}&status=actual`, NWS)));
+  const ok = got.filter((x) => x.status === 'fulfilled' && Array.isArray(x.value?.features)).map((x) => x.value.features);
+  if (!ok.length) throw new Error('Missing NWS alert collection');
+  const seen = new Set(), features = ok.flat().filter((f) => { const id = f?.properties?.id; if (!id || seen.has(id)) return false; seen.add(id); return true; });
+  return features.map((f) => f.properties).map((p) => ({ id: p.id, event: p.event, headline: p.headline, desc: p.description, severity: p.severity, urgency: p.urgency, ends: p.ends || p.expires, sent: p.sent, area: p.areaDesc, sender: p.senderName }));
 }
 
 /** Official NWS marine zone forecast text (ANZ338 New York Harbor). Waves in sheltered water are stated here. */
 export async function marineZone(zone = 'ANZ338') {
   return cached('mwt14-mz-' + zone, 25 * 60e3, async () => {
-    const j = await getJSON(`https://api.weather.gov/zones/forecast/${zone}/forecast`, { headers: H });
+    const j = await getJSON(`https://api.weather.gov/zones/forecast/${zone}/forecast`, NWS);
     const p = j.properties || {};
     return { zone, updated: p.updated, periods: (p.periods || []).map((x) => ({ name: x.name, text: x.detailedForecast })) };
   });
@@ -92,7 +104,7 @@ export async function marineZone(zone = 'ANZ338') {
 /** The NWS coastal marine zone that covers a point, or null where none does (the Hudson above the Battery, the upper
  *  East River). Zones change rarely, so the answer is kept for a week. */
 const zoneAtPoint = async (lat, lon) => {
-  const j = await getJSON(`https://api.weather.gov/zones?type=coastal&point=${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: H });
+  const j = await getJSON(`https://api.weather.gov/zones?type=coastal&point=${lat.toFixed(4)},${lon.toFixed(4)}`, NWS);
   const f = (j.features || [])[0];
   return f ? { id: f.properties.id, name: f.properties.name } : null;
 };
@@ -121,7 +133,7 @@ export const valueAt = (map, t) => (map && map.has(t) ? map.get(t) : null);
  *  forecast no longer carries, so the day's high and low cover the whole day (owner request, Dec 19). */
 export async function stationTemps(id, since) {
   return cached(`mwt14-nwstemp-${id}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
-    const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, { headers: H });
+    const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, NWS);
     const by = new Map();
     for (const f of j.features || []) {
       const pr = f.properties, t = Date.parse(pr.timestamp), c = pr.temperature && pr.temperature.value; if (!Number.isFinite(t) || c == null) continue;
@@ -132,7 +144,7 @@ export async function stationTemps(id, since) {
 }
 export async function stationWind(id, since) {
   return cached(`mwt14-nwsobs-${id}-${Math.floor(Date.now() / (20 * 60e3))}`, 20 * 60e3, async () => {
-    const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, { headers: H });
+    const j = await getJSON(`https://api.weather.gov/stations/${id}/observations?start=${new Date(since).toISOString()}`, NWS);
     const KT = 0.539957, by = new Map(); let latest = null;
     for (const f of j.features || []) {
       const p = f.properties, t = Date.parse(p.timestamp), ws = p.windSpeed && p.windSpeed.value; if (!Number.isFinite(t) || ws == null) continue;

@@ -1,5 +1,5 @@
 // My Water Trails · Explore testing prototype (fresh build from the v13 study, on the Water Trail Explorer data layer).
-import { S, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
+import { S, placeCat, placeTypeName, set, on, emit, loc, isAway, placeById, PLACES, loadStations, loadOnce, loadAlerts, retryNws, refreshAll, ensureObs, ensureWx, ensureTide, ensureCurrent, ensureWaves, primaryStation, nearestTide, dayStart, DEFAULT_LAYER_STATE, DAYS_TIDE, DAYS_WEATHER, loadWindObs } from './store.js';
 import { initMap, renderMap, applyBase, onMap, flyTo, setPadding, resetNorth, getMap, markerCount, markerShown, waterCheck, waterNames } from './ui/map.js';
 import { stationTypes } from './data/noaa.js';
 import { isMarineAlert, nwsLevel, NWS_LEVELS } from './data/nws.js';
@@ -10,7 +10,7 @@ import { initExpanded, renderExpanded, scrollToSection } from './ui/expanded.js'
 import { I, arrowG, slackBar, SPATIAL_ICON, DATA_ICON, tideSquare } from './icons.js';
 import { $, $$, esc, timeLabel, dateLong, nm, fmtDist, lsSet, card, HOUR, parts, weekday, UNITS, setUnits, windU, shortName, coordLabel } from './util.js';
 
-window.__mwt = { S, set, dayStart, getMap, waterCheck, refresh: refreshAll }; // test hook
+window.__mwt = { S, set, dayStart, getMap, waterCheck, refresh: refreshAll, placeZones: (id) => [placeById[id]?.nwsZone, placeById[id]?.nwsMarineZone].filter(Boolean) }; // test hook
 
 // ---------- actions ----------
 const actions = {
@@ -42,6 +42,15 @@ function displayCheck() {
   const t = document.querySelector('#t-label'); if (t) out += row('Sheet time text', getComputedStyle(t).fontSize);
   return out;
 }
+/** The alerts screen. Drawn when opened, and again whenever the alerts change (loading, failed, retried, refreshed),
+ *  keeping the scroll position; before, it kept whatever it showed when it was opened. */
+let noticesShown;
+function renderNotices() {
+  const h = location.hash.slice(1), scr = $('#screen'), y = scr.scrollTop;
+  scr.innerHTML = notificationsHTML(h === 'notifications-marine'); noticesShown = S.alerts; scr.scrollTop = y;
+  $('#n-all')?.addEventListener('click', () => go('notifications'));
+  scr.querySelector('#n-back')?.addEventListener('click', () => history.back());
+}
 function route() {
   const h = location.hash.slice(1) || 'explore', scr = $('#screen');
   const tab = ['route', 'trip', 'settings'].includes(h) ? h : 'explore';
@@ -49,7 +58,7 @@ function route() {
   document.body.dataset.screen = h === 'explore' || h === '' ? '' : tab === 'explore' ? 'sub' : 'tab';
   if (h === 'explore' || h === '') { scr.hidden = true; return; }
   scr.hidden = false; scr.scrollTop = 0;
-  if (h === 'notifications' || h === 'notifications-marine') { scr.innerHTML = notificationsHTML(h === 'notifications-marine'); $('#n-all')?.addEventListener('click', () => go('notifications')); }
+  if (h === 'notifications' || h === 'notifications-marine') { renderNotices(); return; } // renderNotices binds Back
   else if (h === 'diag') {
     // Hidden diagnostics (open the app link with #diag): what NOAA and NWS returned on this device. Not linked from the UI.
     const vis = (S.cst || []).length, loaded = (S.cst || []).filter((x) => S.cev[x.id]).length;
@@ -120,7 +129,7 @@ function notificationsHTML(marineOnly = false) {
     <p class="sub">${marineOnly ? 'Active NWS marine alerts' : 'Active NWS alerts'} for ${esc(S.ref.name)} and the harbor. Live from the National Weather Service.</p>
     ${marineOnly && others > 0 ? `<button class="linkrow" id="n-all"><span>Show all NWS alerts (${all.length})</span></button>` : ''}
     ${examplesHTML()}
-    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
+    ${S.alerts === false ? '<div class="notice"><p>NWS alerts could not be loaded.</p><button class="retry" data-retry="nws">Try again</button></div>' : S.alerts == null ? '<div class="notice"><p>Loading NWS alerts…</p></div>' : al.length ? [...al].sort((x, y) => NWS_LEVELS.indexOf(nwsLevel(x.event)) - NWS_LEVELS.indexOf(nwsLevel(y.event))).map(noticeCard).join('') : none}
     ${S.zone && S.zone.periods ? `<h2 style="font-size:17px;margin:18px 0 4px">Marine forecast · New York Harbor (ANZ338)</h2>${S.zone.periods.slice(0, 3).map((p) => `<div class="notice"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join('')}` : ''}`;
 }
 
@@ -372,6 +381,7 @@ on(() => {
   loadForLoc();
   const st = primaryStation(); if (st && S.cev[st.id] === undefined) ensureCurrent(st, dayStart());
   renderDock(); renderExpanded(); renderMap(); applyBase(); renderNet();
+  if (/^#notifications(-marine)?$/.test(location.hash) && S.alerts !== noticesShown) renderNotices();
   { const bd = $('#map-badge'), net = $('#net'); bd.hidden = S.base !== 'chart'; bd.style.top = net && !net.hidden && net.offsetHeight ? `${net.offsetTop + net.offsetHeight + 6}px` : ''; } // below the status banner when it shows
   const ret = $('#c-ret'), away = isAway();
   ret.dataset.state = away ? 'away' : 'at'; ret.setAttribute('aria-disabled', String(!away));
@@ -381,7 +391,7 @@ on(() => {
   if (!$('#ov-layers').hidden) renderLayers();
   if (S.station && !$('#ov-place').hidden) renderStation();
   if (location.hash === '#diag') route();
-  if (location.hash === '#notifications' || location.hash === '#notifications-marine') { $('#screen').innerHTML = notificationsHTML(location.hash === '#notifications-marine'); $('#n-back')?.addEventListener('click', () => history.back()); $('#n-all')?.addEventListener('click', () => go('notifications')); }
+  if (location.hash === '#notifications' || location.hash === '#notifications-marine') renderNotices();
 });
 
 // ---------- boot ----------
@@ -391,6 +401,7 @@ initMap((msg) => { const s = $('#map-status'); s.hidden = !msg; if (msg) s.inner
 route();
 place(S.sheet, false);
 loadStations(); loadOnce();
+document.addEventListener('click', (e) => { if (e.target.closest('[data-retry="nws"]')) retryNws(); }); // Try again on NWS could-not-be-loaded messages
 setInterval(() => { if (S.t == null) emit(); }, 60e3); // keep "Now" current
 emit();
 

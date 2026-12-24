@@ -126,7 +126,11 @@ export async function ensureWx(p) {
     if (g.status !== 'fulfilled') throw g.reason;
     S.wx[k] = { pt, g: g.value, text: h.status === 'fulfilled' ? h.value : [], at: Date.now() };
     ok('nws');
-  } catch (e) { fail('nws'); if (S.wx[k]) S.wx[k].at = Date.now() - FRESH + 5 * 60e3; } // keep the last forecast shown; try again in 5 minutes
+  } catch (e) {
+    fail('nws');
+    if (S.wx[k]) S.wx[k].at = Date.now() - FRESH + 5 * 60e3; // keep the last forecast shown; try again in 5 minutes
+    else retryLater('w' + k, () => ensureWx(p)); // nothing to show yet: try again in 1 minute
+  }
   pending.delete('w' + k);
   emit();
   return S.wx[k];
@@ -171,15 +175,30 @@ export async function loadAlerts() {
   const request = ++alertRequest, r = S.ref, same = S.alertsFor === refKey(r) && Array.isArray(S.alerts);
   if (!same) { S.alerts = null; emit(); }
   try {
-    const alerts = await nws.alerts(r.lat, r.lon);
+    const alerts = await nws.alerts(r.lat, r.lon, r.kind === 'place' ? [placeById[r.id]?.nwsZone, placeById[r.id]?.nwsMarineZone].filter(Boolean) : []);
     if (request !== alertRequest || r !== S.ref) return;
     S.alerts = alerts; S.alertsFor = refKey(r);
     ok('nws');
   } catch {
     if (request !== alertRequest || r !== S.ref) return;
-    if (!same) S.alerts = false;
+    if (!same) { S.alerts = false; retryLater('alerts', loadAlerts); } // nothing to show yet: try again in 1 minute
   }
   emit();
+}
+/** One pending retry per source, 1 minute after a first load fails (the 10-minute refresh is too slow in a storm). */
+const retryTimers = {};
+function retryLater(key, fn, ms = 60e3) {
+  if (retryTimers[key]) return;
+  retryTimers[key] = setTimeout(() => { delete retryTimers[key]; fn(); }, ms);
+}
+/** Try again now: the NWS forecast for the place in view and the alerts. Shown with the could-not-be-loaded messages. */
+export function retryNws() {
+  const p = loc(), k = p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
+  for (const key of ['w' + k, 'alerts']) { clearTimeout(retryTimers[key]); delete retryTimers[key]; }
+  if (S.net.nws === 'error') S.net.nws = null; // show Loading while it tries
+  if (S.alerts === false) S.alerts = null;
+  if (S.wx[k]) S.wx[k].at = 0;
+  emit(); ensureWx(p); loadAlerts();
 }
 
 export async function loadOnce() {
