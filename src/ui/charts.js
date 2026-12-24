@@ -2,7 +2,7 @@
 import { timeLabel, hourLabel, clamp, HOUR } from '../util.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const W = 344, PADL = 28, PADR = 10;
+const W = 344, PADR = 10;
 const BAND = 44; // band above the plot for the value bubble, so it never covers the curve (owner decision, Dec 17)
 /** Smooth path through the points that never overshoots them (monotone cubic), for wind and gusts. */
 function smoothD(P) {
@@ -27,18 +27,30 @@ function el(tag, attrs, parent, text) {
 
 /**
  * opts: { t0, t1, height, yMin, yMax, yStep, yFmt, unit, lines:[{pts:[{t,v}], color, width, dash, fill, split0}],
- *         bars:[{pts:[{t,v,w}], color, yMax, top, bottom}], dots:[{t,v,color,label}], nowT, readout(t)->{a,b}, label, aria }
+ *         bars:[{pts:[{t,v,w}], color, yMax, top, bottom}], dots:[{t,v,color,label}], nowT, readout(t)->{a,b,top}, label, aria,
+ *         padL, bands:[{from,to,label,cls}] (named value ranges drawn behind the data, label in the left margin),
+ *         foot:[{t,text}] (a row of small labels under the time axis) }
  */
 export function timeChart(host, o) {
   host.innerHTML = '';
-  const H = (o.height || 190) + BAND, top = 26 + BAND, bot = H - 22;
+  const PADL = o.padL ?? 28, FOOT = o.foot ? 16 : 0;
+  const H = (o.height || 190) + BAND + FOOT, top = 26 + BAND, bot = H - 22 - FOOT;
   const svg = el('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'slider', tabindex: '0', 'aria-label': o.aria || 'Inspect chart by time', 'aria-valuemin': o.t0, 'aria-valuemax': o.t1 }, host);
   const X = (t) => PADL + ((t - o.t0) / (o.t1 - o.t0)) * (W - PADL - PADR);
   const Y = (v) => bot - ((v - o.yMin) / (o.yMax - o.yMin)) * (bot - top);
+  // named value ranges behind everything (rain intensity: Light, Moderate, Heavy), with the name in the left margin
+  for (const b of o.bands || []) {
+    const y1 = Y(Math.min(b.to, o.yMax)), y0 = Y(Math.max(b.from, o.yMin));
+    el('rect', { x: PADL, y: y1, width: W - PADR - PADL, height: y0 - y1, class: 'band ' + (b.cls || '') }, svg);
+    if (b.label) el('text', { x: 2, y: (y0 + y1) / 2 + 3.5, class: 'bandname' }, svg, b.label);
+  }
   // grid
-  for (let v = o.yMin; v <= o.yMax + 1e-9; v += o.yStep) {
-    el('line', { x1: PADL, x2: W - PADR, y1: Y(v), y2: Y(v), stroke: Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)', 'stroke-dasharray': Math.abs(v) < 1e-9 ? '' : '3 3' }, svg);
-    el('text', { x: 2, y: Y(v) + 3.5 }, svg, o.yFmt ? o.yFmt(v) : v);
+  // with bands, lines only at the band edges, so each band reads as one range
+  const gridVs = o.bands ? [o.yMin, ...o.bands.map((b) => b.to).filter((v) => v < o.yMax)] : [];
+  if (!o.bands) for (let v = o.yMin; v <= o.yMax + 1e-9; v += o.yStep) gridVs.push(v);
+  for (const v of gridVs) {
+    el('line', { x1: PADL, x2: W - PADR, y1: Y(v), y2: Y(v), stroke: Math.abs(v) < 1e-9 ? 'var(--axis)' : o.bands ? 'var(--axis)' : 'var(--grid)', 'stroke-dasharray': Math.abs(v) < 1e-9 || o.bands ? '' : '3 3', opacity: o.bands && Math.abs(v) > 1e-9 ? 0.6 : 1 }, svg);
+    if (!o.bands) el('text', { x: 2, y: Y(v) + 3.5 }, svg, o.yFmt ? o.yFmt(v) : v);
   }
   if (o.unit) el('text', { x: 2, y: top - 14 }, svg, o.unit);
   if (o.topLabel) el('text', { x: W - PADR, y: top - 14, 'text-anchor': 'end', style: `fill:${o.topLabel[1]};font-weight:600` }, svg, o.topLabel[0]);
@@ -112,9 +124,10 @@ export function timeChart(host, o) {
     const span = o.t1 - o.t0, step = span > 20 * HOUR ? 6 * HOUR : 3 * HOUR;
     for (let t = Math.ceil(o.t0 / step) * step; t <= o.t1; t += step) {
       el('line', { x1: X(t), x2: X(t), y1: bot, y2: bot + 4, stroke: 'var(--axis)' }, svg);
-      el('text', { x: X(t), y: H - 6, 'text-anchor': 'middle' }, svg, hourLabel(t));
+      el('text', { x: X(t), y: H - 6 - FOOT, 'text-anchor': 'middle' }, svg, hourLabel(t));
     }
   }
+  for (const f of o.foot || []) if (f.t >= o.t0 && f.t <= o.t1 && f.text) el('text', { x: X(f.t), y: H - 4, 'text-anchor': 'middle', class: 'foot' }, svg, f.text);
   // cursor
   const cur = el('g', { visibility: 'hidden' }, svg);
   const rule = el('line', { y1: BAND - 4, y2: bot, stroke: 'var(--cursor)', 'stroke-width': 1.2 }, cur);
@@ -133,10 +146,10 @@ export function timeChart(host, o) {
     if (r.v != null) { dot.setAttribute('cx', x); dot.setAttribute('cy', Y(clamp(r.v, o.yMin, o.yMax))); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
     cur.setAttribute('visibility', 'visible');
     if (out) out.innerHTML = o.summary ? o.summary() : '';
-    tip.innerHTML = `<span>${timeLabel(sel)}</span><strong>${r.a ?? ''}</strong>`; tip.hidden = false; // time and value only
+    tip.innerHTML = `<span>${r.top ?? timeLabel(sel)}</span><strong>${r.a ?? ''}</strong>`; tip.hidden = false; // time and value only
     const hw = host.clientWidth || W, px = (x / W) * hw, tw = tip.offsetWidth || 90;
     tip.style.left = clamp(px - tw / 2, 0, Math.max(0, hw - tw)) + 'px'; tip.style.top = '0px';
-    svg.setAttribute('aria-valuenow', sel); svg.setAttribute('aria-valuetext', `${timeLabel(sel)}, ${r.text || r.a || ''}`);
+    svg.setAttribute('aria-valuenow', sel); svg.setAttribute('aria-valuetext', `${r.top ?? timeLabel(sel)}, ${r.text || r.a || ''}`);
   }
   const snap = o.snap || 6 * 60e3;
   const at = (e) => { const b = svg.getBoundingClientRect(); const t = o.t0 + (((e.clientX - b.left) * (W / b.width) - PADL) / (W - PADL - PADR)) * (o.t1 - o.t0); select(Math.round(t / snap) * snap); };
