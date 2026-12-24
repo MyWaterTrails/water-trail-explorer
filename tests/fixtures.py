@@ -91,8 +91,18 @@ def hourly():
     return {"properties": {"periods": [{"startTime": iso(H0 + dt.timedelta(hours=i - 2)), "endTime": iso(H0 + dt.timedelta(hours=i - 1)), "shortForecast": ["Mostly Cloudy", "Chance Rain Showers", "Partly Sunny"][(i // 8) % 3], "isDaytime": 11 <= (H0 + dt.timedelta(hours=i)).hour <= 22} for i in range(160)]}}
 
 
-async def install(pg, mode='up'):
-    """mode: up | noaa-down | nws-down | all-down"""
+def nbm_fixture(place='pier-4-beach', hours=36, qpf=None, pop=None, run_age_h=1):
+    """An NOAA blend file like nbm-data/nbm.json: one launch, hourly steps from the current hour."""
+    qpf = qpf or [0.02, 0.18, 0.45, 0.0] * (hours // 4)
+    pop = pop or [30, 60, 90, 10] * (hours // 4)
+    t0 = H0.astimezone(dt.timezone.utc)
+    hrs = [(t0 + dt.timedelta(hours=i)).strftime('%Y-%m-%dT%H:%MZ') for i in range(hours)]
+    run = (t0 - dt.timedelta(hours=run_age_h)).strftime('%Y-%m-%dT%H:00Z')
+    return {"source": "test", "kind": "forecast", "run": run, "generated": run, "hours": hrs, "points": {place: {"qpf": qpf[:hours], "pop": pop[:hours]}}}
+
+
+async def install(pg, mode='up', nbm=None):
+    """mode: up | noaa-down | nws-down | all-down. nbm: an NOAA blend file to serve (see nbm_fixture), else none."""
     async def noaa(route):
         if mode in ('noaa-down', 'all-down'): return await route.abort()
         u = route.request.url; q = dict(up.parse_qsl(up.urlparse(u).query))
@@ -148,6 +158,9 @@ async def install(pg, mode='up'):
         model['meta']['times'] = [(t0 + dt.timedelta(hours=i)).strftime('%Y%m%dT%H%M%SZ') for i in range(len(model['frames']))]
 
     async def raw(route):
+        if 'nbm-data' in route.request.url:
+            if mode == 'all-down' or not nbm: return await route.abort()
+            return await route.fulfill(status=200, content_type='application/json', body=json.dumps(nbm), headers={'Access-Control-Allow-Origin': '*'})
         if mode == 'all-down' or not model: return await route.abort()
         await route.fulfill(status=200, content_type='application/json', body=json.dumps(model), headers={'Access-Control-Allow-Origin': '*'})
 
