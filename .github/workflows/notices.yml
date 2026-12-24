@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "23 * * * *"
   push:
-    branches: [prototype/mwt-explore-v14]
+    branches: [main]
     paths: [tools/notices/**, .github/workflows/notices.yml]
 permissions:
   contents: write
