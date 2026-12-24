@@ -5,6 +5,7 @@ import places from './data/places.json';
 const PLACES = places.map((p) => ({ ...p, officialName: p.name }));
 import * as noaa from './data/noaa.js';
 import * as nws from './data/nws.js';
+import { loadNbm, withNbm } from './data/nbm.js';
 import { loadModel } from './data/model.js';
 import { waveGrid, buoy44065, openMeteoWaves } from './data/waves.js';
 
@@ -124,7 +125,10 @@ export async function ensureWx(p) {
     const pt = await nws.point(p.lat, p.lon);
     const [g, h] = await Promise.allSettled([nws.grid(pt), nws.hourlyText(pt)]);
     if (g.status !== 'fulfilled') throw g.reason;
-    S.wx[k] = { pt, g: g.value, text: h.status === 'fulfilled' ? h.value : [], at: Date.now() };
+    let grid = g.value;
+    // hourly rain from the NOAA blend for launches it covers (MWT-050); the NWS grid stays if the blend is missing or old
+    if (p.id) { try { grid = withNbm(grid, await loadNbm(), p.id); } catch (e) { /* NWS grid only */ } }
+    S.wx[k] = { pt, g: grid, text: h.status === 'fulfilled' ? h.value : [], at: Date.now() };
     ok('nws');
   } catch (e) {
     fail('nws');
